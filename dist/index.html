@@ -2509,8 +2509,11 @@ function atlasFitScene(remeasure) {
     // The viewport supplies the outer margin. Fit the occupied geometry to keep narrow Project labels legible.
     bounds = window.CovenAtlasViewport.projectedBounds([layout.contentBounds], {originX: origin[0], originY: origin[1]});
     if (sc && sc.layoutSignature !== layout.signature) {
-      buildCovenLayer(layout);
-      syncCovenLayer(); // Only the SVG layer changed. The measured controls still define the frame.
+      if (sc.layoutKeys === layout.key) positionCovenLayer(layout);
+      else {
+        buildCovenLayer(layout);
+        syncCovenLayer();
+      }
     }
   } else if (cur().sel) {
     const target = fitTarget(cur()); if (target) Object.assign(camT, target);
@@ -2560,36 +2563,23 @@ function coordinationMarker(parent) {
 }
 function buildCovenLayer(layout) {
   const previous = sc.world;
+  sc.layoutKeys = layout.key;
   sc.world = svgEl('g', {class: 'atlas-overview'});
-  const here = worldOf(active, layout);
-  sc.layoutSignature = layout.signature;
   // Every project has the same overview representation. Position expresses containment and coordination.
-  const cv = sc.cov = {x: -here[0], y: -here[1], links: []};
+  const cv = sc.cov = {links: []};
   cv.roadG = svgEl('g', {class: 'atlas-roads'}, sc.world); cv.laneG = svgEl('g', {class: 'atlas-lanes'}, sc.world);
   cv.g = svgEl('g', {class: 'hub'}, sc.world);
   cv.marker = coordinationMarker(cv.g);
   cv.sub = svgEl('text', {class: 'task-l gsub show faronly'}, cv.g); cv.need = svgEl('text', {class: 'task-l gsub show gneed faronly'}, cv.g);
   cv.g.addEventListener('click', ev => { ev.stopPropagation(); openPsyche(); });
   atlasFocusable(cv.g, 'Psyche, coordination across all Projects. Open simulated conversation', () => openPsyche());
-  layout.nodes.forEach(node => {
-    const route = layout.byRoute.get(node.key);
-    const points = route.points.map(([x, y]) => [x - here[0], y - here[1]]);
-    const path = atlasRoutePath([[cv.x, cv.y], ...points], layout.maxCornerRadius);
-    cv.links.push({k: node.key, ox: node.x - here[0], oy: node.y - here[1], gx: route.gate.x - here[0], gy: route.gate.y - here[1],
-      path, road: svgEl('path', {class: 'road', d: path}, cv.roadG), lanes: [], sig: null});
-  });
-  const overviewBoundary = projectBoundary(4), outline = overviewBoundary.flat();
-  const bottom = Math.max(...outline.map(p => p[1]));
-  sc.ghosts = layout.nodes.map(({key: k, x, y}) => {
-    const c2 = projects[k], g = svgEl('g', {class: 'ghostfort' + (c2.world.agents.size ? '' : ' dormant')}, sc.world);
-    const ox = x - here[0], oy = y - here[1];
-    const points = run => run.map(([px, py]) => (ox + px).toFixed(1) + ',' + (oy + py).toFixed(1)).join(' ');
-    svgEl('polygon', {class: 'gfloor', points: points(outline)}, g);
-    svgEl('path', {class: 'wall base', d: overviewBoundary.map(run => 'M' + points(run)).join(' ')}, g);
-    const rec = {k, ox, oy, g, boundaryY: oy + bottom + 5};
-    rec.name = svgEl('text', {class: 'lead-name gname', x: ox.toFixed(1)}, g); rec.name.textContent = k;
-    rec.sub = svgEl('text', {class: 'task-l gsub show', x: ox.toFixed(1)}, g);
-    rec.aggregate = svgEl('text', {class: 'atlas-aggregate', x: ox.toFixed(1), 'aria-hidden': 'true'}, g);
+  sc.ghosts = layout.nodes.map(({key: k}) => {
+    cv.links.push({k, road: svgEl('path', {class: 'road'}, cv.roadG), lanes: [], sig: null});
+    const g = svgEl('g', {class: 'ghostfort'}, sc.world);
+    const rec = {k, g, floor: svgEl('polygon', {class: 'gfloor'}, g), wall: svgEl('path', {class: 'wall base'}, g)};
+    rec.name = svgEl('text', {class: 'lead-name gname'}, g); rec.name.textContent = k;
+    rec.sub = svgEl('text', {class: 'task-l gsub show'}, g);
+    rec.aggregate = svgEl('text', {class: 'atlas-aggregate', 'aria-hidden': 'true'}, g);
     rec.title = svgEl('title', {}, g);
     g.addEventListener('click', ev => { ev.stopPropagation(); atlasOpenProject(k); });
     atlasFocusable(g, k + ', Project', () => {
@@ -2608,8 +2598,36 @@ function buildCovenLayer(layout) {
     atlasFocusable(L.decision, 'Review pending decisions in ' + L.k, review);
     L.decision.addEventListener('click', ev => { ev.stopPropagation(); review(); });
   });
+  positionCovenLayer(layout);
   if (previous) previous.replaceWith(sc.world);
   else plan.append(sc.world);
+}
+// A changing viewport can move projects without replacing their focus targets or resampling their worlds.
+function positionCovenLayer(layout) {
+  const [originX, originY] = worldOf(active, layout), cv = sc.cov;
+  cv.x = -originX; cv.y = -originY; cv.scale = null;
+  const boundary = projectBoundary(4), outline = boundary.flat();
+  const bottom = Math.max(...outline.map(p => p[1]));
+  layout.nodes.forEach((node, i) => {
+    const link = cv.links[i], ghost = sc.ghosts[i], route = layout.byRoute.get(node.key);
+    const x = node.x - originX, y = node.y - originY;
+    link.ox = x; link.oy = y;
+    link.gx = route.gate.x - originX; link.gy = route.gate.y - originY;
+    const points = route.points.map(([px, py]) => [px - originX, py - originY]);
+    const path = atlasRoutePath([[cv.x, cv.y], ...points], layout.maxCornerRadius);
+    if (link.path !== path) {
+      link.path = path; link.road.setAttribute('d', path);
+      for (const lane of link.lanes) lane.el.setAttribute('d', path);
+    }
+    if (ghost.ox === x && ghost.oy === y) return;
+    ghost.ox = x; ghost.oy = y; ghost.boundaryY = y + bottom + 5;
+    const at = run => run.map(([px, py]) => (x + px).toFixed(1) + ',' + (y + py).toFixed(1)).join(' ');
+    ghost.floor.setAttribute('points', at(outline));
+    ghost.wall.setAttribute('d', boundary.map(run => 'M' + at(run)).join(' '));
+    for (const text of [ghost.name, ghost.sub, ghost.aggregate]) text.setAttribute('x', x.toFixed(1));
+    ghost.preview?.group.setAttribute('transform', `translate(${x} ${y})`);
+  });
+  sc.layoutSignature = layout.signature;
 }
 function buildScene() {
   const current = cur();
