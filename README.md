@@ -14,6 +14,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 Open `http://127.0.0.1:8000/` and choose **Projects** to explore the map. Stop the server with Ctrl+C. To verify a fresh checkout, run `npm --prefix src ci` once to install the pinned verification compiler, then `node scripts/verify-all.mjs --check` from the repository root.
 
+Mission templates are available under **Missions → New mission → Customize → Template**. [Compare the team workflows and their research sources](docs/mission-team-templates.md).
+
 ## Contribute a change
 
 Install the [clone-local secret hooks](SECURITY.md#before-contributing) before editing. Work on a topic branch, run `node scripts/verify-all.mjs` before committing, and include any regenerated `tests/evidence/current.json` with your changes. Run `node scripts/verify-all.mjs --check` to confirm the evidence matches the checkout. If you have read-only access, push the branch to your fork and open a pull request against `OpenCoven/coven-compass` on `main`. See the [focused checks by file](AGENTS.md#where-to-make-a-change) and the [checks required for merge](SECURITY.md#public-repository-protections).

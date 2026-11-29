@@ -992,6 +992,10 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .nm-rows{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
 .nm-rows .dr-b{padding-left:14px;gap:8px}
 .tgs{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.team-preview{padding:10px 12px;border-inline-start:2px solid var(--primary);background:var(--card-raised)}
+.team-preview ul{list-style:none;padding:0;margin:6px 0}
+.team-preview li{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.team-preview small{color:var(--muted-foreground)}
 .tgs>span{margin-right:2px;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
 .tg{min-height:calc(26px * var(--fs,1));padding:0 9px;border:1px solid var(--border);border-radius:var(--radius);font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);transition:border-color .15s,background-color .15s,color .15s}
 .tg:hover{border-color:var(--border-strong);color:var(--foreground)}
@@ -1891,6 +1895,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
 <script src="mobile-ui.js?v=mission-editor-1"></script>
+<script src="team-templates.js"></script>
 <script src="atlas-ui.js"></script>
 <script src="seal-lab.js"></script>
 <script src="atlas-layout.js"></script>
@@ -2137,7 +2142,8 @@ function normBrief(b) {
   // Success criteria from the editor (#35) are kept when they validate. Anything else is kept as invalid, so the
   // derived policy fails closed rather than silently dropping a gate.
   const policyApi = window.CovenBriefPolicy, sc = b.success === undefined ? null : policyApi && policyApi.normalizeSuccess(b.success);
-  return closeBrief({...(sc ? {success: sc.ok ? sc.success : {invalid: true}} : b.success !== undefined ? {success: {invalid: true}} : {}),
+  return closeBrief({...(b.teamWorkflow && CovenTeamTemplates.find(b.teamWorkflow) ? {teamWorkflow: b.teamWorkflow} : {}),
+    ...(sc ? {success: sc.ok ? sc.success : {invalid: true}} : b.success !== undefined ? {success: {invalid: true}} : {}),
     deliver: (Array.isArray(b.deliver) ? b.deliver : []).filter(a => a && KIND[a.kind]).map(a => ({kind: a.kind, formats: strs(a.formats), langs: strs(a.langs)})),
     atLeast: pos(b.atLeast, Object.keys(FLOOR)), atMost: pos(b.atMost, Object.keys(CAP)), measure: (Array.isArray(b.measure) ? b.measure : []).filter(k => MEASURE[k])});
 }
@@ -5599,6 +5605,14 @@ const TEMPLATES = [
   {id: 'note', name: 'Written note', role: 'Correspondent', says: ['written note'], brief: () => BR([['report', ['md']]], {reviews: 1}, {minutes: 30, tokens: 150000, usd: 2, agents: 8}, ['time', 'targets'])},
   {id: 'video', name: 'Walkthrough video', role: 'Recorder', says: ['walkthrough video', 'video'], brief: () => BR([['video', ['mp4']]], {reviews: 1}, {minutes: 45, tokens: 200000, usd: 3, agents: 8}, ['time', 'targets'])},
   {id: 'documentation', name: 'Create documentation', role: 'Correspondent', says: ['documentation', 'docs', 'user guide'], brief: () => BR([['documentation', ['md']]], {sources: 2, reviews: 1}, {minutes: 60, tokens: 250000, usd: 3, agents: 8}, ['targets', 'time'])},
+  ...CovenTeamTemplates.catalog.map(t => ({
+    id: t.id, name: t.name, role: t.role, says: t.says,
+    brief: () => ({
+      ...BR(t.deliver, {sources: t.sources, reviews: t.reviews}, {minutes: t.minutes, tokens: 200000, usd: 3, agents: 6}, ['targets', 'time']),
+      teamWorkflow: t.id,
+      success: {conditions: ['review'], custom: [t.evidence], maxAttempts: 2},
+    }),
+  })),
 ];
 const TPL_MAX = 8, clone = o => JSON.parse(JSON.stringify(o));
 let userTpl = (Array.isArray(store.get('coven-compass-templates')) ? store.get('coven-compass-templates') : []).filter(t => t && typeof t.name === 'string' && normBrief(t.brief)).slice(0, TPL_MAX).map((t, i) => ({id: 'u-' + i, name: t.name.slice(0, 28), brief: normBrief(t.brief), own: true}));
@@ -5607,7 +5621,13 @@ const allTpl = () => TEMPLATES.concat(userTpl), tplOf = id => allTpl().find(t =>
 const tplBrief = id => { const t = tplOf(id) || TEMPLATES[5]; return normBrief(t.own ? clone(t.brief) : t.brief()); };
 const tplFor = k => TEMPLATES.find(t => (fam(k).roles || []).includes(t.role)) || TEMPLATES[5];          // the template that suits a familiar's roles
 const famForRole = r => Object.keys(FAM).find(k => (FAM[k].roles || [])[0] === r) || Object.keys(FAM).find(k => (FAM[k].roles || []).includes(r)) || null;
-const tplIn = text => { const l = String(text).toLowerCase(); return allTpl().find(t => (t.says || [t.name.toLowerCase()]).some(x => new RegExp('\\b' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(l))) || null; };
+function tplIn(text) {
+  const templates = allTpl();
+  const match = phrase => new RegExp('\\b' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(text);
+  // An explicitly named template takes precedence over role or topic words in the request.
+  return templates.find(t => match(t.name + ' template')) ||
+    templates.find(t => (t.says || [t.name]).some(match)) || null;
+}
 const NM_BRIEF = {}; Object.keys(FAM).forEach(k => { NM_BRIEF[k] = () => tplBrief(tplFor(k).id); });
 const nm = {lead: 'echo', touched: false, brief: tplBrief('note'), tpl: 'note', tplEdited: false, briefTouched: false, open: null, edit: null};
 const tplLabel = () => { const t = tplOf(nm.tpl); return t ? t.name + (nm.tplEdited ? ', adapted' : '') : null; };
@@ -5642,8 +5662,35 @@ function drawBriefForm(focusId) {
   };
   // template: a pre-defined kind of brief, or one of your own; changing anything below marks it adapted
   { const cur2 = tplOf(nm.tpl), pick = t => { nm.brief = tplBrief(t.id); nm.tpl = t.id; nm.tplEdited = false; const k = !nm.edit && !nm.leadTouched && t.role ? famForRole(t.role) : null; if (k && k !== nm.lead) { nm.briefTouched = true; setLead(k); } };
-    const chips = allTpl().map(t => { const x = tog('tp-' + t.id, t.name, nm.tpl === t.id, () => pick(t)); if (!t.own) x.title = `Suits a ${t.role}`; return x; });
-    const body = [tgs('', chips)];
+    const body = [];
+    const choices = (label, items) => {
+      if (!items.length) return;
+      const group = tgs(label, items.map(t => {
+        const x = tog('tp-' + t.id, t.name, nm.tpl === t.id, () => pick(t));
+        if (t.role) x.title = `Suits a ${t.role}`;
+        return x;
+      }));
+      group.setAttribute('role', 'group'); group.setAttribute('aria-label', label);
+      body.push(group);
+    };
+    choices('Standard briefs', TEMPLATES.filter(t => !CovenTeamTemplates.find(t.id)));
+    choices('Team workflows', TEMPLATES.filter(t => CovenTeamTemplates.find(t.id)));
+    choices('Saved briefs', userTpl);
+    const workflow = CovenTeamTemplates.find(b.teamWorkflow);
+    if (workflow) {
+      const preview = html('div', 'team-preview');
+      preview.appendChild(html('b', null, nm.edit ? 'Starting tasks for new missions' : 'Starting tasks'));
+      const tasks = html('ul');
+      const lead = nm.edit ? cur().world.missions.get(nm.edit)?.seats[0] || nm.lead : nm.lead;
+      for (const task of startingTasks(lead, '', workflow)) {
+        const li = html('li');
+        li.append(html('span', null, task.name), html('small', null, fam(task.familiar).name));
+        tasks.appendChild(li);
+      }
+      preview.appendChild(tasks);
+      for (const evidence of b.success?.custom || []) preview.appendChild(html('p', null, evidence));
+      body.push(preview);
+    }
     const owns = userTpl.map(t => { const x = html('button', 'tg rm', '× ' + t.name); x.type = 'button'; x.dataset.id = 'tp-rm-' + t.id; x.setAttribute('aria-label', `Delete the template ${t.name}`);
       x.addEventListener('click', () => { userTpl = userTpl.filter(u => u !== t); saveTpl(); if (nm.tpl === t.id) nm.tpl = null; drawBriefForm(); drawNew(); }); return x; });
     if (owns.length) body.push(tgs('Delete', owns));
@@ -5727,7 +5774,11 @@ function openNew(editId, onCancel) {
   if (M && !nm.edit) nm.draftName = $('nmName').value;
   nm.edit = M ? M.id : null; nm.open = M ? 'deliver' : null;
   if (M) { nm.brief = M.brief ? JSON.parse(JSON.stringify(M.brief)) : (NM_BRIEF[M.seats[0]] || NM_BRIEF.echo)(); if (!nm.brief.deliver.length) nm.brief.deliver.push({kind: 'report', formats: ['md'], langs: []}); Object.keys(CAP).forEach(k => { if (!nm.brief.atMost[k]) nm.brief.atMost[k] = (NM_BRIEF.echo().atMost)[k]; }); nm.briefTouched = true; $('nmName').value = M.name;
-    const t0 = M.tpl ? allTpl().find(t => M.tpl.indexOf(t.name) === 0) : null; nm.tpl = t0 ? t0.id : null; nm.tplEdited = !!t0 && M.tpl !== t0.name; }
+    const t0 = M.tpl ? allTpl().find(t => {
+      const sameName = M.tpl === t.name || M.tpl === t.name + ', adapted';
+      // An older saved brief can have the same name as a newly added built-in.
+      return sameName && (t.own || !CovenTeamTemplates.find(t.id) || t.id === M.brief?.teamWorkflow);
+    }) : null; nm.tpl = t0 ? t0.id : null; nm.tplEdited = !!t0 && M.tpl !== t0.name; }
   $('nmPermissions').open = false;
   setBriefExpanded(!!M);
   c.composing = true; drawBriefForm(); drawNew();
@@ -5828,15 +5879,34 @@ $('empty').addEventListener('submit', ev => {
   $('nmName').value = ''; nm.leadTouched = false; nm.match = null;
   setLead(k); panelView = 'brief'; select(mission, null, 'side');
 });
-// opening a mission is the same act from the form or from a conversation: Psyche confirms, seats the lead, spawns the first agents
+function startingTasks(lead, missionName, workflow) {
+  if (!workflow) return [{name: missionName, familiar: lead}];
+  return workflow.tasks.map(([name, role]) => ({name, familiar: role === 'lead' ? lead : famForRole(role) || lead}));
+}
+// Both entry points seat the chosen lead first. Only creation seeds tasks.
 function openMission(c, name, k, brief, template, autoSelect = true) {
-  const f = fam(k), mission = 'm-' + (topNum(c, 'mission.opened', 'mission') + 1), task = 'k-' + (topNum(c, 'task.opened', 'task') + 1), a0 = topNum(c, 'agent.spawned', 'agent');
+  const f = fam(k), mission = 'm-' + (topNum(c, 'mission.opened', 'mission') + 1);
+  const workflow = CovenTeamTemplates.find(brief?.teamWorkflow);
+  const tasks = startingTasks(k, name, workflow);
+  const count = Math.min(6, Math.max(1, Math.floor(brief?.atMost?.agents || 6)));
   emit(c, {type: 'psyche.said', text: `Opening ${name} with ${f.name} on its council. I will hold it to that brief and tell you if a limit is reached.`});
   emit(c, template ? {type: 'mission.opened', mission, name, brief, template} : {type: 'mission.opened', mission, name, brief});
-  emit(c, {type: 'council.seated', mission, familiar: k});
-  emit(c, {type: 'task.opened', task, mission, familiar: k, name});
-  for (let i = 1; i <= 6; i++) setTimeout(() => emit(c, {type: 'agent.spawned', agent: 'a-' + String(a0 + i).padStart(3, '0'), mission, familiar: k, task, doing: act(k)}), 160 * i);
-  setTimeout(() => emit(c, {type: 'familiar.report', mission, familiar: k, text: `${name} is open with 6 agents inside the ward. Waiting for direction.`}), 1500);
+  for (const familiar of new Set(tasks.map(task => task.familiar))) emit(c, {type: 'council.seated', mission, familiar});
+  const first = topNum(c, 'task.opened', 'task') + 1;
+  const assignments = tasks.map(({name, familiar}, i) => {
+    const task = 'k-' + (first + i);
+    emit(c, {type: 'task.opened', task, mission, familiar, name});
+    return {familiar, task};
+  });
+  for (let i = 0; i < count; i++) {
+    const {familiar, task} = assignments[i % assignments.length];
+    const spawn = () => {
+      const agent = 'a-' + String(topNum(c, 'agent.spawned', 'agent') + 1).padStart(3, '0');
+      emit(c, {type: 'agent.spawned', agent, mission, familiar, task, doing: act(familiar)});
+    };
+    if (workflow) spawn(); else setTimeout(spawn, 160 * (i + 1));
+  }
+  setTimeout(() => emit(c, {type: 'familiar.report', mission, familiar: k, text: `${name} is open with ${plural(count, 'agent')} inside the ward. Waiting for direction.`}), 1500);
   if (autoSelect) setTimeout(() => { if (cur() === c && !c.sel && c.world.missions.has(mission)) select(mission); }, 1750);
   return mission;
 }
@@ -6168,7 +6238,8 @@ const leadIn = text => Object.keys(FAM).find(k => new RegExp('\\b' + FAM[k].name
 function readMissionName(text) {
   const m = text.match(/\bmission\b\s*(?::|-|—|to\b|for\b|called\b|named\b)?\s*["“]?(.*)$/i); if (!m) return '';
   const cut = new RegExp('\\s*(?:[,;]|\\.(?:\\s|$)|\\bled by\\b|\\bwith\\s+' + FAM_RE + '\\b|\\b' + FAM_RE + '\\s+(?:leads|leading|to lead|in the lead)\\b|\\bat most\\b|\\bat least\\b|\\bunder\\b|\\bwithin\\b|\\bdeliver)', 'i');
-  const x = m[1].split(cut)[0].replace(new RegExp('^' + FAM_RE + '\\s+to\\s+', 'i'), '').replace(/["”]+$/, '').trim();
+  const subject = m[1].split(/\s+(?:using|with|on)\s+(?:the\s+|a\s+)?[^,;.!?]{1,40}\s+template\b/i)[0];
+  const x = subject.split(cut)[0].replace(new RegExp('^' + FAM_RE + '\\s+to\\s+', 'i'), '').replace(/["”]+$/, '').trim();
   if (!x || new RegExp('^(?:' + FAM_RE + '|please|now|here)$', 'i').test(x)) return '';
   return cap(x).slice(0, 60);
 }
@@ -6218,8 +6289,12 @@ function missionNewStep(c, d, text, first) {
   const l = text.trim(), lead = leadIn(text), was = d.lead && d.name ? briefSentence(missionBrief(d)) : '';
   const got = first ? readMissionName(text) : d.ask === 'name' ? cap(trimEnd(l)).slice(0, 60) : '';
   if (got) d.name = got; if (lead && !(d.ask === 'name' && !first)) d.lead = lead;
-  if (first || d.ask !== 'name') { const t = tplIn(got ? text.replace(got, ' ') : text); if (t) d.tpl = t.id; }
-  if (first || d.ask !== 'name') d.tweaks.push(got ? text.replace(new RegExp(got.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ') : text);
+  if (first || d.ask !== 'name') {
+    const instructions = got ? text.replace(new RegExp(got.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ') : text;
+    const selected = tplIn(instructions);
+    if (selected) d.tpl = selected.id;
+    d.tweaks.push(instructions);
+  }
   if (!d.name) return ask(c, Object.assign(d, {ask: 'name'}), 'What should the mission get done?', NM_IDEA[d.lead || 'echo']);
   if (!d.lead) return ask(c, Object.assign(d, {ask: 'lead'}), `Who leads “${d.name}”? ${Object.keys(FAM).map(k => FAM[k].name).join(', ')}.`, `${fam((d.tpl && tplOf(d.tpl).role && famForRole(tplOf(d.tpl).role)) || leadGuess(d.name)).name} leads.`);
   const b = missionBrief(d), now = briefSentence(b);
