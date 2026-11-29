@@ -1374,18 +1374,23 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 #historySubject { overflow-wrap: anywhere; font-weight: 550; }
 #historySubject:not([hidden]) + #historyMapNote { color: var(--muted-foreground); font-size: .9em; }
 /* Mission creation keeps the outcome and lead in view while the brief stays editable. */
+body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
+  width: min(480px, calc(100% - 28px));
+}
+
 /* Expanded mission brief. Only the field area scrolls, keeping both actions
    visible when the viewport shrinks or the brief grows. */
 #missionEditor {
-  --editor-gutter: clamp(8px, 2vmin, 24px);
-  --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top)) - max(var(--editor-gutter), env(safe-area-inset-bottom)));
+  --editor-gutter: clamp(4px, 1vmin, 12px);
+  --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top, 0px)) - max(var(--editor-gutter), env(safe-area-inset-bottom, 0px)));
   position: fixed;
   inset: auto;
-  top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top)) + var(--editor-height) / 2);
+  top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top, 0px)) + var(--editor-height) / 2);
   left: calc(var(--viewport-left, 0px) + var(--viewport-width, 100vw) / 2);
   transform: translate(-50%, -50%);
   margin: 0;
-  width: min(960px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left), env(safe-area-inset-right))));
+  width: min(1280px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+  height: min(940px, var(--editor-height));
   max-width: none;
   max-height: var(--editor-height);
   padding: 0;
@@ -1402,7 +1407,8 @@ body.atlas-enhanced #missionEditor > #empty {
   transform: none;
   animation: none;
   width: 100%;
-  max-height: calc(var(--editor-height) - 2px);
+  height: 100%;
+  max-height: 100%;
   border: 0;
   border-radius: 0;
   overflow: hidden;
@@ -1418,6 +1424,7 @@ body.atlas-enhanced #missionEditor > #empty {
 #missionEditor #empty .hd-t { font-size: 1.2em; }
 #missionEditor #empty .mobile-form-body {
   display: block;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -1427,7 +1434,7 @@ body.atlas-enhanced #missionEditor > #empty {
 @container mission-editor (min-width: 720px) {
   #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) {
     display: grid;
-    grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+    grid-template-columns: clamp(220px, 32%, 360px) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
   #missionEditor #nmLeadSec { grid-column: 1; grid-row: 2; }

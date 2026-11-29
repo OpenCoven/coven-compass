@@ -2053,7 +2053,7 @@ const KNOWN = new Set(['mission.opened', 'council.seated', 'task.opened', 'task.
 const STRUCT = new Set(['mission.opened', 'council.seated', 'agent.spawned']);
 // A mission's brief says four things, in the same words everywhere: what it delivers, the floors it must reach ("at least"),
 // the ceilings it must stay under ("at most"), and how it will be judged.
-const KIND = {report: ['Report', ['md', 'pdf', 'html']], codebase: ['Codebase', ['zip', 'md'], true], website: ['Website', ['html', 'zip'], true], video: ['Video', ['mp4']], database: ['Database', ['csv', 'sql', 'zip']]};
+const KIND = {report: ['Report', ['md', 'pdf', 'html']], documentation: ['Documentation', ['md', 'html', 'pdf']], codebase: ['Codebase', ['zip', 'md'], true], website: ['Website', ['html', 'zip'], true], video: ['Video', ['mp4']], database: ['Database', ['csv', 'sql', 'zip']]};
 const LANGS = ['TypeScript', 'Rust', 'Python', 'SQL'];
 const FLOOR = {sources: ['Sources read', 1, 'source read', 'sources read'], tests: ['Tests passing', 10, 'test passing', 'tests passing'], reviews: ['Review passes', 1, 'review pass', 'review passes'], minutes: ['Minutes of work', 5]};
 const CAP = {minutes: ['Time', 15, 15], tokens: ['Tokens', 50000, 50000], usd: ['Budget', 1, 1], agents: ['Subagents', 2, 6]};
@@ -3743,7 +3743,7 @@ function drawFamiliarRings(rings, wedge) {
   return state + ' · ' + percentage + '% target progress';
 }
 const TARGET_ROLES = {sources: ['Researcher'], tests: ['Hacker', 'DevOps Engineer'], reviews: ['Reviewer', 'Correspondent'], minutes: [],
-  report: ['Correspondent', 'Researcher'], codebase: ['Hacker', 'DevOps Engineer'], website: ['Designer', 'Hacker'], video: ['Recorder'], database: ['Database Engineer', 'Data Engineer', 'Researcher']};
+  report: ['Correspondent', 'Researcher'], documentation: ['Correspondent', 'Reviewer'], codebase: ['Hacker', 'DevOps Engineer'], website: ['Designer', 'Hacker'], video: ['Recorder'], database: ['Database Engineer', 'Data Engineer', 'Researcher']};
 const SEAL_STATE = {planned: ['Planned', 'opened, no agents yet'], active: ['Active', 'agents are working'], needsYou: ['Needs you', 'a request is in the Inbox'], stalled: ['Stalled', 'a familiar is blocked or a limit is near'], sealed: ['Sealed', 'every target met'], broken: ['Broken', 'stopped at a limit']};
 const WARN_AT = .85, MIN_WEDGE = 12, MAX_WEDGES = 8;
 function sealOf(w, M) {
@@ -5528,6 +5528,7 @@ const TEMPLATES = [
   {id: 'dataset', name: 'Dataset', role: 'Data Engineer', says: ['dataset', 'data set'], brief: () => BR([['report', ['md']], ['database', ['csv', 'sql']]], {sources: 5}, {minutes: 60, tokens: 300000, usd: 4, agents: 12}, ['time', 'targets', 'cost'])},
   {id: 'note', name: 'Written note', role: 'Correspondent', says: ['written note'], brief: () => BR([['report', ['md']]], {reviews: 1}, {minutes: 30, tokens: 150000, usd: 2, agents: 8}, ['time', 'targets'])},
   {id: 'video', name: 'Walkthrough video', role: 'Recorder', says: ['walkthrough video', 'video'], brief: () => BR([['video', ['mp4']]], {reviews: 1}, {minutes: 45, tokens: 200000, usd: 3, agents: 8}, ['time', 'targets'])},
+  {id: 'documentation', name: 'Create documentation', role: 'Correspondent', says: ['documentation', 'docs', 'user guide'], brief: () => BR([['documentation', ['md']]], {sources: 2, reviews: 1}, {minutes: 60, tokens: 250000, usd: 3, agents: 8}, ['targets', 'time'])},
 ];
 const TPL_MAX = 8, clone = o => JSON.parse(JSON.stringify(o));
 let userTpl = (Array.isArray(store.get('coven-compass-templates')) ? store.get('coven-compass-templates') : []).filter(t => t && typeof t.name === 'string' && normBrief(t.brief)).slice(0, TPL_MAX).map((t, i) => ({id: 'u-' + i, name: t.name.slice(0, 28), brief: normBrief(t.brief), own: true}));
