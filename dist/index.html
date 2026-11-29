@@ -1577,7 +1577,7 @@ body.atlas-enhanced #missionEditor > #empty {
   }
 }
 </style>
-<link rel="stylesheet" href="atlas.css?v=mission-brief-layout-2">
+<link rel="stylesheet" href="atlas.css?v=request-inbox-1">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1637,7 +1637,7 @@ body.atlas-enhanced #missionEditor > #empty {
                   <section id="traceKinds"><h3>Events by kind</h3><div id="traceLegend"></div></section>
                 </section>
                 <section class="trace-page" id="traceEvents" aria-label="Recent events" hidden>
-                  <div class="trace-caption"><label for="traceFilter">Recent events</label><select id="traceFilter"><option value="">All kinds</option></select></div>
+                  <div class="trace-caption"><label for="traceFilter">Recent events</label><select class="compass-select" id="traceFilter"><option value="">All kinds</option></select></div>
                   <p class="trace-hint" id="traceEvNote"></p><p class="trace-hint" id="traceSaved" role="status"></p><div class="evs" id="traceEv"></div>
                 </section>
                 <section class="trace-page" id="traceLoad" aria-label="Import recording" hidden>
@@ -1815,8 +1815,12 @@ body.atlas-enhanced #missionEditor > #empty {
   <input id="bookmarkFile" type="file" accept=".jsonl,.ndjson,.json,.txt" hidden>
 </dialog>
 <dialog id="reviewQueue" aria-labelledby="queueHeading">
-  <header><div><small>Coven Inbox</small><h2 id="queueHeading" tabindex="-1">Needs review</h2></div><button type="button" id="queueClose" class="btn x" aria-label="Close queue">×</button></header>
-  <div id="queueTools"><label for="queueFilter">Filter requests</label><input type="search" id="queueFilter" placeholder="Project, mission, familiar or request"></div>
+  <header class="queue-head">
+    <div class="queue-context"><span class="queue-scope"><i data-i="inbox" aria-hidden="true"></i><span id="queueScope">Coven inbox</span></span><span id="queueSource" hidden></span></div>
+    <h2 id="queueHeading" tabindex="-1">Needs review</h2>
+    <button type="button" id="queueClose" class="btn x" aria-label="Close queue">×</button>
+  </header>
+  <div id="queueTools"><label for="queueFilter" class="sr-only">Filter requests</label><input type="search" id="queueFilter" placeholder="Filter requests" autocomplete="off"></div>
   <p id="queueStatus" role="status"></p>
   <div id="queueList"></div>
   <div id="queueDetail" hidden></div>
@@ -5147,7 +5151,7 @@ function syncReviewEntry(coven, count) {
   btn.setAttribute('aria-pressed', String(coven ? $('reviewQueue').open : needsOpen));
 }
 const reviewQueue = window.mountReviewQueue({
-  html, plural,
+  html, plural, icons: ICON,
   getRows: scope => window.CovenReviewQueue.rows(projects, key => fam(key).name, scope),
   read(row) {
     const project = projects[row.project], request = project.world.asks.get(row.id);

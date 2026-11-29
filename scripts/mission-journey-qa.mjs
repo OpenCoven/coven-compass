@@ -32,6 +32,20 @@ try {
       await page.goto(new URL('#/coven', url).href);
       await activate(loc(mobile ? '#atlasMobileMissions' : '#atlasMissions'));
       const project = loc('#atlasMissionProject');
+      if (await project.evaluate(el => getComputedStyle(el).appearance === 'base-select')) {
+        const state = loc('#atlasMissionState');
+        await activate(state);
+        await page.waitForFunction(() => document.querySelector('#atlasMissionState').matches(':open'));
+        await page.keyboard.press('Escape');
+        assert.ok(await loc('#atlasMissionBrowser').isVisible(), 'Escape closes just the state picker');
+        assert.equal(await state.inputValue(), '');
+        await activate(state);
+        const activeOption = state.locator('option[value="active"]');
+        if (mobile) await activeOption.tap();
+        else { await page.keyboard.press('a'); await page.keyboard.press('Enter'); }
+        assert.equal(await state.inputValue(), 'active');
+        await activate(loc('#atlasMissionReset'));
+      }
       if (mobile) await project.selectOption('psyche-build');
       else {
         await reach(project);
