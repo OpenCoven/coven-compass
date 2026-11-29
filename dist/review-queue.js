@@ -10,7 +10,7 @@
       for (const q of pending(world)) {
         if (scope && q.mission !== scope.mission) continue;
         result.push({
-          key: JSON.stringify([project, q.id]), project, id: q.id, title: q.title,
+          key: JSON.stringify([project, q.id]), project, id: q.id, title: q.title, isLimit: Boolean(q.limit),
           mission: world.missions.get(q.mission)?.name || q.mission || '',
           familiar: q.fam ? familiarName(q.fam) : ''
         });
