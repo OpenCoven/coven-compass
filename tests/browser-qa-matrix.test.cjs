@@ -75,6 +75,23 @@ test('a job passes only with exit 0, no timeout and no failed count', async () =
   assert.equal(jobPassed({exit_code: 0, timed_out: true, counts: {fail: 0}}), false);
 });
 
+test('evidence is complete only for a clean, verified, unfiltered run in both engines', async () => {
+  const {completeness} = await load();
+  const full = {served: {status: 'pass'}, dirty: false, only: [], engines: ['chromium', 'webkit']};
+  assert.deepEqual(completeness(full), {complete: true, reasons: []});
+  for (const [change, reason] of [
+    [{served: {status: 'skipped'}}, /served-file check skipped/],
+    [{served: {status: 'fail'}}, /served-file check fail/],
+    [{dirty: true}, /uncommitted/],
+    [{only: ['plan']}, /--only/],
+    [{engines: ['webkit']}, /engine/],
+  ]) {
+    const result = completeness({...full, ...change});
+    assert.equal(result.complete, false);
+    assert.match(result.reasons.join('; '), reason);
+  }
+});
+
 test('the CLI rejects every unmatched filter before launching browsers', () => {
   const {spawnSync} = require('node:child_process');
   const script = path.join(root, 'scripts/browser-qa-matrix.mjs');

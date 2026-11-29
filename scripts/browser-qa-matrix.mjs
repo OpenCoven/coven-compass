@@ -11,7 +11,9 @@
 // The runner copies the scripts beside that installation (they import 'playwright' by name), runs each job in
 // sequence, and writes <out>/browser-qa-evidence.json with the Git revision, browser versions, and every job's
 // command, exit code and pass/fail counts. Logs go to <out>/logs and screenshots to <out>/shots; keep both
-// outside the repository. It exits 1 if any job fails and 2 for setup errors such as the wrong Playwright version.
+// outside the repository.
+// The evidence records complete: true only for every job in both engines from a clean checkout whose served files
+// match it. It exits 1 if any job fails or the served files are unverified, and 2 for setup errors.
 //
 // Options (environment variables in brackets):
 //   --playwright DIR            external Playwright install [COMPASS_QA_PLAYWRIGHT]
@@ -111,6 +113,17 @@ export function parseCounts(parser, output, exitCode) {
 
 // A job passes only if it exits 0, was not killed, and reports no failures.
 export const jobPassed = job => job.exit_code === 0 && !job.timed_out && job.counts.fail === 0;
+
+// Evidence describes a revision only when the served files matched it and the scripts and fixtures came from it
+// unchanged. A filtered or single-engine run is partial.
+export function completeness({served, dirty, only, engines}) {
+  const reasons = [];
+  if (served.status !== 'pass') reasons.push(`served-file check ${served.status}`);
+  if (dirty) reasons.push('uncommitted changes in the checkout');
+  if (only.length) reasons.push('--only filter');
+  if (!ENGINES.every(engine => engines.includes(engine))) reasons.push('not every engine');
+  return {complete: reasons.length === 0, reasons};
+}
 
 export function checkPlaywright(directory) {
   const manifest = path.join(directory, 'node_modules', 'playwright', 'package.json');
@@ -251,18 +264,18 @@ async function main() {
   } finally { fs.rmSync(runDir, {recursive: true, force: true}); }
 
   const failed = results.filter(result => !jobPassed(result));
-  const complete = served.status === 'pass' && !options.only.length && ENGINES.every(engine => options.engines.includes(engine));
+  const {complete, reasons: incomplete} = completeness({served, dirty, only: options.only, engines: options.engines});
   const evidence = {
     schema: 'compass-browser-qa/1', generated_utc: new Date().toISOString(), revision, worktree_dirty: dirty,
     served_url: options.url, served_check: served, node: process.version, platform: `${os.platform()} ${os.release()} ${os.arch()}`,
     playwright: {version: installed.version, directory: playwrightDir}, browsers, launch_options: launch,
-    filters: {engines: options.engines, only: options.only}, complete, excluded: EXCLUDED,
+    filters: {engines: options.engines, only: options.only}, complete, incomplete_reasons: incomplete, excluded: EXCLUDED,
     summary: {jobs: results.length, passed: results.length - failed.length, failed: failed.length, duration_ms: Date.now() - started},
     jobs: results,
   };
   fs.writeFileSync(path.join(out, 'browser-qa-evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
   const passed = failed.length === 0 && served.status === 'pass';
-  console.log(`${passed ? 'PASSED' : 'FAILED'}: ${evidence.summary.passed} of ${results.length} jobs passed${complete ? '' : ' (partial run)'}. Evidence: ${path.join(out, 'browser-qa-evidence.json')}`);
+  console.log(`${passed ? 'PASSED' : 'FAILED'}: ${evidence.summary.passed} of ${results.length} jobs passed${complete ? '' : ` (not complete: ${incomplete.join(', ')})`}. Evidence: ${path.join(out, 'browser-qa-evidence.json')}`);
   if (served.status === 'fail') console.log('The served files differ from the checkout; see served_check in the evidence.');
   if (served.status === 'skipped') console.log('Served-file verification was skipped: ' + served.reason);
   process.exitCode = passed ? 0 : 1;
