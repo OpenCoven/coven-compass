@@ -1836,6 +1836,17 @@ body.atlas-enhanced #atlasProjects { display: grid; gap: 2px; max-height: none; 
 body.atlas-enhanced .mission-header .mission-path {
   display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 1px;
 }
+@media (max-width: 680px) and (orientation: portrait) {
+  body.atlas-enhanced .inspect .mission-path .mission-title {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body.atlas-enhanced .mission-path .mission-title .mission-word {
+    display: inline;
+    white-space: normal;
+  }
+}
 .mission-header .mission-path-separator { display: none; }
 body.atlas-enhanced .mission-header .mission-context { letter-spacing: .02em; }
 .mission-header .mission-activity { flex-wrap: wrap; gap: 4px 8px; }
@@ -1933,3 +1944,28 @@ body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="coven"] #atlasMobile
 .control-tip[hidden] { display: none; }
 @keyframes control-tip-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .control-tip { animation: none; } }
+
+/* Keep current location visible when focus moves to another result. */
+:is(#atlasProjects, #atlasMissionList) button[aria-current="true"] {
+  border-inline-start: 3px solid currentColor;
+}
+:is(#atlasProjects, #atlasMissionList) button[aria-current="true"] b {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.mission-header-state {
+  padding-inline: .45em;
+  border: 1px solid var(--border-strong);
+  border-radius: .3em;
+  font-size: .85em;
+}
+.mission-header-state[data-state="needsYou"] {
+  border-color: currentColor;
+  color: var(--attention);
+}
+
+@media (max-width: 359px) {
+  .mission-header .mission-activity:has(> .mission-header-state) { flex-wrap: nowrap; }
+  .mission-header-state { flex: none; }
+}

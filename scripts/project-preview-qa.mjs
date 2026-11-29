@@ -273,6 +273,25 @@ test('selected mission captions pair status with an actionable task count at des
   }
 });
 
+test('a Coven reflow preserves Project controls, focus and route geometry', async () => {
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+  try {
+    await page.goto(new URL('#/coven', base).href);
+    const project = page.locator('.ghostfort[aria-label^="psyche-build,"]');
+    await project.focus();
+    const snapshot = await page.evaluateHandle(() => ({
+      project: document.activeElement,
+      roads: [...document.querySelectorAll('.atlas-roads .road')].map(road => [road, road.getAttribute('d')]),
+    }));
+    await page.setViewportSize({width: 390, height: 844});
+    await page.waitForFunction(({roads}) => roads.some(([road, d]) => road.getAttribute('d') !== d), snapshot);
+    assert.ok(await snapshot.evaluate(({project, roads}) => project.isConnected && document.activeElement === project &&
+      roads.every(([road]) => road.isConnected)));
+    await project.press('Enter');
+    await page.waitForFunction(() => document.body.dataset.atlasScope === 'project');
+  } finally { await page.close(); }
+});
+
 test('map items use their own geometry for pointer, touch and keyboard highlights', async () => {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce', hasTouch: true});
   try {
