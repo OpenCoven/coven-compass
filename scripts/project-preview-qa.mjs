@@ -273,6 +273,28 @@ test('selected mission captions pair status with an actionable task count at des
   }
 });
 
+test('map items use their own geometry for pointer, touch and keyboard highlights', async () => {
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce', hasTouch: true});
+  try {
+    await page.goto(new URL('#/project/psyche-build', base).href);
+    const mission = page.locator('.lead-node[aria-label^="Source survey,"]');
+    await mission.waitFor();
+    const items = page.locator('#plan [data-map-item]');
+    const nativeHighlights = await items.evaluateAll(nodes => nodes.filter(el =>
+      getComputedStyle(el).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)').map(el => el.getAttribute('aria-label')));
+    assert.deepEqual(nativeHighlights, [], 'no map hit target paints a native tap rectangle');
+    await page.keyboard.press('Tab');
+    await mission.focus();
+    assert.ok(await mission.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle === 'none'));
+    assert.equal(await mission.locator('circle.se-selection').isVisible(), true);
+    await mission.press('ArrowRight');
+    assert.ok(await items.evaluateAll(nodes => nodes.some(el => el.matches(':focus-visible') &&
+      !el.matches('.lead-node[aria-label^="Source survey,"]') && getComputedStyle(el).outlineStyle === 'none')));
+    await mission.tap();
+    await page.locator('#plan.atlas-selected').waitFor();
+  } finally { await page.close(); }
+});
+
 test('mission focus traces the seal and reveals the planes for its agents', async () => {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
   try {
