@@ -204,11 +204,96 @@ body.atlas-enhanced .atlas-mission-search #atlasMissionSearch:focus-visible { ou
 body.atlas-enhanced .atlas-mission-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; flex: none; min-width: 0; }
 body.atlas-enhanced .atlas-mission-tools label { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.4; }
 body.atlas-enhanced .atlas-mission-tools label:has(#atlasMissionSearch) { grid-column: 1 / -1; }
-body.atlas-enhanced .atlas-mission-tools input,
-body.atlas-enhanced .atlas-mission-tools select { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: #101013; color: var(--foreground); font: inherit; font-size: 12px; line-height: 1.4; }
+body.atlas-enhanced .atlas-mission-tools input { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: #101013; color: var(--foreground); font: inherit; font-size: 12px; line-height: 1.4; }
+/* Shared single-choice control. The native element owns its value, focus and popup. */
+.compass-select {
+  appearance: none;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 38px;
+  padding: 7px 30px 7px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--foreground);
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23a6a5b1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 10px center / 12px no-repeat;
+  color-scheme: dark;
+  font: inherit;
+  font-size: max(.82rem, 12px);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+body.atlas-enhanced .atlas-mission-tools select { width: 100%; }
+.compass-select:enabled:hover { border-color: var(--muted-foreground); }
+.compass-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.compass-select:disabled { color: var(--muted-foreground); cursor: default; }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .compass-select,
+  .compass-select::picker(select) { appearance: base-select; }
+  .compass-select {
+    align-items: center;
+    gap: 8px;
+    padding-inline-end: 11px;
+    background-image: none;
+  }
+  .compass-select::picker-icon {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-inline-start: auto;
+    border: solid var(--muted-foreground);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .compass-select:open { border-color: var(--primary); }
+  .compass-select:open::picker-icon { transform: rotate(225deg); }
+  .compass-select::picker(select) {
+    box-sizing: border-box;
+    inline-size: anchor-size(width);
+    max-inline-size: calc(100dvw - 16px);
+    max-block-size: min(20rem, 60dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    color: var(--foreground);
+    background: var(--card-raised);
+    box-shadow: 0 6px 16px rgb(0 0 0 / 24%);
+    scrollbar-width: thin;
+  }
+  .compass-select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 32px;
+    padding: 6px 9px;
+    border-radius: 4px;
+    font: inherit;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .compass-select option:checked { color: var(--primary); background: color-mix(in srgb,var(--primary) 10%,transparent); }
+  .compass-select option::checkmark { order: 1; margin-inline-start: auto; color: var(--primary); }
+  .compass-select option:is(:hover,:focus-visible) { background: color-mix(in srgb,var(--foreground) 9%,var(--card-raised)); outline: 1px solid var(--ring); outline-offset: -1px; }
+  .compass-select option:disabled { color: var(--muted-foreground); cursor: default; }
+}
+@media (pointer: coarse) {
+  .compass-select, .compass-select option { min-block-size: 44px; }
+}
+@media (forced-colors: active) {
+  .compass-select { appearance: auto; background-image: none; }
+  .compass-select::picker(select) { appearance: auto; }
+}
+
 body.atlas-enhanced .atlas-mission-tools input::placeholder { color: var(--subtle); }
-body.atlas-enhanced .atlas-mission-tools input:focus-visible,
-body.atlas-enhanced .atlas-mission-tools select:focus-visible { outline-offset: 1px; }
+body.atlas-enhanced .atlas-mission-tools input:focus-visible { outline-offset: 1px; }
 body.atlas-enhanced #atlasMissionCount { flex: none; margin: 0; padding: 0 4px; color: var(--subtle); font-size: 11px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 body.atlas-enhanced #atlasMissionList { display: flex; flex-direction: column; gap: 5px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #4a425b transparent; padding: 3px; scroll-padding-block: 6px; }
 body.atlas-enhanced .atlas-mission-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 4px 10px; flex: none; width: 100%; min-width: 0; min-height: 64px; padding: 10px; border: 1px solid transparent; border-radius: 7px; background: #1a191f; color: var(--foreground); text-align: left; }
@@ -424,8 +509,7 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .atlas-mission-browser #atlasMissionList { flex: 1; }
   body.atlas-enhanced .atlas-mission-browser { container-type: size; container-name: mission-sheet; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 66px 16px; }
   body.atlas-enhanced .atlas-mission-browser .atlas-drawer-heading { position: sticky; top: -14px; z-index: 3; background: #17171c; box-shadow: 0 6px 0 #17171c; }
-  body.atlas-enhanced .atlas-mission-tools input,
-  body.atlas-enhanced .atlas-mission-tools select { min-height: 44px; font-size: 16px; }
+  body.atlas-enhanced .atlas-mission-tools input { min-height: 44px; font-size: 16px; }
   body.atlas-enhanced .atlas-mission-tools label { font-size: 11px; }
   body.atlas-enhanced #atlasMissionReset { min-height: 44px; }
   body.atlas-enhanced #atlasFamiliars { left: 10px; bottom: 10px; max-width: calc(100% - 80px); transform: none; flex-wrap: nowrap; gap: 2px; padding: 3px; overflow-x: auto; scrollbar-width: thin; }
@@ -1652,7 +1736,7 @@ body.atlas-enhanced #atlasProjects { display: grid; gap: 2px; max-height: none; 
 .trace-meter { grid-column: 1 / -1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
 .trace-meter::before { content: ""; display: block; width: var(--share); height: 100%; background: var(--primary); }
 .trace-kind[data-kind="Gates"] .trace-meter::before { background: var(--attention); }
-#traceFilter { min-height: 34px; max-width: 100%; border: 1px solid var(--border-strong); border-radius: 6px; padding: 0 6px; font: inherit; color: var(--foreground); background: var(--card-raised); }
+#traceFilter { flex: 0 1 auto; }
 #traceEv .ev + .ev { border-top: 1px solid var(--border); }
 #traceEv summary { min-height: 44px; margin: 0; padding: 4px; gap: 8px; }
 .trace-event-copy { min-width: 0; flex: 1; display: grid; overflow-wrap: anywhere; }
