@@ -27,7 +27,7 @@ try {
       await bounds();
       assert.equal(await loc('#atlasProjectBadge').innerText(), '4');
       await search.fill('config refactor');
-      assert.equal(await loc('#atlasProjectBadge').innerText(), '1/4');
+      assert.equal(await loc('#atlasProjectBadge').innerText(), '1');
       await search.press('ArrowDown');
       assert.equal(await page.evaluate(() => document.activeElement.dataset.project), 'psyche-build');
       if (shots && [390,1440].includes(width)) {

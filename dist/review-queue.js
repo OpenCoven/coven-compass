@@ -6,9 +6,10 @@
   function rows(projects, familiarName, scope) {
     const result = [];
     for (const project of (scope ? [scope.project] : Object.keys(projects).sort())) {
+      if (!Object.hasOwn(projects, project)) continue;
       const {world} = projects[project];
       for (const q of pending(world)) {
-        if (scope && q.mission !== scope.mission) continue;
+        if (scope && scope.kind !== 'project' && q.mission !== scope.mission) continue;
         result.push({
           key: JSON.stringify([project, q.id]), project, id: q.id, title: q.title, isLimit: Boolean(q.limit),
           mission: world.missions.get(q.mission)?.name || q.mission || '',

@@ -69,9 +69,9 @@ for (const width of [1440, 390]) for (const formation of ['ring', 'grid']) for (
       const projectSearch = page.locator('#atlasProjectSearch');
       if (input === 'keyboard') {
         await tabTo(page, projectSearch, 'Shift+Tab');
-        await page.keyboard.type('Launch gamma');
+        await page.keyboard.type('psyche-build');
         await page.keyboard.press('ArrowDown');
-      } else await projectSearch.fill('Launch gamma');
+      } else await projectSearch.fill('psyche-build');
       await activate(page.locator('#atlasProjects button:visible'));
       await activate(page.locator(mobile ? '#atlasMobileMissions' : '#atlasMissions'));
       const query = page.locator('#atlasMissionSearch'), filter = page.locator('#atlasMissionState');

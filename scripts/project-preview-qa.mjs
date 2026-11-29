@@ -112,7 +112,6 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       assert.equal(await heading.textContent(), missionName);
       assert.ok(await heading.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'all lines of the inspector name are available');
       await page.locator('[data-focus="close-details"]').click();
-      await page.keyboard.press('Escape');
       assert.ok(await unstaffed.evaluate(el => el.matches(':focus')), 'deselecting the mission returns to its task group');
 
       const launcher = page.locator(width < 500 ? '#atlasMobileMissions' : '#atlasMissions');
@@ -1105,9 +1104,9 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       const results = page.locator('#atlasProjects button:visible');
       await search.fill('config refactor'); // Outside the default two-mission preview.
       assert.equal(await results.count(), 1);
-      assert.equal(await results.locator('.atlas-project-preview-names').innerText(), 'Config refactor');
-      assert.match(await results.getAttribute('aria-label'), /Matching mission: Config refactor/);
-      assert.equal(await page.locator('#atlasProjectCount').innerText(), '1 of 4 Projects');
+      assert.equal(await results.locator('.atlas-search-title').innerText(), 'Config refactor');
+      assert.equal(await results.locator('.atlas-search-parent').innerText(), 'Mission · psyche-build');
+      assert.equal(await page.locator('#atlasProjectCount').innerText(), '0 Projects · 1 mission');
       await search.press('ArrowDown');
       assert.ok(await results.evaluate(row => row === document.activeElement));
       await search.fill('unmatched name');

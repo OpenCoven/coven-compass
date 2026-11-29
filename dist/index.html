@@ -1676,6 +1676,7 @@ body.atlas-enhanced #missionEditor > #empty {
       <div class="cf-f"><span></span><button class="btn sm" type="button" id="stopNo">Cancel</button><button class="btn pri sm" type="button" id="stopYes">Stop project</button></div>
     </section>
         </div>
+        <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
         <div class="plan-body">
           <div class="stage" id="stage" tabindex="0" aria-label="Project view. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom. Press zero to fit.">
             <svg id="plan" tabindex="-1" viewBox="-392 -392 784 784" role="group" aria-label="Coven map. Arrow keys move between items. Home and End go to the first and last."></svg>
@@ -2578,9 +2579,15 @@ function buildCovenLayer(layout) {
   sc.ghosts = layout.nodes.map(({key: k}) => {
     cv.links.push({k, road: svgEl('path', {class: 'road'}, cv.roadG), lanes: [], sig: null});
     const g = svgEl('g', {class: 'ghostfort'}, sc.world);
+    g.dataset.project = k;
     const rec = {k, g, floor: svgEl('polygon', {class: 'gfloor'}, g), wall: svgEl('path', {class: 'wall base'}, g)};
     rec.name = svgEl('text', {class: 'lead-name gname'}, g); rec.name.textContent = k;
     rec.sub = svgEl('text', {class: 'task-l gsub show'}, g);
+    g.addEventListener('keydown', ev => {
+      if (ev.target === g && ev.key.toLowerCase() === 'r' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && openAsks(projects[k].world).length) {
+        ev.preventDefault(); ev.stopPropagation(); openProjectReview(k);
+      }
+    });
     rec.aggregate = svgEl('text', {class: 'atlas-aggregate', 'aria-hidden': 'true'}, g);
     rec.title = svgEl('title', {}, g);
     g.addEventListener('click', ev => { ev.stopPropagation(); atlasOpenProject(k); });
@@ -2593,10 +2600,11 @@ function buildCovenLayer(layout) {
   });
   cv.links.forEach(L => {
     L.decision = svgEl('g', {class: 'atlas-decision'}, sc.world);
+    L.decision.dataset.project = L.k;
     L.decisionHit = svgEl('rect', {class: 'atlas-map-hit'}, L.decision);
     L.decisionBox = svgEl('rect', {rx: 2}, L.decision);
     L.decisionCount = svgEl('text', {}, L.decision);
-    const review = () => { atlasOpenProject(L.k); setNeeds(true, true); };
+    const review = () => openProjectReview(L.k);
     atlasFocusable(L.decision, 'Review pending decisions in ' + L.k, review);
     L.decision.addEventListener('click', ev => { ev.stopPropagation(); review(); });
   });
@@ -2752,7 +2760,7 @@ function syncTaskTray(s, mission, tasks) {
   s.taskSummary = visible.map(task => task.name).join(' · ') + (tasks.length > visible.length ? ' · +' + (tasks.length - visible.length) : '');
   if (!s.tray) {
     s.tray = svgEl('g', {class: 'mission-tasks'}, s.g);
-    const open = () => { panelView = 'tasks'; select(s.id, null, 'side'); };
+    const open = () => { panelView = 'tasks'; select(s.id, null, 'side', {mapItem: s.tray}); };
     atlasFocusable(s.tray, description, open);
     s.tray.addEventListener('click', ev => { ev.stopPropagation(); open(); });
   }
@@ -2799,7 +2807,7 @@ function sync() {
       s.face = svgEl('g', {class: 'mission-face'}, s.node);
       s.seal = {g: svgEl('g', {}, s.face)};
       s.title = svgEl('title', {}, s.node);
-      s.node.addEventListener('click', ev => { ev.stopPropagation(); select(id); });
+      s.node.addEventListener('click', ev => { ev.stopPropagation(); select(id, null, null, {mapItem: s.node}); });
       atlasFocusable(s.node, M.name + ', mission. Show its agents and tasks', () => select(id));
       s.name = svgEl('text', {class: 'lead-name', 'aria-hidden': 'true'}, s.face);
       s.referenceMark = svgEl('text', {class: 'seal-reference', 'aria-hidden': 'true', y: 4}, s.face);
@@ -2938,8 +2946,13 @@ function syncCovenLayer() {
   syncCoven();
   sc.ghosts.forEach(gh => {
     const project = projects[gh.k], w = project.world;
-    const count = w.missions.size, summary = plural(count, 'mission') + ' · ' + plural(w.agents.size, 'agent');
+    const count = w.missions.size, pending = openAsks(w).length;
+    const summary = pending ? plural(pending, 'pending request') : 'No requests';
+    gh.g.classList.toggle('has-requests', pending > 0);
+    gh.g.classList.toggle('current-project', gh.k === active);
     if (gh.sub.textContent !== summary) gh.sub.textContent = summary;
+    if (pending && !gh.g.hasAttribute('aria-keyshortcuts')) gh.g.setAttribute('aria-keyshortcuts', 'R');
+    if (!pending && gh.g.hasAttribute('aria-keyshortcuts')) gh.g.removeAttribute('aria-keyshortcuts');
     gh.g.classList.toggle('dormant', !count);
     const names = [];
     for (const mission of w.missions.values()) {
@@ -3152,7 +3165,7 @@ function project() {
   if (atlasScope !== 'coven' && Math.abs(U - (sc.u || 0)) > .002) { sc.u = U; sc.detail.style.setProperty('--u', U.toFixed(4)); }
   plan.setAttribute('viewBox', `${f(cam.px - vw / 2)} ${f(cam.py - vw / 2)} ${f(vw)} ${f(vw)}`);
 
-  if (far !== sc.far) { sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
+  if (far !== sc.far) { delete $('overviewProjectCaption').dataset.project; sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
   const cv = sc.cov;
   // Panning moves the viewBox. The overview's local geometry changes only
   // with scale, font size, input target size, or a synchronized world update.
@@ -3160,6 +3173,7 @@ function project() {
   if (far && overviewChanged) {
     cv.scale = screenScale; cv.fontSize = fsz; cv.narrow = narrow.matches;
     sc.ghosts.forEach(gh => atlasProjectGhost(gh, P, f, screenScale));
+    syncOverviewCaption();
     const set = (t, q, dy) => { t.setAttribute('x', f(q[0])); t.setAttribute('y', f(q[1] + dy)); };
     cv.links.forEach((L, i) => {
       const gh = sc.ghosts[i], gate = P(L.gx, L.gy);
@@ -3168,10 +3182,14 @@ function project() {
       const expanded = detailVisible(L.expandedBadge, pixels, narrow.matches ? 84 : 64, narrow.matches ? 76 : 56);
       if (expanded !== L.expandedBadge) {
         L.expandedBadge = expanded;
-        if (!expanded && document.activeElement === L.decision) gh.g.focus({preventScroll: true});
         L.decision.classList.toggle('atlas-compact-decision', !expanded);
-        L.decision.setAttribute('aria-hidden', String(!expanded));   // the map's roving focus skips hidden items
       }
+      const hideAction = !expanded && !gh.named;
+      if (L.decision.getAttribute('aria-hidden') !== String(hideAction)) {
+        if (hideAction && document.activeElement === L.decision) gh.g.focus({preventScroll: true});
+        L.decision.setAttribute('aria-hidden', String(hideAction));
+      }
+      if (L.labelHit) L.decision.classList.toggle('has-request-label', gh.named);
       const side = (expanded ? clamp(20 * U * screenScale, 18, 26) : clamp(pixels * .3, 7, 11)) / screenScale;
       if (!expanded) {
         const dx = gate[0] - center[0], dy = gate[1] - center[1], [ux, uy] = unit(dx, dy);
@@ -3187,11 +3205,22 @@ function project() {
         L.decisionCount.style.fontSize = (side * .54).toFixed(1) + 'px';
       }
       const edge = L.decision.style.display === 'none' ? gh.boundaryY : Math.max(gh.boundaryY, gate[1] + side / 2);
-      const cap = gh.density === 'full' ? 9 : 6, labelU = Math.min(U, cap), subU = Math.min(overviewU, cap), fontWidth = 14 * labelU * .58 * fsz;
-      const maxChars = Math.max(7, Math.floor(850 / fontWidth)), name = L.k.length > maxChars ? L.k.slice(0, maxChars - 1) + '…' : L.k;
+      const labelU = gh.named ? 1 / screenScale : Math.min(U, 6), fontWidth = 14 * labelU * .58 * fsz;
+      const subU = gh.named ? labelU : Math.min(overviewU, 6);
+      const maxChars = Math.max(7, Math.floor(1110 / fontWidth)), name = L.k.length > maxChars ? L.k.slice(0, maxChars - 1) + '…' : L.k;
       if (gh.name.textContent !== name) gh.name.textContent = name;
       gh.g.style.setProperty('--u', labelU.toFixed(3)); gh.g.style.setProperty('--us', subU.toFixed(3));
-      // The name keeps its size (and its truncation budget); only the summary line is floored.
+      if (gh.named && L.decision.style.display !== 'none') {
+        if (!L.labelHit) {
+          L.labelHit = svgEl('rect', {class: 'atlas-map-hit project-request-hit'}, L.decision);
+          L.decision.classList.add('has-request-label');
+        }
+        const hitWidth = Math.max(44, gh.sub.textContent.length * 6.6 * fsz) / screenScale;
+        L.labelHit.setAttribute('x', f(gh.ox - gate[0] - hitWidth / 2));
+        L.labelHit.setAttribute('y', f(edge + 18 * labelU - gate[1]));
+        L.labelHit.setAttribute('width', f(hitWidth));
+        L.labelHit.setAttribute('height', f((narrow.matches ? 44 : 26) / screenScale));
+      }
       gh.name.setAttribute('y', f(edge + 14 * labelU)); gh.sub.setAttribute('y', f(edge + 18 * labelU + 12 * subU));
     });
   }
@@ -3975,7 +4004,9 @@ function select(m, k, mode, options) {
   if (k && (!mission || !mission.seats.includes(k))) k = null;
   c.chatTask = null;
   c.focusGroup = options.group && k ? seatId(m, k) : null;
-  if (m && m !== was) c.selectionOrigin = origin?.closest?.('#plan [data-map-item]') || null;
+  if (m && (m !== was || options.mapItem)) c.selectionOrigin = options.mapItem || origin?.closest?.('#plan [data-map-item]') || null;
+  c.directMapDetail = !!(m && c.selectionOrigin && (mode === 'side' || (!mode && narrow.matches)) &&
+    (options.mapItem || (m !== was && origin === c.selectionOrigin) || (c.directMapDetail && priorMode === 'side')));
   clearPick(); if (m && c.composing) { c.composing = false; drawNew(); }
   if (k && sc.hl && sc.hl !== k) { sc.hl = null; syncCoven(); }
   c.detail = m ? (mode || (narrow.matches || c.detail === 'side' ? 'side' : 'card')) : null; c.sel = m || null; c.fam = m ? (k || null) : null;
@@ -4356,7 +4387,11 @@ function syncInspect(force) {
     const head = html('div', 'mission-identity');
     const context = setMissionName(html('span', 'mission-context'), 'Coven / ' + active + (c.fam ? ' / ' + M.name : ''));
     const back = html('button', 'btn x', '←'); back.type = 'button'; back.dataset.focus = 'mission-back';
-    back.title = c.fam ? 'Back to mission' : 'All missions';
+    back.title = c.fam ? 'Back to mission' : review?.directory ? 'Back to search results' : c.directMapDetail ? 'Back to map' : 'All missions';
+    if (review?.directory && !c.fam) {
+      head.classList.add('search-return');
+      back.textContent = '← Results';
+    }
     back.setAttribute('aria-label', back.title);
     const title = setMissionName(html('h2', 'mission-title'), c.fam ? fam(c.fam).name : M.name);
     title.id = 'missionDetailTitle'; title.tabIndex = -1;
@@ -4367,10 +4402,10 @@ function syncInspect(force) {
     path.tabIndex = 0; path.dataset.focus = 'mission-path';
     path.setAttribute('role', 'group'); path.setAttribute('aria-label', path.title);
     const separator = html('span', 'mission-path-separator', '·'); separator.setAttribute('aria-hidden', 'true');
-    path.append(title, separator, context);
+    path.append(context, separator, title);
     back.addEventListener('click', () => {
       if (c.fam) select(M.id, null, 'side');
-      else if (c.missionBrowserOrigin) closeMissionDetails();
+      else if (c.missionBrowserOrigin || c.directMapDetail) closeMissionDetails();
       else if (window.CovenAtlas) window.CovenAtlas.openMissions(true);
     });
     const toCard = html('button', 'btn x'); toCard.type = 'button'; toCard.innerHTML = ICON.card; toCard.setAttribute('aria-label', 'Show card');
@@ -5207,8 +5242,14 @@ const reviewQueue = window.mountReviewQueue({
   },
   inspectOpening({project, mission, position}, resume, scope) {
     const name = project.world.missions.get(mission)?.name || mission;
+    const origin = scope?.kind === 'project' ? {cursor, position: cur().applied, live, playing} : null;
     missionHistory.open(project, mission, name, {position, resume() {
       if (scope) scope.restore(); else atlasOverview();
+      if (origin) {
+        live = origin.live; playing = origin.playing; cursor = origin.cursor;
+        seekTimeline(cursor, false, origin.position);
+        refresh();
+      }
       resume();
     }});
   },
@@ -6761,7 +6802,7 @@ function refresh() {
   const c = cur(), review = c.missionBrowserOrigin;
   if (review) {
     const before = review.order.findIndex(m => m.project === active && m.id === review.mission);
-    review.order = window.CovenAtlas.matchingMissions(atlasSnapshot('review').missionItems, review.filters);
+    review.order = review.directory ? directoryMissions(review.directory.query) : window.CovenAtlas.matchingMissions(atlasSnapshot('review').missionItems, review.filters);
     if (!review.order.some(m => m.project === active && m.id === c.sel)) {
       const nearest = review.order[Math.min(Math.max(0, before), review.order.length - 1)];
       c.navigationNotice = null;
@@ -7036,6 +7077,42 @@ function updateVisibleProjectPreviews(ghosts, camera, scale, width, height, prev
   return captions;
 }
 
+function syncOverviewCaption(preferredProject) {
+  const caption = $('overviewProjectCaption');
+  const key = preferredProject || (projects[caption.dataset.project] ? caption.dataset.project : active);
+  const dense = atlasScope === 'coven' && sc.ghosts.length && !sc.ghosts[0].named;
+  caption.hidden = !dense;
+  if (!dense || !projects[key]) { delete caption.dataset.project; return; }
+  caption.dataset.project = key;
+  const count = openAsks(projects[key].world).length;
+  const description = count ? plural(count, 'pending request') : 'No requests';
+  const button = caption.querySelector('button'), label = button.firstElementChild;
+  if (caption.firstElementChild.textContent !== key) caption.firstElementChild.textContent = key;
+  if (label.textContent !== description) label.textContent = description;
+  button.disabled = !count;
+  button.setAttribute('aria-label', count ? 'Review ' + description + ' in ' + key : 'No pending requests in ' + key);
+}
+function openProjectReview(key) {
+  const project = projects[key];
+  if (!project || !openAsks(project.world).length) return;
+  const origin = {active, camera: {...camT}, autoFit: atlasAutoFit};
+  const restoreCamera = () => {
+    atlasAutoFit = origin.autoFit;
+    Object.assign(camT, origin.camera); Object.assign(cam, origin.camera); kick();
+  };
+  reviewQueue.open({kind: 'project', project: key, name: key,
+    source: project.recorded ? 'Imported recording' : 'Local simulation',
+    restore() {
+      if (active !== origin.active && projects[origin.active]) go(origin.active);
+      if (atlasScope !== 'coven') atlasOverview();
+      restoreCamera();
+    },
+    close() {
+      restoreCamera();
+      const tile = sc.ghosts.find(gh => gh.k === key);
+      (tile?.g || $('stage')).focus({preventScroll: true});
+    }});
+}
 function atlasProjectGhost(gh, P, f, scale) {
   const w = projects[gh.k].world;
   const pixels = 560 * scale;
@@ -7046,7 +7123,7 @@ function atlasProjectGhost(gh, P, f, scale) {
   gh.g.setAttribute('data-preview-names', String(pixels >= 320));
   const pending = openAsks(w).length;
   const label = gh.k + ', ' + plural(w.missions.size, 'mission') + ', ' + plural(w.agents.size, 'agent') +
-    (pending ? ', ' + plural(pending, 'pending decision') : '') + '. Open project';
+    (pending ? ', ' + plural(pending, 'pending decision') + '. Press R to review requests' : '') + '. Open project';
   if (gh.g.getAttribute('aria-label') !== label) gh.g.setAttribute('aria-label', label);
   const center = P(gh.ox, gh.oy);
   if (gh.aggregate.textContent !== String(w.missions.size)) gh.aggregate.textContent = String(w.missions.size);
@@ -7070,20 +7147,37 @@ function atlasOpenProject(k) {
 }
 function closeMissionDetails() {
   const c = cur(), origin = c.missionBrowserOrigin;
+  if (c.directMapDetail && !origin) return select(null);
   if (!origin) return select(c.sel, c.fam, 'card');
-  returnToMissionList(origin, {project: active, id: c.sel});
+  const selected = {project: active, id: c.sel};
+  const original = origin.directory;
+  const missing = original && !directoryMissions(original.query).some(m => m.project === original.project && m.id === original.id);
+  returnToMissionList(origin, missing ? selected : original || selected);
+  if (missing) window.CovenAtlas.announce('The original search result is no longer available at this replay position.', {visible: true});
 }
 function returnToMissionList(origin, mission) {
   select(null, null, null, {history: false, focus: false});
-  if (origin.scope === 'coven') atlasOverview();
+  if (origin.scope === 'coven') {
+    if (origin.directory && active !== origin.project) go(origin.project);
+    atlasOverview();
+  }
   else atlasOpenProject(origin.project);
-  window.CovenAtlas.openMissions(false, mission, origin.filters);
+  if (origin.directory) {
+    restoreSearchResults(origin, mission);
+    rememberDirectory(origin, 'results', mission);
+  } else window.CovenAtlas.openMissions(false, mission, origin.filters);
 }
 function atlasOpenMission(k, id, mode, review) {
   if (!projects[k] || !projects[k].world.missions.has(id)) return false;
   const restoring = atlasRestoringRoute, locked = cam.locked; atlasRestoringRoute = true;
   if (locked) setLock(false);
-  if (review && !review.scope) { review.project = active; review.scope = atlasScope; }
+  if (review && !review.scope) {
+    review.project = active; review.scope = atlasScope;
+    if (review.directory) {
+      if (!atlasAutoFit) review.camera = {px: camT.px, py: camT.py, zoom: camT.zoom};
+      rememberDirectory(review, 'results');
+    }
+  }
   if (review) review.mission = id;
   if (k !== active || atlasScope === 'coven') atlasOpenProject(k);
   const opened = select(id, null, mode || (narrow.matches ? 'side' : 'card'), {review});
@@ -7096,6 +7190,7 @@ function atlasOpenMission(k, id, mode, review) {
   }
   if (locked) setLock(true);
   atlasRestoringRoute = restoring; atlasWriteRoute();
+  if (opened && review?.directory) rememberDirectory(review, 'inspector');
   return opened;
 }
 let atlasSampleRequest = 0;
@@ -7197,6 +7292,18 @@ function atlasWriteRoute(replace) {
   if (atlasLastRoute !== hash && window.CovenAtlas && window.CovenAtlas.dismissNotice) window.CovenAtlas.dismissNotice();
   atlasLastRoute = hash;
 }
+// History entries keep the search position. Mission membership is always read from the current world.
+function restoreSearchResults(origin, mission) {
+  if (origin.camera) {
+    atlasAutoFit = false;
+    Object.assign(camT, origin.camera); Object.assign(cam, origin.camera); kick();
+  }
+  return window.CovenAtlas.restoreDirectory(origin.directory, mission);
+}
+function rememberDirectory(origin, surface, mission) {
+  const {directory, scope, project, camera} = origin;
+  history.replaceState({...history.state, discovery: {directory, scope, project, camera, surface, mission}}, '');
+}
 function atlasRestoreRoute(initial) {
   if (!window.CovenMissionNavigation || (!initial && (!atlasNavigationReady || location.hash === atlasLastRoute))) return;
   if (!initial && window.CovenAtlas) {
@@ -7204,7 +7311,7 @@ function atlasRestoreRoute(initial) {
     window.CovenAtlas.closeBrowse(false);
     if (window.CovenAtlas.dismissNotice) window.CovenAtlas.dismissNotice();
   }
-  const route = window.CovenMissionNavigation.parse(location.hash); let notice = '';
+  const route = window.CovenMissionNavigation.parse(location.hash), discovery = !initial && history.state?.discovery; let notice = '';
   if (route?.scope === 'recording') {
     atlasLastRoute = location.hash;
     atlasNavigationReady = true;
@@ -7218,6 +7325,7 @@ function atlasRestoreRoute(initial) {
     if (!route || route.scope === 'coven' || !projects[route.project]) {
       if (!route) notice = 'That navigation link is not valid. Showing the Coven overview.';
       else if (route.scope !== 'coven') notice = 'That Project is not available in this simulation. Showing the Coven overview.';
+      if (discovery?.surface === 'results' && projects[discovery.project] && active !== discovery.project) go(discovery.project);
       atlasOverview();
     } else {
       if (active !== route.project) go(route.project);
@@ -7226,7 +7334,8 @@ function atlasRestoreRoute(initial) {
         const M = cur().world.missions.get(route.mission), familiar = route.familiar && M.seats.includes(route.familiar) ? route.familiar : null;
         if (route.familiar && !familiar) notice = 'That familiar is not on this mission. Showing the whole mission.';
         panelView = route.view || 'brief'; store.set('coven-compass-panel', panelView);
-        select(route.mission, familiar, route.detail || 'card', {history: false, focus: !initial});
+        const review = discovery?.surface === 'inspector' ? {...discovery, mission: route.mission, order: directoryMissions(discovery.directory.query)} : null;
+        select(route.mission, familiar, route.detail || 'card', {history: false, focus: !initial, review});
       } else {
         atlasOpenProject(route.project);
         if (route.scope === 'mission') notice = 'That mission is not available here. It may be outside this replay position or from a previous local simulation.';
@@ -7234,16 +7343,25 @@ function atlasRestoreRoute(initial) {
     }
   } finally { if (locked) setLock(true); atlasRestoringRoute = false; atlasNavigationReady = true; }
   atlasWriteRoute(true);
+  if (discovery?.surface === 'results') {
+    if (!restoreSearchResults(discovery, discovery.mission)) {
+      window.CovenAtlas.announce('That mission is no longer available. Choose another result.', {visible: true});
+    }
+  }
   if (initial && route?.scope === 'mission' && cur().sel === route.mission) atlasFocusSelection(false);
   // Only an unreadable link is shown on screen as well (#45); the other notices stay screen-reader only.
   if (window.CovenAtlas) { window.CovenAtlas.update(); if (notice) window.CovenAtlas.announce(notice, {visible: !route}); }
 }
-function findProjectMission(key, needle) {
-  for (const mission of projects[key].world.missions.values()) {
-    const name = mission.name || mission.id;
-    if (typeof name === 'string' && name.toLocaleLowerCase().includes(needle)) return name;
+function directoryMissions(query) {
+  const needle = query.trim().toLocaleLowerCase(), matches = [];
+  if (!needle) return matches;
+  for (const [project, data] of Object.entries(projects)) {
+    for (const mission of data.world.missions.values()) {
+      const name = mission.name || mission.id;
+      if (name.toLocaleLowerCase().includes(needle)) matches.push({project, id: mission.id, name});
+    }
   }
-  return '';
+  return matches;
 }
 function missionCreationHint(key) {
   const project = projects[key];
@@ -7338,7 +7456,15 @@ recordingPrompt.oncancel = event => { event.preventDefault(); $('leaveRecording'
 recordingPrompt.addEventListener('keydown', event => event.stopPropagation());
 if (window.CovenProjection) window.CovenProjection.register(window.CovenProjection.createSimulationSource({worlds: () => Object.keys(projects).map(k => [k, projects[k].world]), summarize: SimModel.summarize}));
 if (window.CovenAtlas) {
-  window.CovenAtlas.mount({setMissionName, findProjectMission, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: covHl, legend: () => $('keyBtn').click()});
+  $('overviewProjectCaption').querySelector('button').addEventListener('click', () => openProjectReview($('overviewProjectCaption').dataset.project));
+  plan.addEventListener('focusin', ev => {
+    syncOverviewCaption(ev.target.closest('.ghostfort, .atlas-decision')?.dataset.project || active);
+  });
+  plan.addEventListener('pointerover', ev => {
+    const item = ev.target.closest('.ghostfort, .atlas-decision');
+    if (ev.pointerType === 'mouse' && item && !item.contains(ev.relatedTarget)) syncOverviewCaption(item.dataset.project);
+  });
+  window.CovenAtlas.mount({setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: covHl, legend: () => $('keyBtn').click()});
   $('plan').setAttribute('role', 'group');
   atlasRestoreRoute(true);
 }

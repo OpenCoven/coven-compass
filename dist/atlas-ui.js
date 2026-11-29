@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var api, lastSignature = '', projectNodes = new Map(), familiarNodes = new Map(), missionNodes = new Map();
+  var api, lastSignature = '', projectNodes = new Map(), searchMissionNodes = new Map(), familiarNodes = new Map(), missionNodes = new Map();
   var missionBrowserUsed = false, missionQuery = '', missionProject = '', missionState = '', missionScroll = 0, sheetScroll = 0, projectQuery = '';
   var $ = function (id) { return document.getElementById(id); };
   function node(tag, cls, text) {
@@ -270,30 +270,76 @@
   function filterProjects() {
     var needle = projectQuery.trim().toLocaleLowerCase(), count = 0;
     projectNodes.forEach(function (row, key) {
-      var nameMatches = key.toLocaleLowerCase().includes(needle);
-      var mission = !nameMatches && api.findProjectMission(key, needle);
-      row.hidden = !nameMatches && !mission;
+      row.hidden = !key.toLocaleLowerCase().includes(needle);
       if (!row.hidden) count++;
       var preview = row.querySelector('.atlas-project-preview-names');
-      var text = mission || preview.dataset.summary;
-      preview.hidden = !text;
-      api.setMissionName(preview, text || '');
-      if (mission) row.setAttribute('aria-label', row.title + '. Matching mission: ' + mission);
-      else row.setAttribute('aria-label', row.title);
+      preview.hidden = !preview.dataset.summary;
+      api.setMissionName(preview, preview.dataset.summary || '');
     });
-    var status = $('atlasProjectCount');
-    var total = projectNodes.size;
-    var result = (needle ? count + ' of ' + total : total) + (total === 1 ? ' Project' : ' Projects');
-    if (status.textContent !== result) status.textContent = result;
-    $('atlasProjectBadge').textContent = needle ? count + '/' + total : String(total);
+    var list = $('atlasProjects');
+    var matches = needle && !$('atlasSidebar').hidden ? api.directoryMissions(projectQuery) : [];
+    var ordered = new Map();
+    for (var mission of matches) {
+      var key = JSON.stringify([mission.project, mission.id]);
+      var row = searchMissionNodes.get(key);
+      if (!row) {
+        row = button('', '', openDirectoryMission, 'atlas-project atlas-search-mission');
+        row.dataset.project = mission.project; row.dataset.mission = mission.id;
+        row.append(node('b', 'atlas-search-title'), node('span', 'atlas-search-parent'));
+        searchMissionNodes.set(key, row); list.append(row);
+      }
+      ordered.set(key, row);
+      api.setMissionName(row.firstChild, mission.name);
+      var parent = 'Mission · ' + mission.project;
+      if (row.lastChild.textContent !== parent) row.lastChild.textContent = parent;
+    }
+    searchMissionNodes.forEach(function (row, key) {
+      if (ordered.has(key)) return;
+      if (row === document.activeElement) $('atlasProjectSearch').focus();
+      row.remove(); searchMissionNodes.delete(key);
+    });
+    // Narrowing and then broadening the query must restore model order even when rows were retained.
+    var focusedRow = list.contains(document.activeElement) && document.activeElement;
+    var nextRow = null;
+    for (var resultRow of Array.from(ordered.values()).reverse()) {
+      if (resultRow.nextElementSibling !== nextRow) list.insertBefore(resultRow, nextRow);
+      nextRow = resultRow;
+    }
+    if (focusedRow && focusedRow !== document.activeElement) focusedRow.focus({preventScroll: true});
+    if ($('atlasLayoutPage').hidden) $('atlasProjectsTitle').textContent = needle ? 'Search results' : 'Projects';
+    var total = count + matches.length;
+    var result = needle ? count + (count === 1 ? ' Project' : ' Projects') + ' · ' + matches.length + (matches.length === 1 ? ' mission' : ' missions') : count + (count === 1 ? ' Project' : ' Projects');
+    if ($('atlasProjectCount').textContent !== result) $('atlasProjectCount').textContent = result;
+    $('atlasProjectBadge').textContent = String(total);
     $('atlasProjectClear').hidden = !projectQuery;
-    $('atlasProjectEmpty').hidden = !needle || count > 0;
+    $('atlasProjectEmpty').hidden = total > 0;
   }
   var projectIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5v15h6v-5a3 3 0 0 1 6 0v5h6V5h-4v4h-3V5h-4v4H7V5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
   function headerAction(control, label, drawing) {
     control.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + drawing + '</svg>';
     control.append(node('span', '', label));
     return control;
+  }
+  function openDirectoryMission(ev) {
+    var row = ev.currentTarget;
+    var origin = {query: projectQuery, project: row.dataset.project, id: row.dataset.mission,
+      scroll: $('atlasProjects').parentElement.scrollTop, sheetScroll: $('atlasSidebar').scrollTop};
+    closeBrowse(false);
+    var order = api.directoryMissions(origin.query);
+    if (!api.openMission(origin.project, origin.id, 'side', {directory: origin, order: order})) {
+      restoreDirectory(origin);
+      announce('That mission is no longer available. Choose another result.', {visible: true});
+    }
+  }
+  function restoreDirectory(origin, mission) {
+    projectQuery = origin.query; $('atlasProjectSearch').value = projectQuery;
+    openBrowse();
+    var target = mission || origin;
+    var row = searchMissionNodes.get(JSON.stringify([target.project, target.id]));
+    (row || $('atlasProjectSearch')).focus({preventScroll: true});
+    $('atlasProjects').parentElement.scrollTop = origin.scroll;
+    $('atlasSidebar').scrollTop = origin.sheetScroll;
+    return !!row;
   }
   function mount(client) {
     if (api) return;
@@ -360,7 +406,7 @@
     projectClear.setAttribute('aria-label', 'Clear search');
     projectSearchLabel.append(projectClear);
     var projectBadge = node('span', 'atlas-project-count-badge'); projectBadge.id = 'atlasProjectBadge'; projectBadge.setAttribute('aria-hidden', 'true');
-    var projectEmpty = node('p', 'atlas-empty-result', 'No matching Projects. Try another Project or mission name.');
+    var projectEmpty = node('p', 'atlas-empty-result', 'No matching Projects or missions. Try another name.');
     projectEmpty.id = 'atlasProjectEmpty'; projectEmpty.hidden = true;
     var projects = node('div'); projects.id = 'atlasProjects';
     var newProject = button('atlasNewProject', 'New project', function () { closeBrowse(false); api.newProject(); });
@@ -638,7 +684,7 @@
         b.setAttribute('aria-label', description + (s.highlight === f.key ? '. Clear familiar filter' : '. Highlight assignments'));
       });
       familiarNodes.forEach(function (b, k) { if (!s.familiars.some(function (f) { return f.key === k; })) { b.remove(); familiarNodes.delete(k); } });
-    }
+    } else if (projectQuery && !$('atlasSidebar').hidden) filterProjects();
   }
-  window.CovenAtlas = { mount: mount, update: update, matchingMissions: matchingMissions, openMissions: openMissions, openMissionsForProject: openMissionsForProject, closeMissions: closeMissions, closeBrowse: closeBrowse, dismissBrowse: dismissBrowse, announce: announce, dismissNotice: dismissNotice };
+  window.CovenAtlas = { mount: mount, update: update, restoreDirectory: restoreDirectory, matchingMissions: matchingMissions, openMissions: openMissions, openMissionsForProject: openMissionsForProject, closeMissions: closeMissions, closeBrowse: closeBrowse, dismissBrowse: dismissBrowse, announce: announce, dismissNotice: dismissNotice };
 }());

@@ -43,6 +43,7 @@ const HISTORY = 'tests/recordings/mission-history.jsonl';
 // tests/browser-qa-matrix.test.cjs fails when a script is missing here or the engines drift from its imports.
 export const SCRIPTS = {
   'approval-replay-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url, c.file(APPROVAL)]]},
+  'atlas-discovery-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'browser-qa.mjs': {engines: ENGINES, parser: 'browser-qa',
     jobs: (c, e) => [[c.url, c.shots(), c.result('report.json'), c.revision, ...(e === 'webkit' ? ['--webkit'] : [])]]},
   'coven-replay-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
@@ -55,6 +56,7 @@ export const SCRIPTS = {
   'plan-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},
   'project-drawer-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'project-preview-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},
+  'project-request-review-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'project-selection-qa.mjs': {engines: ENGINES, parser: 'selection', modes: ['pointer', 'controls'], jobs: (c, e, m) => [[c.url, e, m]]},
   'replay-bookmark-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},
   'review-queue-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},

@@ -44,3 +44,14 @@ test('mission review scopes by Project and opaque mission ID even when display n
   alpha.world.asks.get('q/1').status = 'held';
   assert.deepEqual(rows(projects, String, scope), []);
 });
+
+test('Project inbox follows every pending mission in exactly one Project', () => {
+  const alpha = project('Proof'), copy = project('Proof');
+  alpha.world.asks.set('second', {id: 'second', mission: 'other', title: 'Send report', status: 'open'});
+  const projects = {alpha, 'alpha-copy': copy}, scope = {kind: 'project', project: 'alpha'};
+  assert.deepEqual(rows(projects, String, scope).map(r => r.id), ['q/1', 'second']);
+  alpha.world.asks.get('q/1').status = 'held';
+  assert.deepEqual(rows(projects, String, scope).map(r => r.key), ['["alpha","second"]']);
+  delete projects.alpha;
+  assert.deepEqual(rows(projects, String, scope), []);
+});
