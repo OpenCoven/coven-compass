@@ -1577,7 +1577,7 @@ body.atlas-enhanced #missionEditor > #empty {
   }
 }
 </style>
-<link rel="stylesheet" href="atlas.css?v=request-inbox-1">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-2">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1911,6 +1911,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="review-queue.js"></script>
 <script src="review-queue-ui.js"></script>
 <script src="map-focus.js"></script>
+<script src="control-tips.js"></script>
 <script src="simulation-model.js"></script>
 <script src="mission-history.js"></script>
 <script src="mission-history-ui.js"></script>
@@ -3134,6 +3135,9 @@ function project() {
   const seg = (el, a, b, ox, oy) => { el.setAttribute('x1', f(a[0] + (ox || 0))); el.setAttribute('y1', f(a[1] + (oy || 0))); el.setAttribute('x2', f(b[0] + (ox || 0))); el.setAttribute('y2', f(b[1] + (oy || 0))); };
   const width = stage.clientWidth, height = stage.clientHeight;
   const vw = 784 / cam.zoom, screenScale = Math.max(.001, Math.min(width, height) / vw), kpx = Math.max(.05, screenScale), U = clamp(Math.pow(kpx, .35), .8, 1.2) / kpx;
+  // Coven overview summaries never draw below their base size on screen: a Project's
+  // "missions · agents" line and the hub's "need you" count stay legible when the map is far.
+  const overviewU = Math.max(U, 1 / kpx);
   // The root SVG fills the stage with a square, rounded viewBox and uniform scaling.
   // Read its fractional CSS size before the overview writes geometry.
   const far = atlasScope === 'coven';
@@ -3182,11 +3186,12 @@ function project() {
         L.decisionCount.style.fontSize = (side * .54).toFixed(1) + 'px';
       }
       const edge = L.decision.style.display === 'none' ? gh.boundaryY : Math.max(gh.boundaryY, gate[1] + side / 2);
-      const labelU = Math.min(U, gh.density === 'full' ? 9 : 6), fontWidth = 14 * labelU * .58 * fsz;
+      const cap = gh.density === 'full' ? 9 : 6, labelU = Math.min(U, cap), subU = Math.min(overviewU, cap), fontWidth = 14 * labelU * .58 * fsz;
       const maxChars = Math.max(7, Math.floor(850 / fontWidth)), name = L.k.length > maxChars ? L.k.slice(0, maxChars - 1) + '…' : L.k;
       if (gh.name.textContent !== name) gh.name.textContent = name;
-      gh.g.style.setProperty('--u', labelU.toFixed(3));
-      gh.name.setAttribute('y', f(edge + 14 * labelU)); gh.sub.setAttribute('y', f(edge + 30 * labelU));
+      gh.g.style.setProperty('--u', labelU.toFixed(3)); gh.g.style.setProperty('--us', subU.toFixed(3));
+      // The name keeps its size (and its truncation budget); only the summary line is floored.
+      gh.name.setAttribute('y', f(edge + 14 * labelU)); gh.sub.setAttribute('y', f(edge + 18 * labelU + 12 * subU));
     });
   }
   if (packets.length) positionPackets(P, f);
@@ -3204,7 +3209,7 @@ function project() {
       const radius = clamp(count ? totalRadius * screenScale / count : 26, 9, 110);
       window.CovenAtlasCrown.draw(cv.marker, {x: cv.x, y: cv.y, screenScale, radius});
       const below = (radius + 1) / screenScale;
-      const hubU = Math.min(U, 8);
+      const hubU = Math.min(overviewU, 8);
       cv.g.style.setProperty('--u', hubU.toFixed(3));
       for (const [el, offset] of [[cv.sub, 14], [cv.need, 29]]) {
         el.setAttribute('x', f(cv.x)); el.setAttribute('y', f(cv.y + below + offset * hubU));
@@ -4251,8 +4256,16 @@ function placeCard() {
       // A crowded stage still has one review action. Dock it to the first
       // clear corner, or to the top of the safe area when the area is full.
       const dock = placeAnnotation({x: frame.x + frame.width, y: frame.y}, size, frame, occupied, 4);
-      const left = attached?.x ?? dock?.x ?? clamp(frame.x + frame.width - size.width, 6, Math.max(6, W - size.width - 6));
       const top = attached?.y ?? dock?.y ?? frame.y;
+      // The last-resort dock ignores occupied boxes, so step it left of the Psyche
+      // launcher when the two share the band at the top of the right edge.
+      let right = frame.x + frame.width;
+      const rail = $('launcher');
+      if (!attached && !dock && !rail.hidden && rail.getClientRects().length) {
+        const r = rail.getBoundingClientRect(), s = stage.getBoundingClientRect();
+        if (r.top - s.top < top + size.height && r.bottom - s.top > top) right = Math.min(right, r.left - s.left - 8);
+      }
+      const left = attached?.x ?? dock?.x ?? clamp(right - size.width, 6, Math.max(6, W - size.width - 6));
       n.el.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
       n.line.style.display = attached ? '' : 'none';
       if (attached) {

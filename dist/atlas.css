@@ -1213,7 +1213,9 @@ body.atlas-enhanced.atlas-adaptive-mobile .workspace-tools > summary { min-width
 }
 
 @media (min-width: 380px) and (max-width: 600px) {
-  body.atlas-enhanced .plan-head .atlas-actions > #atlasBrowse { width: auto; gap: 5px; }
+  /* button#atlasBrowse matches the specificity of the icon-only rule above, so the
+     labelled button gets its own width and padding instead of a 44px box its text overflows. */
+  body.atlas-enhanced .plan-head .atlas-actions > button#atlasBrowse { width: auto; gap: 6px; padding-inline: 10px 12px; }
   body.atlas-enhanced .plan-head #atlasBrowse > span { display: inline; }
 }
 body.atlas-enhanced.atlas-adaptive-mobile .workspace-urgent .ctl { min-height: 44px; }
@@ -1462,7 +1464,8 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 #queueStatus { margin: 0; padding: 10px 18px; color: var(--muted-foreground); font-size: 12px; line-height: 1.45; }
 #queueList, #queueDetail { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
 #queueList:empty { padding: 0; }
-#queueList h3 { font-size: 12px; font-weight: 600; color: var(--primary); margin: 12px 0 6px; }
+#queueList h3 { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--primary); margin: 12px 0 6px; }
+#queueList .queue-count { min-width: 18px; padding: 0 5px; border-radius: 9px; font: 500 10.5px/18px var(--f-mono); text-align: center; color: var(--muted-foreground); background: var(--card-raised); box-shadow: inset 0 0 0 1px var(--border); }
 #queueList h3:first-child { margin-top: 0; }
 .queue-row {
   display: grid;
@@ -1891,6 +1894,45 @@ body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="coven"] #atlasMobile
   border-radius: 0;
   background: var(--card);
 }
+
+/* ================= scroll edges: a panel that hides content fades at the edge where more is waiting =================
+   Scroll-driven animations draw the fade with no script. Where the timeline is inactive
+   (nothing overflows) or unsupported, the mask stays fully opaque and nothing changes. */
+@property --scroll-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes atlas-scroll-edges {
+  0% { --scroll-fade-start: 0px; --scroll-fade-end: var(--scroll-fade, 28px); }
+  4% { --scroll-fade-start: var(--scroll-fade, 28px); }
+  96% { --scroll-fade-end: var(--scroll-fade, 28px); }
+  100% { --scroll-fade-start: var(--scroll-fade, 28px); --scroll-fade-end: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  body.atlas-enhanced :is(#notes .manifest, #atlasMissionList, #queueList, #stream),
+  body.atlas-enhanced #leads {
+    animation: atlas-scroll-edges linear both;
+    animation-timeline: scroll(self block);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-start), #000 calc(100% - var(--scroll-fade-end)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-start), #000 calc(100% - var(--scroll-fade-end)), transparent 100%);
+  }
+  body.atlas-enhanced #leads {
+    --scroll-fade: 40px;
+    animation-timeline: scroll(self inline);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--scroll-fade-start), #000 calc(100% - var(--scroll-fade-end)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--scroll-fade-start), #000 calc(100% - var(--scroll-fade-end)), transparent 100%);
+  }
+}
+
+/* ================= control tips: icon-only controls name themselves on hover and keyboard focus ================= */
+.control-tip {
+  position: fixed; left: 0; top: 0; z-index: 80; max-width: min(260px, calc(100vw - 16px));
+  padding: 5px 9px; border: 1px solid var(--border-strong); border-radius: 6px;
+  color: var(--foreground); background: #1f1e25; box-shadow: 0 8px 20px -10px #000;
+  font: 500 12px/1.35 var(--f-body, system-ui); letter-spacing: 0; white-space: normal; overflow-wrap: anywhere;
+  pointer-events: none; animation: control-tip-in .12s ease-out;
+}
+.control-tip[hidden] { display: none; }
+@keyframes control-tip-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .control-tip { animation: none; } }
 
 /* Keep current location visible when focus moves to another result. */
 :is(#atlasProjects, #atlasMissionList) button[aria-current="true"] {
