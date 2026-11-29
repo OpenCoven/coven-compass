@@ -9,6 +9,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     $('reviewQueue').close();
     if (scope) {
       const origin = scope; scope = null;
+      if (origin.kind === 'project') $('needBtn').setAttribute('aria-pressed', 'false');
       origin.close();
     } else {
       $('needBtn').setAttribute('aria-pressed', 'false');
@@ -79,7 +80,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
       } else {
         detail.append(html('p', '', 'The opening event is unavailable in this recording.'));
       }
-      if (!scope) detail.append(confirmation(row));
+      if (!scope || scope.kind === 'project') detail.append(confirmation(row));
       else if (request.detail && request.detail !== row.title) detail.append(html('p', '', request.detail));
       if (previous) (Array.from(detail.querySelectorAll('button')).find(b => b.textContent === previous && !b.disabled) || back).focus();
       return;
@@ -93,7 +94,9 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     const focused = document.activeElement.dataset.key, index = Math.max(0, queueKeys.indexOf(focused)), scroll = list.scrollTop;
     queueKeys = matches.map(r => r.key);
     $('queueHeading').textContent = scope ? scope.name : 'Needs review';
-    $('queueStatus').textContent = !rows.length ? (scope ? 'No pending requests for this mission.' : 'Inbox clear. No pending requests across the Coven.') : !matches.length ? 'No matching requests. Change or clear your filter.' : (query ? matches.length + ' of ' : '') + plural(rows.length, 'pending request');
+    let empty = 'Inbox clear. No pending requests across the Coven.';
+    if (scope) empty = scope.kind === 'project' ? 'No pending requests for this Project.' : 'No pending requests for this mission.';
+    $('queueStatus').textContent = !rows.length ? empty : !matches.length ? 'No matching requests. Change or clear your filter.' : (query ? matches.length + ' of ' : '') + plural(rows.length, 'pending request');
     list.replaceChildren();
     let previousProject;
     const perProject = new Map();
@@ -117,7 +120,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
       const mark = html('i', 'queue-mark'); mark.setAttribute('aria-hidden', 'true');
       mark.innerHTML = row.isLimit ? icons.cap : icons.ward;
       button.classList.toggle('queue-limit', row.isLimit);
-      const meta = html('span', 'queue-meta', [!scope && row.mission, requester, kind].filter(Boolean).join(' · '));
+      const meta = html('span', 'queue-meta', [(!scope || scope.kind === 'project') && row.mission, requester, kind].filter(Boolean).join(' · '));
       button.append(mark, html('b', '', row.title), meta);
       button.addEventListener('click', () => {
         queueScroll = list.scrollTop; queueSelection = row; queueDetailSignature = '';
@@ -130,7 +133,12 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
   }
   function open(origin = null) {
     scope = origin;
-    $('queueScope').textContent = scope ? 'Mission inbox · ' + scope.project : 'Coven inbox';
+    $('queueScope').textContent = scope?.kind === 'project' ? 'Project inbox' : scope ? 'Mission inbox · ' + scope.project : 'Coven inbox';
+    const fromMap = scope?.kind === 'project';
+    const close = $('queueClose');
+    close.textContent = fromMap ? 'Back to map' : '×';
+    close.setAttribute('aria-label', fromMap ? 'Back to map' : 'Close queue');
+    close.classList.toggle('x', !fromMap);
     $('queueSource').textContent = scope?.source || '';
     $('queueSource').hidden = !scope;
     queueSelection = null; queueDecision = ''; displayedRequest = null;

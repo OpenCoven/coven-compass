@@ -1676,7 +1676,7 @@ body.atlas-enhanced #missionEditor > #empty {
       <div class="cf-f"><span></span><button class="btn sm" type="button" id="stopNo">Cancel</button><button class="btn pri sm" type="button" id="stopYes">Stop project</button></div>
     </section>
         </div>
-        <div id="overviewProjectCaption" aria-hidden="true" hidden><strong></strong><span></span></div>
+        <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
         <div class="plan-body">
           <div class="stage" id="stage" tabindex="0" aria-label="Project view. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom. Press zero to fit.">
             <svg id="plan" tabindex="-1" viewBox="-392 -392 784 784" role="group" aria-label="Coven map. Arrow keys move between items. Home and End go to the first and last."></svg>
@@ -2583,6 +2583,11 @@ function buildCovenLayer(layout) {
     const rec = {k, g, floor: svgEl('polygon', {class: 'gfloor'}, g), wall: svgEl('path', {class: 'wall base'}, g)};
     rec.name = svgEl('text', {class: 'lead-name gname'}, g); rec.name.textContent = k;
     rec.sub = svgEl('text', {class: 'task-l gsub show'}, g);
+    g.addEventListener('keydown', ev => {
+      if (ev.target === g && ev.key.toLowerCase() === 'r' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && openAsks(projects[k].world).length) {
+        ev.preventDefault(); ev.stopPropagation(); openProjectReview(k);
+      }
+    });
     rec.aggregate = svgEl('text', {class: 'atlas-aggregate', 'aria-hidden': 'true'}, g);
     rec.title = svgEl('title', {}, g);
     g.addEventListener('click', ev => { ev.stopPropagation(); atlasOpenProject(k); });
@@ -2599,7 +2604,7 @@ function buildCovenLayer(layout) {
     L.decisionHit = svgEl('rect', {class: 'atlas-map-hit'}, L.decision);
     L.decisionBox = svgEl('rect', {rx: 2}, L.decision);
     L.decisionCount = svgEl('text', {}, L.decision);
-    const review = () => { atlasOpenProject(L.k); setNeeds(true, true); };
+    const review = () => openProjectReview(L.k);
     atlasFocusable(L.decision, 'Review pending decisions in ' + L.k, review);
     L.decision.addEventListener('click', ev => { ev.stopPropagation(); review(); });
   });
@@ -2946,6 +2951,8 @@ function syncCovenLayer() {
     gh.g.classList.toggle('has-requests', pending > 0);
     gh.g.classList.toggle('current-project', gh.k === active);
     if (gh.sub.textContent !== summary) gh.sub.textContent = summary;
+    if (pending && !gh.g.hasAttribute('aria-keyshortcuts')) gh.g.setAttribute('aria-keyshortcuts', 'R');
+    if (!pending && gh.g.hasAttribute('aria-keyshortcuts')) gh.g.removeAttribute('aria-keyshortcuts');
     gh.g.classList.toggle('dormant', !count);
     const names = [];
     for (const mission of w.missions.values()) {
@@ -3158,7 +3165,7 @@ function project() {
   if (atlasScope !== 'coven' && Math.abs(U - (sc.u || 0)) > .002) { sc.u = U; sc.detail.style.setProperty('--u', U.toFixed(4)); }
   plan.setAttribute('viewBox', `${f(cam.px - vw / 2)} ${f(cam.py - vw / 2)} ${f(vw)} ${f(vw)}`);
 
-  if (far !== sc.far) { sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
+  if (far !== sc.far) { delete $('overviewProjectCaption').dataset.project; sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
   const cv = sc.cov;
   // Panning moves the viewBox. The overview's local geometry changes only
   // with scale, font size, input target size, or a synchronized world update.
@@ -3175,10 +3182,14 @@ function project() {
       const expanded = detailVisible(L.expandedBadge, pixels, narrow.matches ? 84 : 64, narrow.matches ? 76 : 56);
       if (expanded !== L.expandedBadge) {
         L.expandedBadge = expanded;
-        if (!expanded && document.activeElement === L.decision) gh.g.focus({preventScroll: true});
         L.decision.classList.toggle('atlas-compact-decision', !expanded);
-        L.decision.setAttribute('aria-hidden', String(!expanded));   // the map's roving focus skips hidden items
       }
+      const hideAction = !expanded && !gh.named;
+      if (L.decision.getAttribute('aria-hidden') !== String(hideAction)) {
+        if (hideAction && document.activeElement === L.decision) gh.g.focus({preventScroll: true});
+        L.decision.setAttribute('aria-hidden', String(hideAction));
+      }
+      if (L.labelHit) L.decision.classList.toggle('has-request-label', gh.named);
       const side = (expanded ? clamp(20 * U * screenScale, 18, 26) : clamp(pixels * .3, 7, 11)) / screenScale;
       if (!expanded) {
         const dx = gate[0] - center[0], dy = gate[1] - center[1], [ux, uy] = unit(dx, dy);
@@ -3199,7 +3210,17 @@ function project() {
       const maxChars = Math.max(7, Math.floor(1110 / fontWidth)), name = L.k.length > maxChars ? L.k.slice(0, maxChars - 1) + '…' : L.k;
       if (gh.name.textContent !== name) gh.name.textContent = name;
       gh.g.style.setProperty('--u', labelU.toFixed(3)); gh.g.style.setProperty('--us', subU.toFixed(3));
-      // The name keeps its size (and its truncation budget); only the summary line is floored.
+      if (gh.named && L.decision.style.display !== 'none') {
+        if (!L.labelHit) {
+          L.labelHit = svgEl('rect', {class: 'atlas-map-hit project-request-hit'}, L.decision);
+          L.decision.classList.add('has-request-label');
+        }
+        const hitWidth = Math.max(44, gh.sub.textContent.length * 6.6 * fsz) / screenScale;
+        L.labelHit.setAttribute('x', f(gh.ox - gate[0] - hitWidth / 2));
+        L.labelHit.setAttribute('y', f(edge + 18 * labelU - gate[1]));
+        L.labelHit.setAttribute('width', f(hitWidth));
+        L.labelHit.setAttribute('height', f((narrow.matches ? 44 : 26) / screenScale));
+      }
       gh.name.setAttribute('y', f(edge + 14 * labelU)); gh.sub.setAttribute('y', f(edge + 18 * labelU + 12 * subU));
     });
   }
@@ -5221,8 +5242,14 @@ const reviewQueue = window.mountReviewQueue({
   },
   inspectOpening({project, mission, position}, resume, scope) {
     const name = project.world.missions.get(mission)?.name || mission;
+    const origin = scope?.kind === 'project' ? {cursor, position: cur().applied, live, playing} : null;
     missionHistory.open(project, mission, name, {position, resume() {
       if (scope) scope.restore(); else atlasOverview();
+      if (origin) {
+        live = origin.live; playing = origin.playing; cursor = origin.cursor;
+        seekTimeline(cursor, false, origin.position);
+        refresh();
+      }
       resume();
     }});
   },
@@ -7050,16 +7077,41 @@ function updateVisibleProjectPreviews(ghosts, camera, scale, width, height, prev
   return captions;
 }
 
-function syncOverviewCaption(pointerProject) {
-  const caption = $('overviewProjectCaption'), focused = document.activeElement;
-  const key = focused?.closest('.ghostfort, .atlas-decision')?.dataset.project || pointerProject || active;
+function syncOverviewCaption(preferredProject) {
+  const caption = $('overviewProjectCaption');
+  const key = preferredProject || (projects[caption.dataset.project] ? caption.dataset.project : active);
   const dense = atlasScope === 'coven' && sc.ghosts.length && !sc.ghosts[0].named;
   caption.hidden = !dense;
-  if (!dense || !projects[key]) return;
+  if (!dense || !projects[key]) { delete caption.dataset.project; return; }
+  caption.dataset.project = key;
   const count = openAsks(projects[key].world).length;
   const description = count ? plural(count, 'pending request') : 'No requests';
+  const button = caption.querySelector('button'), label = button.firstElementChild;
   if (caption.firstElementChild.textContent !== key) caption.firstElementChild.textContent = key;
-  if (caption.lastElementChild.textContent !== description) caption.lastElementChild.textContent = description;
+  if (label.textContent !== description) label.textContent = description;
+  button.disabled = !count;
+  button.setAttribute('aria-label', count ? 'Review ' + description + ' in ' + key : 'No pending requests in ' + key);
+}
+function openProjectReview(key) {
+  const project = projects[key];
+  if (!project || !openAsks(project.world).length) return;
+  const origin = {active, camera: {...camT}, autoFit: atlasAutoFit};
+  const restoreCamera = () => {
+    atlasAutoFit = origin.autoFit;
+    Object.assign(camT, origin.camera); Object.assign(cam, origin.camera); kick();
+  };
+  reviewQueue.open({kind: 'project', project: key, name: key,
+    source: project.recorded ? 'Imported recording' : 'Local simulation',
+    restore() {
+      if (active !== origin.active && projects[origin.active]) go(origin.active);
+      if (atlasScope !== 'coven') atlasOverview();
+      restoreCamera();
+    },
+    close() {
+      restoreCamera();
+      const tile = sc.ghosts.find(gh => gh.k === key);
+      (tile?.g || $('stage')).focus({preventScroll: true});
+    }});
 }
 function atlasProjectGhost(gh, P, f, scale) {
   const w = projects[gh.k].world;
@@ -7071,7 +7123,7 @@ function atlasProjectGhost(gh, P, f, scale) {
   gh.g.setAttribute('data-preview-names', String(pixels >= 320));
   const pending = openAsks(w).length;
   const label = gh.k + ', ' + plural(w.missions.size, 'mission') + ', ' + plural(w.agents.size, 'agent') +
-    (pending ? ', ' + plural(pending, 'pending decision') : '') + '. Open project';
+    (pending ? ', ' + plural(pending, 'pending decision') + '. Press R to review requests' : '') + '. Open project';
   if (gh.g.getAttribute('aria-label') !== label) gh.g.setAttribute('aria-label', label);
   const center = P(gh.ox, gh.oy);
   if (gh.aggregate.textContent !== String(w.missions.size)) gh.aggregate.textContent = String(w.missions.size);
@@ -7404,16 +7456,14 @@ recordingPrompt.oncancel = event => { event.preventDefault(); $('leaveRecording'
 recordingPrompt.addEventListener('keydown', event => event.stopPropagation());
 if (window.CovenProjection) window.CovenProjection.register(window.CovenProjection.createSimulationSource({worlds: () => Object.keys(projects).map(k => [k, projects[k].world]), summarize: SimModel.summarize}));
 if (window.CovenAtlas) {
-  plan.addEventListener('focusin', () => syncOverviewCaption());
+  $('overviewProjectCaption').querySelector('button').addEventListener('click', () => openProjectReview($('overviewProjectCaption').dataset.project));
+  plan.addEventListener('focusin', ev => {
+    syncOverviewCaption(ev.target.closest('.ghostfort, .atlas-decision')?.dataset.project || active);
+  });
   plan.addEventListener('pointerover', ev => {
     const item = ev.target.closest('.ghostfort, .atlas-decision');
     if (ev.pointerType === 'mouse' && item && !item.contains(ev.relatedTarget)) syncOverviewCaption(item.dataset.project);
   });
-  plan.addEventListener('pointerout', ev => {
-    const item = ev.target.closest('.ghostfort, .atlas-decision');
-    if (ev.pointerType === 'mouse' && item && !item.contains(ev.relatedTarget)) syncOverviewCaption();
-  });
-  plan.addEventListener('focusout', () => queueMicrotask(syncOverviewCaption));
   window.CovenAtlas.mount({setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: covHl, legend: () => $('keyBtn').click()});
   $('plan').setAttribute('role', 'group');
   atlasRestoreRoute(true);
