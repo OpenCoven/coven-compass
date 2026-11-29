@@ -54,11 +54,21 @@
         }
         return null;
     }
+    // An unselected name is read as belonging to the nearest seal, so it sits straight above, below or beside
+    // its own seal, centered on it. A diagonal spot can sit closer to a neighbouring seal than to its own.
+    function alignedWith(r, anchor, radius) {
+        const vertical = (r.y + r.height <= anchor.y - radius || r.y >= anchor.y + radius) && Math.abs(r.x + r.width / 2 - anchor.x) < 1;
+        const beside = (r.x + r.width <= anchor.x - radius || r.x >= anchor.x + radius) && Math.abs(r.y + r.height / 2 - anchor.y) < 2;
+        return vertical || beside;
+    }
     // All rectangles use viewport pixels, including SVG hit areas and text at the user's font size.
-    function placeMissionCaption(rows, anchor, radius, frame, occupied) {
+    // With alignName, the first row carries the mission name: it moves only to a position aligned with its seal,
+    // and with no such position the caller lists the mission instead.
+    function placeMissionCaption(rows, anchor, radius, frame, occupied, alignName = false) {
         const clear = (r) => r.x >= frame.x && r.y >= frame.y &&
             r.x + r.width <= frame.x + frame.width && r.y + r.height <= frame.y + frame.height &&
             !occupied.some(box => overlaps(r, box));
+        const named = (r) => !alignName || alignedWith(r, anchor, radius);
         if (rows.every((r, i) => clear(r) && !rows.slice(0, i).some(other => overlaps(r, other))))
             return rows;
         const gap = 3, width = Math.max(...rows.map(r => r.width));
@@ -74,7 +84,7 @@
                 top += r.height + gap;
                 return box;
             });
-            if (placed.every(clear))
+            if (placed.every(clear) && named(placed[0]))
                 return placed;
         }
         // In a narrow gap the title can stay centered while its action moves to another side.
@@ -113,7 +123,7 @@
             const unique = new Map();
             for (const candidate of candidates) {
                 const key = Math.round(candidate.x) + ',' + Math.round(candidate.y);
-                if (!unique.has(key) && clear(candidate))
+                if (!unique.has(key) && clear(candidate) && (index || named(candidate)))
                     unique.set(key, candidate);
                 if (unique.size === 20)
                     break;
