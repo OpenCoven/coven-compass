@@ -187,6 +187,7 @@ function classify(policy, record) {
     if (!isRecord(e)) return out('ignored', 'malformed');
     if (e.policyRevision !== policy.revision) return out('stale', 'policy-revision');
     if (!cand || !text(cand.digest) || !isRecord(e.candidate) || e.candidate.digest !== cand.digest) return out('stale', 'other-candidate');
+    if (!text(cand.attempt) || !text(e.candidate.attempt)) return out('ignored', 'missing-attempt');
     if (e.candidate.attempt !== cand.attempt) return out('stale', 'other-attempt');
     const ev = Array.isArray(e.evidence) ? e.evidence : [];
     if (!ev.length || !ev.every(x => isRecord(x) && text(x.id) && text(x.digest))) return out('ignored', 'no-evidence');
@@ -198,6 +199,7 @@ const EVALUATION_REASONS = Object.freeze({
   'policy-revision': 'graded against another policy revision',
   'other-candidate': 'graded a different candidate',
   'other-attempt': 'graded a different attempt',
+  'missing-attempt': 'the candidate or evaluation has no attempt identifier',
   'no-evidence': 'cites no sealed evidence',
   'no-evaluator': 'names no evaluator',
   malformed: 'is malformed',
