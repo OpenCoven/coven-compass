@@ -348,7 +348,7 @@
   }
 
   function joinCastles(projects, castles, options) {
-    var complete = !!(options && options.complete);
+    var complete = options?.complete === true;
     var issued = new Map();
     (projects || []).forEach(function (p) {
       var r = referenceKey(p && p.reference);

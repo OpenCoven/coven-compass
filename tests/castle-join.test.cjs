@@ -75,6 +75,7 @@ test('no match is unresolved only after a complete read; a partial read reports 
   const castles = [{backend: 'c', id: 'lost', project: ref('synthetic:elsewhere')}];
   assert.equal(P.joinCastles(projects, castles, {complete: true}).castles[0].status, 'unresolved');
   assert.equal(P.joinCastles(projects, castles, {complete: false}).castles[0].status, 'unknown');
+  assert.equal(P.joinCastles(projects, castles, {complete: 'false'}).castles[0].status, 'unknown');
   assert.equal(P.joinCastles(projects, castles).castles[0].status, 'unknown', 'complete defaults to false');
 });
 
