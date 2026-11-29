@@ -148,7 +148,7 @@ for (const [width,height] of (baseline ? [] : [[1440,900],[390,844],[844,390]]))
   try {
     const additions = Array.from({length:28}, (_,index) => JSON.stringify({
       t:'2026-11-18T12:00:06Z', type:'gate.requested', mission:'proof',
-      familiar:'cody', ask:'item-'+index, title:'Approve proof '+index
+      familiar:'cody', ask:'item-'+index, title:'Approve proof '+index, ...(index === 27 ? {limit:'tokens'} : {})
     }));
     await page.goto(new URL('#/project/psyche-build',url).href);
     await page.locator('#traceFile').setInputFiles({name:'many.jsonl',mimeType:'text/plain',buffer:Buffer.from([sample,...additions].join('\n'))});
@@ -159,6 +159,13 @@ for (const [width,height] of (baseline ? [] : [[1440,900],[390,844],[844,390]]))
     await action.click();
     const filter = page.locator('#queueFilter'), list = page.locator('#queueList');
     assert.equal(await list.locator('button').count(),29);
+    assert.equal(await page.locator('#queueSource').innerText(), 'Imported recording');
+    assert.equal(await page.locator('#queueScope').innerText(), 'Mission inbox · psyche-build');
+    assert.equal(await list.locator('h3').count(), 0);
+    assert.equal(await list.locator('.queue-meta').first().innerText(), 'Cody · Permission');
+    await filter.fill('resource limit');
+    assert.equal(await list.locator('button').count(), 1);
+    assert.equal(await list.locator('.queue-meta').innerText(), 'Cody · Resource limit');
     await filter.fill('Approve proof');
     assert.equal(await list.locator('button').count(),28);
     const last=list.getByRole('button',{name:/^Approve proof 27,/});
