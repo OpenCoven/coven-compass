@@ -1,6 +1,6 @@
 'use strict';
-// Castle → Project join (#20, blocked on D01). The data below is a synthetic fixture: no issuer
-// is chosen, and `fixture.invalid/projects` is not a real registry. The rule under test: a
+// Castle → Project join (#20, producer read pending). The fixture supplies a synthetic issuer that
+// does not represent the real Cave registry. The rule under test: a
 // Castle joins a Project only on an exact {source, ref} match, and is otherwise reported as
 // unlinked, invalid, ambiguous, unresolved or unknown. It is never guessed.
 const test = require('node:test');
@@ -90,7 +90,17 @@ test('the join is not wired into any live source or the map yet', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const index = fs.readFileSync(path.join(__dirname, '../dist/index.html'), 'utf8');
-  assert.ok(!index.includes('joinCastles'), 'index.html must not call joinCastles before D01');
+  assert.ok(!index.includes('joinCastles'), 'index.html must not call joinCastles before the producer read is approved');
   const src = fs.readFileSync(path.join(__dirname, '../dist/projection-source.js'), 'utf8');
   assert.equal(src.split('joinCastles(').length - 1, 2, 'defined and documented once; no source calls it');
+});
+
+test('exact joins preserve opaque Project IDs that share object property names', () => {
+  const projectIds = Object.getOwnPropertyNames(Object.prototype);
+  const scoped = projectIds.map((id, i) => ({id, reference: ref('project-' + i)}));
+  const castles = scoped.map((project, i) => ({backend: 'host', id: String(i), project: project.reference}));
+  const result = P.joinCastles(scoped, castles, {complete: true});
+  assert.deepEqual(result.castles.map(c => c.projectId), projectIds);
+  assert.deepEqual(Object.getOwnPropertyNames(result.byProject), projectIds);
+  projectIds.forEach((id, i) => assert.deepEqual(result.byProject[id], ['host:' + i]));
 });

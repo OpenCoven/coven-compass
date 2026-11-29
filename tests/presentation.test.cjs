@@ -138,7 +138,8 @@ function presentationFixture() {
     sc.missions.set(M.id, { g, node: svgEl('g', {}, g), court: svgEl('path', { 'data-m': M.id }, plan) });
     M.seats.forEach(k => {
       const seat = svgEl('g', { 'data-m': M.id, 'data-fam': k }, plan);
-      sc.seats.set(`${M.id}:${k}`, { m: M.id, fam: k, g: seat, badge: svgEl('g', {}, seat) });
+      const id = M.id + ':' + k, plane = svgEl('g', {}, seat);
+      sc.seats.set(id, { id, m: M.id, fam: k, g: seat, plane, floor: svgEl('rect', {}, plane), slots: {}, badge: svgEl('g', {}, seat) });
     });
   });
   agents.forEach(a => {
@@ -166,7 +167,7 @@ function presentationFixture() {
     clearPick: () => { c.pick = null; }, drawNew() {},
     cam: { locked: true }, camT: {}, fitTarget() { return null; },
     syncCoven: () => { calls.syncCoven++; },
-    syncLeads() {}, syncInspect() {}, drawLeadCard() {}, drawComposer() {}, drawCrumb() {},
+    drawStream() {}, syncLeads() {}, syncInspect() {}, drawLeadCard() {}, drawComposer() {}, drawCrumb() {},
     kick: () => { calls.kick++; },
     document: {activeElement: null}, narrow: {matches: false}, atlasNavigationReady: false,
     atlasScope: 'project', atlasAutoFit: true, atlasFitScene() {}, atlasQueueFit() {},
@@ -179,6 +180,7 @@ function presentationFixture() {
 test('agents and reserved places are hidden without a selected mission', () => {
   const { context, sc, c, plan } = presentationFixture();
   context.applySel();
+  for (const seat of sc.seats.values()) assert.equal(seat.plane.style.display, 'none');
   for (const agent of sc.agents.values()) {
     assert.equal(agent.el.style.display, 'none');
     if (agent.ghost) assert.equal(agent.ghost.style.display, 'none');
@@ -192,6 +194,7 @@ test('selection reveals only that mission’s agents and keeps all pending gate 
   const { context, sc, c } = presentationFixture();
   for (const mission of ['m1', 'm2']) {
     c.sel = mission; context.applySel();
+    for (const seat of sc.seats.values()) assert.equal(seat.plane.style.display, seat.m === c.sel ? '' : 'none');
     for (const [id, agent] of sc.agents) {
       const expected = c.world.agents.get(id).mission === mission ? '' : 'none';
       assert.equal(agent.el.style.display, expected, `${id} agent visibility`);
@@ -275,8 +278,11 @@ function tree(element) {
 
 test('seal state, numeric semantics, and configured bounds match the pinned v2 baseline', () => {
   assert.equal(extract(source, 'sealOf'), extract(baseline, 'sealOf'), 'Model source equality');
-  assert.equal(constants(source), constants(baseline), 'target ownership, states, threshold, and wedge limits');
   const current = sealContext(source), old = sealContext(baseline);
+  const config = context => normalize(vm.runInContext('({TARGET_ROLES, SEAL_STATE, WARN_AT, MIN_WEDGE, MAX_WEDGES})', context));
+  const expected = config(old);
+  expected.TARGET_ROLES.documentation = ['Correspondent', 'Reviewer'];
+  assert.deepEqual(config(current), expected, 'documentation extends the pinned target ownership, states, threshold, and wedge limits');
   for (const state of ['planned', 'active', 'needsYou', 'stalled', 'sealed', 'broken']) {
     const { w, M } = sealFixture(state);
     const d = current.sealOf(w, M);

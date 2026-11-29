@@ -81,6 +81,9 @@ function mountAtlas() {
     addEventListener: (type, fn) => { (document.listeners[type] ||= []).push(fn); },
   };
   document.body = new Element(document, 'body');
+  const bar = new Element(document, 'div'); bar.id = 'workspaceBar'; document.body.append(bar);
+  const tools = new Element(document, 'details'); tools.id = 'workspaceTools'; bar.append(tools);
+  tools.append(new Element(document, 'summary'));
   const stage = new Element(document, 'div'); stage.id = 'stage'; document.body.append(stage);
   const window = {matchMedia: () => ({matches: false})};
   const context = vm.createContext({
@@ -90,7 +93,7 @@ function mountAtlas() {
   });
   new vm.Script(atlasSource, {filename: 'atlas-ui.js'}).runInContext(context);
   const snapshot = {scope: 'coven', active: 'psyche-build', projects: [], familiars: [], missions: 0, highlight: null, camera: null};
-  window.CovenAtlas.mount({snapshot: () => snapshot});
+  window.CovenAtlas.mount({snapshot: () => snapshot, syncReviewEntry() {}});
   const $ = id => document.getElementById(id);
   const runTimers = () => { const due = [...timers.values()]; timers.clear(); due.forEach(t => t.fn()); return due.map(t => t.ms); };
   // Every element a screen reader would announce from on change.
@@ -167,7 +170,7 @@ function routeHarness(hash, projects = {'psyche-build': {}}) {
       },
     },
     location, history: {replaceState: (state, title, next) => { location.hash = next; }, pushState: (state, title, next) => { location.hash = next; }},
-    projects, cam: {locked: false}, setLock() {}, active: 'psyche-build', atlasScope: 'coven', panelView: 'brief', store: {set() {}},
+    recordingPrompt: {open: false}, projects, cam: {locked: false}, setLock() {}, active: 'psyche-build', atlasScope: 'coven', panelView: 'brief', store: {set() {}},
     atlasNavigationReady: false, atlasRestoringRoute: false, atlasLastRoute: '',
     cur: () => ({sel: null, fam: null, detail: null, world}),
     go() {}, select() {},
@@ -214,4 +217,17 @@ test('later valid navigation removes the notice and does not bring it back', () 
   assert.equal(location.hash, '#/coven');
   assert.ok(calls.dismiss > before, 'in-app navigation that changes the route dismisses it too');
   assert.equal(calls.announce.filter(a => a.visible).length, 1, 'the notice was shown once, for the invalid link only');
+});
+
+test('a mission permalink focuses its restored selection after route initialization', () => {
+  const hash = '#/project/psyche-build/mission/m-2?view=brief&detail=side';
+  const {context} = routeHarness(hash);
+  const project = context.cur();
+  project.world.missions.set('m-2', {seats: []});
+  context.cur = () => project;
+  context.select = (mission, familiar, detail) => Object.assign(project, {sel: mission, fam: familiar, detail});
+  const focused = [];
+  context.atlasFocusSelection = () => focused.push([project.sel, project.detail, context.atlasNavigationReady]);
+  context.atlasRestoreRoute(true);
+  assert.deepEqual(focused, [['m-2', 'side', true]]);
 });

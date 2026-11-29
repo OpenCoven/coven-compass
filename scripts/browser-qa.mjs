@@ -1,20 +1,23 @@
-// Browser QA for Coven Compass (evidence level: browser; headless Chromium, not Safari or a device).
+// Browser QA for Coven Compass using headless Chromium or Playwright WebKit.
 //
 // Not part of verify-all, and the repository has no npm dependencies. Install Playwright OUTSIDE
 // the repository, serve dist/, and run this file from that install:
 //
-//   mkdir -p /tmp/compass-qa && cd /tmp/compass-qa && npm init -y && npm i playwright@1.48.2
-//   npx playwright install chromium
+//   mkdir -p /tmp/compass-qa && cd /tmp/compass-qa && npm init -y && npm i --save-exact playwright@1.64.1
+//   npx playwright install chromium webkit
 //   python3 -m http.server 18433 --bind 127.0.0.1 --directory <repo>/dist   # any free port except 8765
 //   cp <repo>/scripts/browser-qa.mjs . && node browser-qa.mjs http://127.0.0.1:18433/ ./shots ./qa.json $(git -C <repo> rev-parse HEAD)
 //
+// Append --projection-only for the standalone fixture and unavailable-source views.
+// Append --brief-only to exercise Brief authoring, replay and fixtures. Add --webkit for Playwright WebKit.
 // Append --keyboard-only for mission discovery, inspector return, route reload and the compact-label control.
-// The desktop compact check imports eight mission.opened JSON Lines via Trace > Load a recording.
+// The desktop compact check imports eight mission.opened JSON Lines via Trace > Import.
 // Its negative control removes the keyboard-focus visibility selector from the disposable page.
 // It checks simulation mode (default and ?source=simulation) at 1440x900, 390x844 and 844x390,
-// and every ?source=fixture scenario plus ?source=live. It writes a JSON report and screenshots.
+// and every ?source=fixture scenario plus ?source=live. At each viewport it also exercises the success criteria
+// editor in New mission and Edit brief. It writes a JSON report and screenshots.
 // Keep screenshots out of the repository; commit the dated JSON to tests/evidence/.
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -29,11 +32,19 @@ const VIEWPORTS = [
 const SCENARIOS = [
   { query: '?source=fixture&scenario=fresh', state: 'fresh', label: 'Fixture · fresh', rows: 3, message: /not live Coven data/ },
   { query: '?source=fixture', state: 'fresh', label: 'Fixture · fresh', rows: 3, message: /not live Coven data/ },
+  { query: '?source=fixture&scenario=empty', state: 'fresh', label: 'Fixture · fresh', rows: 0, message: /No Projects in this complete observation/ },
   { query: '?source=fixture&scenario=stale', state: 'stale', label: 'Fixture · stale', rows: 1, message: /not current/ },
   { query: '?source=fixture&scenario=partial', state: 'reconciling', label: 'Fixture · reconciling', rows: 1, message: /incomplete/ },
   { query: '?source=fixture&scenario=disconnected', state: 'unavailable', label: 'Unavailable', rows: 0, message: /disconnected/ },
   { query: '?source=fixture&scenario=unsupported-version', state: 'unavailable', label: 'Unavailable', rows: 0, message: /"2\.0"/ },
   { query: '?source=live', state: 'unavailable', label: 'Unavailable', rows: 0, message: /Requested "live"/ },
+  // Synthetic Brief success policy cases (#35 proposal): no Projects, one policy panel each.
+  ...[['rubric-pass', 'request-authorized-acceptance'], ['rubric-fail', 'request-bounded-revision'], ['hard-failure', 'stop-escalate'],
+    ['missing-evidence', 'wait-for-evidence'], ['stale-evaluation', 'wait-for-evidence'], ['remediable-failure', 'request-bounded-revision'],
+    ['budget-exhausted', 'stop-escalate'], ['cancelled', 'stop-escalate'], ['unresolved-effects', 'stop-escalate'],
+    ['authorization-expired', 'stop-escalate']].map(([name, action]) => ({ query: '?source=fixture&scenario=brief-' + name,
+    state: 'synthetic', label: 'Fixture · synthetic', rows: 0, message: /not Coven data/, brief: action })),
+  { query: '?source=fixture&scenario=brief-nope', state: 'unavailable', label: 'Unavailable', rows: 0, message: /Known Brief cases/ },
 ];
 
 
@@ -44,7 +55,7 @@ const missionNameClashes = () => {
   const shown = el => { const st = getComputedStyle(el); return el.getClientRects().length && st.display !== 'none' && st.visibility !== 'hidden' && +st.opacity > 0.05; };
   const hit = (a, b) => a.x < b.x2 - 1 && b.x < a.x2 - 1 && a.y < b.y2 - 1 && b.y < a.y2 - 1;
   const psy = document.querySelector('#plan .atlas-local-psyche');
-  const crownParts = psy ? [...psy.querySelectorAll('path, polygon, text')].filter(shown).map(box) : [];
+  const crownParts = psy ? [...psy.querySelectorAll('.coord-face')].filter(shown).map(box) : [];
   const trays = [...document.querySelectorAll('#plan .mission-tasks .task-tray-bg')].filter(shown).map(box);
   const labels = [...document.querySelectorAll('#plan .atlas-mission-group .lead-name')];
   const names = labels.filter(shown).map(el => {
@@ -67,9 +78,45 @@ const missionNameClashes = () => {
   return { total: labels.length, shown: names.length, centers: names.filter(n => n.centered && n.outside).length, smallestFont: Math.min(...names.map(n => n.pixels)), crown, pairs, squads: squads.length, squadPairs };
 };
 
-const browser = await chromium.launch();
-const report = { generated_utc: new Date().toISOString(), commit, browser: `chromium ${browser.version()}`,
-  tool: 'playwright ' + createRequire(import.meta.url)('playwright/package.json').version, base, evidence_level: 'browser (headless Chromium; not Safari, not a physical device)',
+// A compact caption can take over the label and task action for the same mission.
+function missionAccessAtFit(minimumText) {
+  const visible = element => {
+    if (!element || element.closest('[hidden], [inert]')) return false;
+    const bounds = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return bounds.width > 0 && bounds.height > 0 && style.visibility === 'visible' && Number(style.opacity) > 0.05;
+  };
+  const captions = [...document.querySelectorAll('#missionCaptions button[data-key]')].filter(visible);
+  const fit = {missingNames: [], missingTasks: [], captionNames: [], captionTasks: []};
+  for (const group of document.querySelectorAll('#plan .atlas-project-detail .atlas-mission-group')) {
+    const id = group.dataset.m;
+    const label = group.querySelector('.lead-node').getAttribute('aria-label');
+    const caption = captions.find(row => row.dataset.key === JSON.stringify(['psyche-build', id]));
+    const captionText = caption?.querySelector('span');
+    const name = captionText?.textContent.trim();
+    const readableCaption = visible(captionText) && name && label?.startsWith(name + ',') &&
+      parseFloat(getComputedStyle(captionText).fontSize) >= minimumText;
+    const inlineName = group.querySelector('.lead-name');
+    if (!visible(inlineName)) {
+      if (readableCaption) fit.captionNames.push(id);
+      else fit.missingNames.push(id);
+    }
+    const inlineTask = group.querySelector('.mission-tasks .task-tray-hit');
+    if (!visible(inlineTask)) {
+      if (readableCaption && caption.dataset.tasks === 'true' && !caption.disabled) fit.captionTasks.push(id);
+      else fit.missingTasks.push(id);
+    }
+  }
+  return fit;
+}
+
+const briefOnly = process.argv.includes('--brief-only');
+const engine = process.argv.includes('--webkit') ? webkit : chromium;
+// Include buttons and links in WebKit's sequential keyboard navigation.
+const tabKey = engine === webkit ? 'Alt+Tab' : 'Tab';
+const browser = await engine.launch();
+const report = { generated_utc: new Date().toISOString(), commit, browser: `${engine.name()} ${browser.version()}`,
+  tool: 'playwright ' + createRequire(import.meta.url)('playwright/package.json').version, base, evidence_level: 'browser (headless ' + engine.name() + ')',
   screenshot_dir: 'kept outside the repository; see the pull request', checks: [], screenshots: [] };
 const check = (mode, viewport, name, pass, detail = '') => report.checks.push({ mode, viewport, name, pass: Boolean(pass), detail: String(detail) });
 
@@ -98,7 +145,7 @@ async function keyboardJourney(vp) {
   const mode = 'keyboard';
   let step = 'overview';
   let keys = 0;
-  const press = key => { keys++; return page.keyboard.press(key); };
+  const press = key => { keys++; return page.keyboard.press(key.replace(/Tab$/, tabKey)); };
   const type = text => { keys += text.length; return page.keyboard.type(text); };
   async function tabTo(selector, key = 'Tab') {
     for (let i = 0; i < 100; i++) {
@@ -110,7 +157,10 @@ async function keyboardJourney(vp) {
   async function observe(selector, role, name) {
     const target = page.locator(selector);
     const named = page.getByRole(role, { name });
-    const indicator = await target.evaluate(el => {
+    // Resolve the element and measure it in one browser task. Replay can replace an inspector heading between protocol calls.
+    const indicator = await page.evaluate(selector => {
+      const el = document.querySelector(selector);
+      if (!el) throw new Error('Keyboard target is missing: ' + selector);
       const style = getComputedStyle(el), rect = el.getBoundingClientRect();
       const name = el.getAttribute('aria-label') || el.labels?.[0]?.innerText || el.innerText;
       return { element: el.id || el.className, name: name.trim(), focused: el === document.activeElement,
@@ -118,7 +168,7 @@ async function keyboardJourney(vp) {
           rect.right > 0 && rect.left < innerWidth && style.outlineStyle !== 'none' &&
           parseFloat(style.outlineWidth) > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)',
         outline: style.outline, route: location.hash };
-    });
+    }, selector);
     const pass = indicator.focused && indicator.visible && await named.and(target).count() === 1;
     check(mode, vp.name, step, pass, JSON.stringify({...indicator, keys}));
     if (!pass) throw new Error('Expected visible keyboard focus and accessible name at ' + selector);
@@ -182,7 +232,17 @@ async function keyboardJourney(vp) {
     if (!permalink.includes('/project/psyche-build/mission/m-2')) throw new Error('Expected Source survey before reloading');
     await page.reload();
     await page.getByRole('heading', {name: 'Source survey', exact: true}).waitFor();
+    await observe('#missionDetailTitle', 'heading', 'Source survey');
     check(mode, vp.name, step, page.url() === permalink, permalink);
+    step = 'browser Back from the reloaded mission';
+    await page.goBack();
+    await page.waitForFunction(hash => location.hash !== hash, new URL(permalink).hash);
+    const previous = page.url();
+    step = 'browser Forward restores mission and keyboard focus';
+    await page.goForward();
+    await page.locator('#missionDetailTitle:focus').waitFor();
+    await observe('#missionDetailTitle', 'heading', 'Source survey');
+    check(mode, vp.name, step, page.url() === permalink, previous + ' → ' + page.url());
     check(mode, vp.name, 'no console errors', !errors.length, errors.join(' | '));
   } catch (error) {
     check(mode, vp.name, step, false, error.message);
@@ -198,8 +258,9 @@ async function compactMissionLabel() {
   try {
     await page.locator('#atlasBrowse').click();
     await page.locator('.atlas-project[data-project="psyche-build"]').click();
+    await page.locator('#workspaceTools > summary').click();
     await page.locator('#traceBox > summary').click();
-    await page.locator('#traceLoad > summary').click();
+    await page.locator('#traceImport').click();
     const fileChoice = page.waitForEvent('filechooser');
     await page.locator('#traceDrop').click();
     const recording = Array.from({length: 8}, (_, i) => JSON.stringify({
@@ -217,7 +278,7 @@ async function compactMissionLabel() {
     await page.mouse.move(0, 0);
     const target = page.locator(compact + ':focus-visible');
     const mapItem = page.locator('#plan [data-map-item]:focus');
-    for (let i = 0; i < 100 && !await mapItem.count(); i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 100 && !await mapItem.count(); i++) await page.keyboard.press(tabKey);
     if (!await mapItem.count()) throw new Error('Tab did not enter the map');
     const itemCount = await page.locator('#plan [data-map-item]').count();
     for (let i = 0; i < itemCount && !await target.count(); i++) await page.keyboard.press('ArrowRight');
@@ -262,10 +323,181 @@ async function compactMissionLabel() {
   } finally { await context.close(); }
 }
 
-await compactMissionLabel();
+// The success criteria editor in New mission and Edit brief (#35, ported from #42): it previews the rule before
+// Save, blocks Save while the criteria are invalid, and an edit derives a new policy revision. Nothing is accepted.
+async function briefEditor(vp) {
+  const mode = 'brief editor';
+  const { context, page, errors } = await open(vp, '#/project/psyche-build');
+  const done = () => page.locator('#nmDone').textContent();
+  const panel = () => page.evaluate(() => { const bp = document.querySelector('#inspect .bp'); return bp && { text: bp.textContent.replace(/\s+/g, ' '),
+    rev: (bp.textContent.match(/sim-[0-9a-f]{8}/) || [])[0], next: bp.querySelector('.bp-action')?.textContent, accepted: bp.querySelectorAll('.bp-step')[3]?.textContent }; });
+  try {
+    page.setDefaultTimeout(7000);
+    const opener = vp.mobile && await visible(page, '#atlasMobileMissions') ? '#atlasMobileMissions' : '#atlasMissions';
+    await page.locator(opener).click();
+    await page.locator('#atlasMissionProject').selectOption('psyche-build');
+    await page.locator('#atlasMissionCreate').click();
+    await page.locator('#nmName').fill('Criteria check');
+    await page.locator('#nmCustomize').click();
+    await page.locator('[data-id="bp-add"]').click();
+    const added = await done();
+    check(mode, vp.name, 'adding success criteria previews the completion rule before Save',
+      /all 4 required conditions pass/.test(added) && /at least 80 of 100/.test(added) && /3 attempts/.test(added) && /acceptance is a separate, authorized step/.test(added), added);
+    check(mode, vp.name, 'valid criteria and a name enable Create mission', !(await page.locator('#raise').isDisabled()));
+    await page.locator('[data-id="bp-min"]').fill('101');
+    const blocked = await page.locator('#raise').isDisabled(), why = await page.locator('#nmSuccessErrors').textContent();
+    check(mode, vp.name, 'invalid criteria block Open mission and say why', blocked && /minimum weighted score/.test(why) && /incomplete/.test(await done()), why);
+    await page.locator('[data-id="bp-custom"]').fill('Signed review attached');
+    await page.locator('[data-id="bp-min"]').fill('85');
+    await page.locator('[data-id="bp-attempts"]').fill('4');
+    await page.locator('#nmName').fill('Criteria check');
+    // Measure the editor where the user can see it after the sheet settles.
+    await page.locator('.bp-editor').scrollIntoViewIfNeeded();
+    const fit = await page.evaluate(() => { const e = document.querySelector('.bp-editor').getBoundingClientRect(), f = document.getElementById('empty');
+      return { width: e.width, right: e.right, viewport: innerWidth, scroll: f.scrollWidth, client: f.clientWidth }; });
+    const fits = fit.width > 0 && fit.right <= fit.viewport + 1 && fit.scroll <= fit.client + 1;
+    check(mode, vp.name, 'valid criteria re-enable Open mission, and the editor fits', !(await page.locator('#raise').isDisabled()) && fits, JSON.stringify(fit));
+    await shot(page, `${vp.name}-brief-editor`);
+    // After Save the page selects the mission; on a phone it opens its details. Otherwise open it from Missions.
+    const reopen = async () => {
+      if (!(await visible(page, '#mission-tab-brief'))) {
+        await page.click(vp.mobile && await visible(page, '#atlasMobileMissions') ? '#atlasMobileMissions' : '#atlasMissions');
+        await page.locator('.atlas-mission-row:not([hidden])', { hasText: 'Criteria check' }).first().click();
+        await page.waitForTimeout(800);
+      }
+      await page.click('#mission-tab-brief');
+      await page.waitForTimeout(400);
+    };
+    await page.locator('#raise').click();
+    await page.waitForTimeout(2600);
+    await reopen();
+    const first = await panel();
+    check(mode, vp.name, 'the saved criteria reach the inspector, waiting for evidence, not accepted',
+      first && /at least 85 of 100/.test(first.text) && /4 attempts/.test(first.text) && first.next === 'Wait for evidence' && /Not recorded/.test(first.accepted) && !!first.rev,
+      first ? `${first.rev}; next "${first.next}"` : 'no .bp panel');
+    await page.locator('#inspect [data-focus="edit-brief"]').click();
+    await page.keyboard.press('Escape');
+    const edit = page.locator('#inspect [data-focus="edit-brief"]');
+    check(mode, vp.name, 'dismissing the editor returns keyboard focus', await edit.evaluate(el => el === document.activeElement));
+    await edit.press('Enter');
+    const kept = await page.locator('[data-id="bp-attempts"]').inputValue();
+    await page.locator('[data-id="bp-attempts"]').fill('6');
+    const preview = await done();
+    await page.locator('#raise').click();
+    await page.waitForTimeout(1800);
+    await reopen();
+    const second = await panel();
+    check(mode, vp.name, 'Edit brief keeps the criteria, previews the edit, and saving derives a new revision',
+      kept === '4' && /6 attempts/.test(preview) && second && /6 attempts/.test(second.text) && second.rev && first && second.rev !== first.rev && /Not recorded/.test(second.accepted),
+      `kept ${kept}; ${first && first.rev} → ${second && second.rev}`);
+    await page.reload();
+    await page.locator('#inspect .bp').waitFor();
+    const restored = await panel();
+    check(mode, vp.name, 'reload restores edited policy, required evidence and acceptance state',
+      second.rev === restored.rev && restored.text.includes('Signed review attached') && /Not recorded/.test(restored.accepted));
+    await page.getByRole('button', {name: 'History', exact: true}).click();
+    const firstEvent = page.locator('.history-event').filter({hasText: 'Mission opened'}).first();
+    await firstEvent.click();
+    const jump = page.getByRole('button', {name: /Show event .* on map/});
+    await jump.click();
+    await page.locator('#historyReturn').waitFor();
+    check(mode, vp.name, 'replay selects the opening event and leaves live mode',
+      /mission.opened/.test(await page.locator('#historyMapNote').innerText()) && await page.locator('#live').getAttribute('aria-pressed') === 'false');
+    if (!await visible(page, '#inspect .bp')) await page.locator('[data-focus="open-details"]:visible').click();
+    const replayed = await panel();
+    check(mode, vp.name, 'the opening event restores the original policy revision', replayed.rev === first.rev && /4 attempts/.test(replayed.text) && replayed.accepted.includes('Not recorded'));
+    // The mobile inspector owns keyboard focus until the user dismisses it.
+    if (vp.mobile) await page.getByRole('button', {name: 'Close details', exact: true}).click();
+    await page.getByRole('button', {name: 'Return to History'}).press('Enter');
+    check(mode, vp.name, 'returning from replay restores the event control focus', await jump.evaluate(el => el === document.activeElement));
+    const fixture = async name => {
+      await page.goto(new URL('?source=fixture&scenario=brief-' + name, base).href);
+      await page.locator('.bp').waitFor();
+      await page.locator('.bp-evals summary').click();
+      return page.locator('.bp').innerText();
+    };
+    const missing = await fixture('missing-evidence');
+    check(mode, vp.name, 'passing rubric cannot substitute for missing evidence', missing.includes('4 of 5') && missing.includes('Unknown') && missing.includes('Wait for evidence') && missing.includes('Not recorded'));
+    const failed = await fixture('rubric-fail');
+    check(mode, vp.name, 'first failed grade proposes a bounded retry', failed.includes('Request a bounded revision') && failed.includes('1 of 3') && failed.includes('$3 of $12'));
+    const stale = await fixture('stale-evaluation');
+    check(mode, vp.name, 'second attempt retains spending and excludes old grades', stale.includes('2 of 3') && stale.includes('$5 of $12') && stale.includes('45 min of 90 min') && stale.includes('another policy revision') && stale.includes('candidate') && stale.includes('Wait for evidence'));
+    await page.reload();
+    await page.locator('.bp-evals summary').click();
+    check(mode, vp.name, 'reload preserves both evaluation records and their provenance', stale === await page.locator('.bp').innerText() && stale.includes('pol-report-r1') && stale.includes('evi_3') && stale.includes('reviewer-sage'));
+    check(mode, vp.name, 'no console errors', !errors.length, errors.join(' | '));
+  } catch (error) {
+    check(mode, vp.name, 'brief editor journey', false, error.message.split('\n')[0]);
+    await shot(page, `${vp.name}-brief-editor-failure`);
+  } finally { await context.close(); }
+}
+
+async function projectionScenarios(vp) {
+  for (const s of SCENARIOS) {
+    const mode = s.query;
+    const { context, page, errors } = await open(vp, s.query);
+    try {
+      await page.waitForFunction(() => {
+        const n = document.querySelector('.pv-status');
+        return n && n.querySelector('.pv-badge') && n.querySelector('.pv-badge').textContent !== 'Loading';
+      }, null, { timeout: 8000 });
+      const r = await page.evaluate(() => ({
+        appHidden: document.getElementById('app').hidden,
+        appVisible: !!document.getElementById('app').offsetParent,
+        header: !!document.getElementById('atlasHeader'),
+        sceneNodes: document.querySelectorAll('#plan *').length,
+        state: document.querySelector('.pv-status').getAttribute('data-state'),
+        label: document.querySelector('.pv-status .pv-badge').textContent,
+        text: document.querySelector('.pv-status').textContent,
+        observedAt: document.querySelector('.pv-status time')?.dateTime,
+        tableHidden: document.querySelector('.pv-table').hasAttribute('hidden'),
+        rows: document.querySelectorAll('.pv-table tr').length,
+        kind: window.CovenProjection && window.CovenProjection.current() && window.CovenProjection.current().kind,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        tableClipped: (() => { const w = document.querySelector('.pv-scroll') || document.querySelector('.pv-table'); return !!w && !w.hidden && !w.hasAttribute('hidden') && w.scrollWidth > w.clientWidth + 1; })(),
+      }));
+      check(mode, vp.name, 'simulation never boots', r.appHidden && !r.appVisible && !r.header,
+        `#app hidden ${r.appHidden}; atlasHeader mounted ${r.header}; plan SVG nodes ${r.sceneNodes}`);
+      check(mode, vp.name, 'state and label', r.state === s.state && r.label === s.label, `state ${r.state}; label "${r.label}"`);
+      check(mode, vp.name, 'message', s.message.test(r.text), r.text.slice(0, 200));
+      if (['fresh', 'stale', 'reconciling'].includes(s.state)) {
+        check(mode, vp.name, 'observation timestamp', Number.isFinite(Date.parse(r.observedAt)), r.observedAt);
+      }
+      check(mode, vp.name, 'table', s.rows ? (!r.tableHidden && r.rows === s.rows + 1) : (r.tableHidden && r.rows === 0),
+        `hidden ${r.tableHidden}; tr ${r.rows} (expected ${s.rows ? s.rows + 1 : 0})`);
+      check(mode, vp.name, 'no horizontal page scroll', !r.overflowX, `scrollWidth > innerWidth: ${r.overflowX}`);
+      check(mode, vp.name, 'table fits without clipping', !r.tableClipped, `table wider than its container: ${r.tableClipped}`);
+      if (s.brief) {
+        const bp = await page.evaluate(() => {
+          const panel = document.querySelector('.pv-brief .bp');
+          return panel && { badge: panel.querySelector('.bp-badge').textContent, next: panel.querySelector('.bp-next').className,
+            steps: panel.querySelectorAll('.bp-step').length, accepted: panel.querySelectorAll('.bp-step')[3].textContent,
+            cases: document.querySelectorAll('.pv-brief nav a').length, current: document.querySelector('.pv-brief nav a[aria-current="page"]')?.textContent };
+        });
+        check(mode, vp.name, 'synthetic Brief case: labeled, next action, acceptance not recorded',
+          bp && /Synthetic fixture/.test(bp.badge) && bp.next.includes('is-' + s.brief) && bp.steps === 4 && /Not recorded/.test(bp.accepted) && bp.cases >= 10 && !!bp.current,
+          bp ? `badge "${bp.badge}"; ${bp.next}; steps ${bp.steps}; links ${bp.cases}; current ${bp.current}` : 'no .bp panel');
+      }
+      check(mode, vp.name, 'no console errors', errors.length === 0, errors.join(' | ') || 'none');
+      await shot(page, `${vp.name}-${s.query.replace(/[?&=]/g, '_')}`);
+    } catch (error) {
+      check(mode, vp.name, 'projection view settled', false, error.message.split('\n')[0]);
+    }
+    await context.close();
+  }
+}
+
+const projectionOnly = process.argv.includes('--projection-only');
+if (!briefOnly && !projectionOnly) await compactMissionLabel();
 for (const vp of VIEWPORTS) {
-  await keyboardJourney(vp);
+  if (projectionOnly) {
+    await projectionScenarios(vp);
+    continue;
+  }
+  if (!briefOnly) await keyboardJourney(vp);
   if (process.argv.includes('--keyboard-only')) continue;
+  await briefEditor(vp);
+  if (briefOnly) continue;
   for (const query of ['', '?source=simulation']) {
     const mode = query ? 'simulation (?source=simulation)' : 'simulation (default)';
     const { context, page, errors } = await open(vp, query);
@@ -304,9 +536,27 @@ for (const vp of VIEWPORTS) {
       await page.waitForTimeout(2500);
       const named = await page.evaluate(missionNameClashes);
       const minimumText = vp.height < 400 ? 8.5 : 10;
-      check(mode, vp.name, 'every sample mission name is readable outside its ring at Project fit',
-        named.total > 0 && named.centers === named.total && named.smallestFont >= minimumText,
-        `${named.centers} of ${named.total} centered names, smallest text ${named.smallestFont.toFixed(1)}px`);
+      const access = await page.evaluate(missionAccessAtFit, minimumText);
+      check(mode, vp.name, 'every sample mission has a readable name at Project fit',
+        named.total > 0 && named.centers === named.shown &&
+          (!named.shown || named.smallestFont >= minimumText) && !access.missingNames.length,
+        `${named.centers} centered, ${access.captionNames.length} in captions, missing ${access.missingNames.join(', ')}`);
+      check(mode, vp.name, 'every sample mission has a task action at Project fit',
+        named.total > 0 && !access.missingTasks.length,
+        `${access.captionTasks.length} in captions, missing ${access.missingTasks.join(', ')}`);
+      if (!query && vp.mobile && access.captionNames.some(id => access.captionTasks.includes(id))) {
+        const target = access.captionNames.find(id => access.captionTasks.includes(id));
+        const caption = page.locator('#missionCaptions button[data-key]').filter({visible: true});
+        await caption.evaluateAll((rows, id) => {
+          rows.find(row => row.dataset.key === JSON.stringify(['psyche-build', id])).style.visibility = 'hidden';
+        }, target);
+        const hidden = await page.evaluate(missionAccessAtFit, minimumText);
+        check(mode, vp.name, 'hiding a compact caption makes both its name and task action fail',
+          hidden.missingNames.includes(target) && hidden.missingTasks.includes(target), target);
+        await page.locator('#missionCaptions button[data-key]').evaluateAll((rows, id) => {
+          rows.find(row => row.dataset.key === JSON.stringify(['psyche-build', id])).style.removeProperty('visibility');
+        }, target);
+      }
       check(mode, vp.name, 'mission names clear the crown and each other', !named.crown.length && !named.pairs.length,
         `${named.shown} names shown; over the crown: ${named.crown.join(', ') || 'none'}; overlapping: ${named.pairs.join('; ') || 'none'}`);
       check(mode, vp.name, 'familiar labels clear each other and the mission names', !named.squadPairs.length,
@@ -322,6 +572,29 @@ for (const vp of VIEWPORTS) {
       const inspector = await visible(page, '#inspect');
       check(mode, vp.name, 'open a mission', hash2.includes('/mission/') && inspector, `via ${opener}; hash ${hash2}; inspector visible ${inspector}`);
       if (!query) await shot(page, `${tag}-mission`);
+
+      // The Brief tab carries the success policy panel (#35 proposal), labeled simulation, never accepted.
+      if (inspector) {
+        await page.click('#mission-tab-brief');
+        await page.waitForTimeout(400);
+        const bp = await page.evaluate(() => {
+          const panel = document.querySelector('#inspect .bp'), box = document.getElementById('inspect');
+          if (!panel) return null;
+          const r = panel.getBoundingClientRect();
+          return { badge: panel.querySelector('.bp-badge').textContent, steps: [...panel.querySelectorAll('.bp-step dt')].map(d => d.textContent),
+            accepted: panel.querySelectorAll('.bp-step')[3].textContent, next: panel.querySelector('.bp-action').textContent,
+            sections: [...panel.querySelectorAll('.bp-sec h4')].map(h => h.textContent),
+            fits: r.width > 0 && box.scrollWidth <= box.clientWidth + 1 && r.right <= window.innerWidth + 1 };
+        });
+        check(mode, vp.name, 'Brief tab shows the success policy proposal apart from acceptance',
+          bp && /Simulation · proposal/.test(bp.badge) && bp.steps.join('|') === 'Proposal|Execution|Quality qualification|Accepted completion'
+            && /Not recorded/.test(bp.accepted) && bp.next === 'Wait for evidence' && bp.sections.length === 4 && bp.fits,
+          bp ? `badge "${bp.badge}"; steps ${bp.steps.join(' / ')}; next "${bp.next}"; sections ${bp.sections.join(' / ')}; fits ${bp.fits}` : 'no .bp panel in #inspect');
+        if (!query) {
+          await page.locator('#inspect .bp').scrollIntoViewIfNeeded().catch(() => {});
+          await shot(page, `${tag}-brief-policy`);
+        }
+      }
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
 
@@ -355,6 +628,23 @@ for (const vp of VIEWPORTS) {
         const after = await progress.getAttribute('stroke-dasharray');
         check(mode, vp.name, 'Seal lab extends a familiar’s progress arc', parseFloat(after) > parseFloat(before),
           `${before} to ${after}`);
+        await page.getByRole('button', {name: 'Familiar rings', exact: true}).click();
+        const face = page.locator('.csl-face');
+        await page.getByRole('button', {name: 'Charm', exact: true}).last().click();
+        const arc = face.locator('.fam-progress');
+        const charmBefore = await arc.getAttribute('stroke-dasharray');
+        await page.locator('#cslProgress3').press('ArrowRight');
+        check(mode, vp.name, 'Charm preview updates its ring from the visible member controls',
+          parseFloat(await arc.getAttribute('stroke-dasharray')) > parseFloat(charmBefore) && await page.locator('.csl-familiar:visible').count() === 1,
+          await face.getAttribute('aria-label'));
+        await page.locator('.csl-state-btn[data-state="needsYou"]').click();
+        check(mode, vp.name, 'the familiar requesting review shows a distinct rim and accessible state',
+          await face.locator('.fam-state').getAttribute('data-state') === 'Needs you' && /Echo.*Needs you/.test(await face.getAttribute('aria-label')),
+          await face.getAttribute('aria-label'));
+        await page.locator('.csl-state-btn[data-state="broken"]').click();
+        check(mode, vp.name, 'a stopped familiar uses the blocked rim',
+          await face.locator('.fam-state').getAttribute('data-state') === 'Blocked', await face.getAttribute('aria-label'));
+        await page.getByRole('button', {name: 'Mission seal', exact: true}).click();
         if (!query) await shot(page, `${tag}-seal-lab`);
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
@@ -385,43 +675,7 @@ for (const vp of VIEWPORTS) {
     await context.close();
   }
 
-  for (const s of SCENARIOS) {
-    const mode = s.query;
-    const { context, page, errors } = await open(vp, s.query);
-    try {
-      await page.waitForFunction(() => {
-        const n = document.querySelector('.pv-status');
-        return n && n.querySelector('.pv-badge') && n.querySelector('.pv-badge').textContent !== 'Loading';
-      }, null, { timeout: 8000 });
-      const r = await page.evaluate(() => ({
-        appHidden: document.getElementById('app').hidden,
-        appVisible: !!document.getElementById('app').offsetParent,
-        header: !!document.getElementById('atlasHeader'),
-        sceneNodes: document.querySelectorAll('#plan *').length,
-        state: document.querySelector('.pv-status').getAttribute('data-state'),
-        label: document.querySelector('.pv-status .pv-badge').textContent,
-        text: document.querySelector('.pv-status').textContent,
-        tableHidden: document.querySelector('.pv-table').hasAttribute('hidden'),
-        rows: document.querySelectorAll('.pv-table tr').length,
-        kind: window.CovenProjection && window.CovenProjection.current() && window.CovenProjection.current().kind,
-        overflowX: document.documentElement.scrollWidth > window.innerWidth,
-        tableClipped: (() => { const w = document.querySelector('.pv-scroll') || document.querySelector('.pv-table'); return !!w && !w.hidden && !w.hasAttribute('hidden') && w.scrollWidth > w.clientWidth + 1; })(),
-      }));
-      check(mode, vp.name, 'simulation never boots', r.appHidden && !r.appVisible && !r.header,
-        `#app hidden ${r.appHidden}; atlasHeader mounted ${r.header}; plan SVG nodes ${r.sceneNodes}`);
-      check(mode, vp.name, 'state and label', r.state === s.state && r.label === s.label, `state ${r.state}; label "${r.label}"`);
-      check(mode, vp.name, 'message', s.message.test(r.text), r.text.slice(0, 200));
-      check(mode, vp.name, 'table', s.rows ? (!r.tableHidden && r.rows === s.rows + 1) : (r.tableHidden && r.rows === 0),
-        `hidden ${r.tableHidden}; tr ${r.rows} (expected ${s.rows ? s.rows + 1 : 0})`);
-      check(mode, vp.name, 'no horizontal page scroll', !r.overflowX, `scrollWidth > innerWidth: ${r.overflowX}`);
-      check(mode, vp.name, 'table fits without clipping', !r.tableClipped, `table wider than its container: ${r.tableClipped}`);
-      check(mode, vp.name, 'no console errors', errors.length === 0, errors.join(' | ') || 'none');
-      await shot(page, `${vp.name}-${s.query.replace(/[?&=]/g, '_')}`);
-    } catch (error) {
-      check(mode, vp.name, 'projection view settled', false, error.message.split('\n')[0]);
-    }
-    await context.close();
-  }
+  await projectionScenarios(vp);
 }
 await browser.close();
 const failed = report.checks.filter(c => !c.pass);

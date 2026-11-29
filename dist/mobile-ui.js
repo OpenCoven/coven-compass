@@ -7,8 +7,7 @@
   var settings = null, mounted = false, syncing = false, initial = true;
   var mobile = false, nativeOpen = false, topId = null, pendingActivation = null, frame = 0;
   var viewportPrevious = null, observer = null;
-  var chrome = null, chromePortals = [], cameraExpanded = false, chromeObserver = null;
-  var cameraObscured = null;
+  var chrome = null, timelineHome = null, cameraExpanded = false, chromeObserver = null;
   var composingTargets = new WeakSet();
   var FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
 
@@ -165,13 +164,13 @@
     });
     var view = action('atlasMobileView', 'View', 'Show map controls', function () {
       cameraExpanded = !cameraExpanded; updateCameraChoice(); scheduleViewport();
+      if (cameraExpanded) focus(document.getElementById('atlasCameraDock').querySelector('button:not(:disabled)'));
     });
     view.setAttribute('aria-controls', 'atlasCameraDock');
     chrome.appendChild(nav); document.body.insertBefore(chrome, document.body.firstChild);
-    ['timeline', 'atlasCameraDock', 'live'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) chromePortals.push({el: el, anchor: null, destination: id === 'live' ? document.getElementById('timeline') : chrome});
-    });
+    var timeline = document.getElementById('timeline');
+    timelineHome = document.createComment('Desktop replay controls');
+    timeline.parentNode.insertBefore(timelineHome, timeline);
     updateCameraChoice();
     if (window.ResizeObserver) {
       // Scope changes show/hide the project header without a viewport resize.
@@ -189,14 +188,8 @@
     var view = document.getElementById('atlasMobileView');
     view.setAttribute('aria-expanded', String(cameraExpanded));
     view.setAttribute('aria-label', cameraExpanded ? 'Hide map controls' : 'Show map controls');
-    var familiars = document.getElementById('atlasFamiliars');
-    if (mobile && cameraExpanded && familiars && !cameraObscured) {
-      cameraObscured = {el: familiars, hidden: familiars.hidden};
-      familiars.hidden = true;
-    } else if ((!mobile || !cameraExpanded) && cameraObscured) {
-      cameraObscured.el.hidden = cameraObscured.hidden;
-      cameraObscured = null;
-    }
+    var dock = document.getElementById('atlasCameraDock'), folded = mobile && !cameraExpanded;
+    if (dock.hidden !== folded) dock.hidden = folded;
   }
 
   function syncAdaptiveChrome() {
@@ -204,16 +197,9 @@
     if (!chrome) return;
     chrome.hidden = !mobile;
     document.body.classList.toggle('atlas-adaptive-mobile', mobile);
-    chromePortals.forEach(function (item) {
-      if (mobile && item.el.parentNode !== item.destination) {
-        item.anchor = document.createComment('mobile workspace: ' + item.el.id);
-        item.el.parentNode.insertBefore(item.anchor, item.el);
-        item.destination.appendChild(item.el);
-      } else if (!mobile && item.anchor) {
-        if (item.anchor.parentNode) item.anchor.parentNode.insertBefore(item.el, item.anchor);
-        item.anchor.remove(); item.anchor = null;
-      }
-    });
+    var timeline = document.getElementById('timeline');
+    if (mobile && timeline.parentNode !== chrome) chrome.appendChild(timeline);
+    else if (!mobile && timeline.parentNode === chrome) timelineHome.parentNode.insertBefore(timeline, timelineHome);
     updateCameraChoice();
     if (!mobile) delete document.body.dataset.mobileLayout;
   }
@@ -245,7 +231,10 @@
       nativeOpen = !!openNativeDialog();
       syncAdaptiveChrome();
       records.forEach(function (rec) {
-        if (mobile) portal(rec); else restorePortal(rec);
+        // A native modal owns its form until the editor returns it to the map.
+        if (!rec.el.closest('dialog[open]')) {
+          if (mobile) portal(rec); else restorePortal(rec);
+        }
         var open = rec.el.isConnected && !rec.el.hidden;
         if (open && !rec.open) {
           rec.returnFocus = rec.el.contains(focused) ? rec.lastOutside : focused;
@@ -338,6 +327,14 @@
     if (typeof settings.onViewport === 'function' && JSON.stringify(geometry) !== JSON.stringify(previous)) settings.onViewport(geometry, previous);
   }
 
+  // A scope switch changes the header and dock before the next animation frame.
+  // Settle their new stage height before the overview chooses its world layout.
+  function settleMapViewport() {
+    if (!mounted || !mobile) return;
+    if (frame) window.cancelAnimationFrame(frame);
+    updateViewport();
+  }
+
   function scheduleViewport() {
     if (frame || !mounted) return;
     frame = window.requestAnimationFrame(updateViewport);
@@ -402,5 +399,5 @@
     updateViewport();
   }
 
-  window.CovenMobileUI = Object.freeze({mount: mount, sync: sync, activate: activate});
+  window.CovenMobileUI = Object.freeze({mount: mount, sync: sync, activate: activate, settleMapViewport: settleMapViewport});
 }());
