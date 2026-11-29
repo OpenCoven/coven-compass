@@ -28,6 +28,13 @@ test('empty and unattributed requests follow the replayed worlds', () => {
   assert.deepEqual(rows({p}, String), []);
 });
 
+test('the request category follows the recorded limit rather than wording in the title', () => {
+  const p = project('Review');
+  p.world.asks.set('limit', {id: 'limit', title: 'Continue research', limit: 'tokens', status: 'open'});
+  p.world.asks.get('q/1').title = 'Publish the limit report';
+  assert.deepEqual(rows({p}, String).map(row => row.isLimit), [false, true]);
+});
+
 test('mission review scopes by Project and opaque mission ID even when display names match', () => {
   const alpha = project('Proof');
   alpha.world.missions.set('other', {name: 'Proof'});

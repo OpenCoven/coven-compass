@@ -32,6 +32,20 @@ try {
       await page.goto(new URL('#/coven', url).href);
       await activate(loc(mobile ? '#atlasMobileMissions' : '#atlasMissions'));
       const project = loc('#atlasMissionProject');
+      if (await project.evaluate(el => getComputedStyle(el).appearance === 'base-select')) {
+        const state = loc('#atlasMissionState');
+        await activate(state);
+        await page.waitForFunction(() => document.querySelector('#atlasMissionState').matches(':open'));
+        await page.keyboard.press('Escape');
+        assert.ok(await loc('#atlasMissionBrowser').isVisible(), 'Escape closes just the state picker');
+        assert.equal(await state.inputValue(), '');
+        await activate(state);
+        const activeOption = state.locator('option[value="active"]');
+        if (mobile) await activeOption.tap();
+        else { await page.keyboard.press('a'); await page.keyboard.press('Enter'); }
+        assert.equal(await state.inputValue(), 'active');
+        await activate(loc('#atlasMissionReset'));
+      }
       if (mobile) await project.selectOption('psyche-build');
       else {
         await reach(project);
@@ -69,6 +83,25 @@ try {
       assert.equal(await loc('#nmName').inputValue(), name);
       assert.equal(await lead.getAttribute('aria-checked'), 'true');
       await activate(loc('#nmCustomize'));
+      await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
+      await activate(btn('Feature build'));
+      await activate(loc('#nmBrief summary').filter({hasText:'Minimum targets'}));
+      const target = loc('.stp').filter({has: loc('[data-id="fl-tests+"]')});
+      assert.match(await target.innerText(), /Minimum 10 for codebase/);
+      const sourcesUp = loc('[data-id="fl-sources+"]'), sourcesDown = loc('[data-id="fl-sources-"]');
+      await activate(sourcesUp);
+      await activate(sourcesDown);
+      await loc('[data-id="fl-sources+"]:focus').waitFor();
+      assert.equal(await sourcesDown.isDisabled(), true);
+      const targetGrid = loc('#nmBrief [data-k="floor"] .dr-b');
+      const geometry = await targetGrid.evaluate(el => ({
+        overflow: el.scrollWidth - el.clientWidth,
+        columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+      }));
+      assert.ok(geometry.overflow <= 1);
+      if (width === 1440) assert.equal(geometry.columns, 2);
+      if (width === 390) assert.equal(geometry.columns, 1);
+      assert.match(await loc('#nmOverviewFacts').textContent(), /800k tokens.*18 subagents/);
       await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
       await activate(btn('Create documentation'));
       assert.equal(await lead.getAttribute('aria-checked'), 'true', 'an explicit lead survives template selection');
