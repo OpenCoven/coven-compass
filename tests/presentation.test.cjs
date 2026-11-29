@@ -278,8 +278,11 @@ function tree(element) {
 
 test('seal state, numeric semantics, and configured bounds match the pinned v2 baseline', () => {
   assert.equal(extract(source, 'sealOf'), extract(baseline, 'sealOf'), 'Model source equality');
-  assert.equal(constants(source), constants(baseline), 'target ownership, states, threshold, and wedge limits');
   const current = sealContext(source), old = sealContext(baseline);
+  const config = context => normalize(vm.runInContext('({TARGET_ROLES, SEAL_STATE, WARN_AT, MIN_WEDGE, MAX_WEDGES})', context));
+  const expected = config(old);
+  expected.TARGET_ROLES.documentation = ['Correspondent', 'Reviewer'];
+  assert.deepEqual(config(current), expected, 'documentation extends the pinned target ownership, states, threshold, and wedge limits');
   for (const state of ['planned', 'active', 'needsYou', 'stalled', 'sealed', 'broken']) {
     const { w, M } = sealFixture(state);
     const d = current.sealOf(w, M);

@@ -999,9 +999,24 @@ body.atlas-enhanced .mission-header .i-view { position: static; box-shadow: none
 
 /* Details anchor the left edge. An open browser can share a desktop map. */
 body.atlas-enhanced:not(.atlas-adaptive-mobile) .inspect {
-  left: 0; right: auto;
+  left: 0; right: auto; width: var(--inspect-width, 350px);
   border-left: 0; border-right: 1px solid var(--border-strong);
   box-shadow: none; animation: none;
+}
+#inspectGrip { display: none; }
+body.atlas-enhanced:not(.atlas-adaptive-mobile) .plan-body:not(:has(.stage.composing)) > #inspect:not([hidden]) + #inspectGrip {
+  display: grid; place-items: center; position: absolute; z-index: 6;
+  left: var(--inspect-width, 350px); top: 12px; bottom: 0; width: 12px;
+  touch-action: none; user-select: none; cursor: col-resize;
+}
+#inspectGrip::after {
+  content: ""; width: 3px; height: 36px; border-radius: 2px; background: var(--border-strong);
+}
+body.atlas-enhanced #inspectGrip:focus-visible { outline: none; }
+#inspectGrip:is(:hover, :focus-visible, .dragging)::after { background: var(--primary); }
+@media (forced-colors: active) {
+  #inspectGrip::after { background: ButtonText; forced-color-adjust: none; }
+  #inspectGrip:focus-visible::after { background: Highlight; }
 }
 body.atlas-enhanced:not(.atlas-adaptive-mobile):has(#inspect:not([hidden])) :is(.atlas-mission-browser, .atlas-sidebar, #notes > .manifest, #notes > .hud) {
   left: auto; right: 16px;
@@ -1175,7 +1190,7 @@ body.atlas-enhanced #atlasCameraDock button svg {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch;
     gap: 10px; pointer-events: none;
   }
-  .plan-body:has(> #inspect:not([hidden])) .atlas-map-footer { left: min(364px, 50%); }
+  .plan-body:not(:has(.stage.composing)):has(> #inspect:not([hidden])) .atlas-map-footer { left: calc(var(--inspect-width, 350px) + 14px); }
   body.atlas-enhanced .atlas-map-footer :is(#atlasFamiliars, #atlasCameraDock) {
     position: static; transform: none; max-width: 100%; min-width: 0;
     padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; pointer-events: auto;
@@ -1374,6 +1389,10 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 #historySubject { overflow-wrap: anywhere; font-weight: 550; }
 #historySubject:not([hidden]) + #historyMapNote { color: var(--muted-foreground); font-size: .9em; }
 /* Mission creation keeps the outcome and lead in view while the brief stays editable. */
+body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
+  width: min(480px, calc(100% - 28px));
+}
+
 #empty .hd { background: var(--card); padding-block: 9px; }
 #empty .hd-t { font-size: 1.08em; font-weight: 600; }
 #empty #emptyName { margin-inline-start: auto; }

@@ -96,7 +96,7 @@ h1,h2,h3,p,dl,dd{margin:0}
 .stage{position:relative;flex:1;min-width:0;min-height:0;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .stage.locked{cursor:default}
 .stage.panning{cursor:grabbing}
-#stage:focus-visible,#plan:focus-visible{outline:none}
+#stage:focus,#plan:focus{outline:0;box-shadow:none}
 #stage:is(:focus-visible,:has(>#plan:focus-visible))::after{content:"";position:absolute;top:5px;left:50%;width:36px;height:2px;transform:translateX(-50%);border-radius:2px;background:color-mix(in srgb,var(--primary) 65%,transparent);pointer-events:none}
 @media (forced-colors:active){#stage:is(:focus-visible,:has(>#plan:focus-visible))::after{background:Highlight;forced-color-adjust:none}}
 #plan{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
@@ -1503,8 +1503,77 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .kz-st .seal2{grid-row:1}
 .kz-st b{font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:500}
 .kz-st span{font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));line-height:1.25;color:var(--subtle)}
+
+/* Expanded mission brief. Only the field area scrolls, keeping both actions
+   visible when the viewport shrinks or the brief grows. */
+#missionEditor {
+  --editor-gutter: clamp(4px, 1vmin, 12px);
+  --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top, 0px)) - max(var(--editor-gutter), env(safe-area-inset-bottom, 0px)));
+  position: fixed;
+  inset: auto;
+  top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top, 0px)) + var(--editor-height) / 2);
+  left: calc(var(--viewport-left, 0px) + var(--viewport-width, 100vw) / 2);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(1280px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+  height: min(940px, var(--editor-height));
+  max-width: none;
+  max-height: var(--editor-height);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  container: mission-editor / inline-size;
+}
+#missionEditor::backdrop { background: rgb(8 8 12 / 74%); }
+body.atlas-enhanced #missionEditor > #empty {
+  position: static;
+  transform: none;
+  animation: none;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  background: var(--card);
+  user-select: text;
+}
+#missionEditor #empty > :is(.hd, .em-act) {
+  position: static;
+  flex: none;
+  padding-inline: clamp(12px, 2.5cqi, 24px);
+}
+#missionEditor #empty .hd-t { font-size: 1.2em; }
+#missionEditor #empty .mobile-form-body {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#missionEditor #nmBrief p { max-width: 65ch; }
+#missionEditor .nm-sec { padding: clamp(12px, 2.5cqi, 24px); }
+@container mission-editor (min-width: 720px) {
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) {
+    display: grid;
+    grid-template-columns: clamp(220px, 32%, 360px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  #missionEditor #nmLeadSec { grid-column: 1; grid-row: 2; }
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) .nm-settings {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
+    background: var(--card-raised);
+  }
+}
 </style>
-<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="atlas.css?v=inspector-resize-1">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1631,6 +1700,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
               </div>
               <div class="em-act"><span class="nm-foot" id="czFoot"></span><button class="btn pri" id="czGo" type="submit">Create project</button></div>
             </form>
+            <dialog id="missionEditor" aria-labelledby="nmTitle"></dialog>
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="hd-m" id="emptyName"></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close" hidden>×</button></div>
               <div class="mobile-form-body">
@@ -1643,7 +1713,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
                 <div class="nm-leads" id="nmLeads" role="radiogroup" aria-labelledby="nmLeadL"></div>
                 <details id="nmPermissions"><summary>Lead permissions</summary><ul class="nm-terms" id="nmTerms"></ul></details>
               </div>
-              <div class="nm-sec nm-settings"><div class="nm-section-head"><span class="nm-l">Mission brief</span><button class="btn sm" id="nmCustomize" type="button" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
+              <div class="nm-sec nm-settings"><div class="nm-section-head"><span class="nm-l">Mission brief</span><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
               </div>
               <div class="em-act"><span class="nm-foot" id="nmFoot"></span><button class="btn pri" id="raise" type="submit">Create mission</button></div>
             </form>
@@ -1655,6 +1725,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
             <svg viewBox="-16 -16 32 32" aria-hidden="true"><use href="#crown" x="-14" y="-13" width="28" height="26" fill="currentColor"/></svg><span>Psyche</span>
           </button>
           <aside class="inspect" id="inspect" aria-label="Familiar details" hidden></aside>
+          <div id="inspectGrip" role="separator" aria-label="Resize details" aria-controls="inspect" aria-orientation="vertical" tabindex="0" title="Drag to resize details · Double-click to reset"></div>
         </div>
         <div id="missionCaptions" class="mission-captions" role="group" aria-label="Mission names on the map" hidden></div>
         <div class="timeline" id="timeline" role="group" aria-label="Replay controls">
@@ -1819,7 +1890,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
-<script src="mobile-ui.js"></script>
+<script src="mobile-ui.js?v=mission-editor-1"></script>
 <script src="atlas-ui.js"></script>
 <script src="seal-lab.js"></script>
 <script src="atlas-layout.js"></script>
@@ -2052,7 +2123,7 @@ const KNOWN = new Set(['mission.opened', 'council.seated', 'task.opened', 'task.
 const STRUCT = new Set(['mission.opened', 'council.seated', 'agent.spawned']);
 // A mission's brief says four things, in the same words everywhere: what it delivers, the floors it must reach ("at least"),
 // the ceilings it must stay under ("at most"), and how it will be judged.
-const KIND = {report: ['Report', ['md', 'pdf', 'html']], codebase: ['Codebase', ['zip', 'md'], true], website: ['Website', ['html', 'zip'], true], video: ['Video', ['mp4']], database: ['Database', ['csv', 'sql', 'zip']]};
+const KIND = {report: ['Report', ['md', 'pdf', 'html']], documentation: ['Documentation', ['md', 'html', 'pdf']], codebase: ['Codebase', ['zip', 'md'], true], website: ['Website', ['html', 'zip'], true], video: ['Video', ['mp4']], database: ['Database', ['csv', 'sql', 'zip']]};
 const LANGS = ['TypeScript', 'Rust', 'Python', 'SQL'];
 const FLOOR = {sources: ['Sources read', 1, 'source read', 'sources read'], tests: ['Tests passing', 10, 'test passing', 'tests passing'], reviews: ['Review passes', 1, 'review pass', 'review passes'], minutes: ['Minutes of work', 5]};
 const CAP = {minutes: ['Time', 15, 15], tokens: ['Tokens', 50000, 50000], usd: ['Budget', 1, 1], agents: ['Subagents', 2, 6]};
@@ -3742,7 +3813,7 @@ function drawFamiliarRings(rings, wedge) {
   return state + ' · ' + percentage + '% target progress';
 }
 const TARGET_ROLES = {sources: ['Researcher'], tests: ['Hacker', 'DevOps Engineer'], reviews: ['Reviewer', 'Correspondent'], minutes: [],
-  report: ['Correspondent', 'Researcher'], codebase: ['Hacker', 'DevOps Engineer'], website: ['Designer', 'Hacker'], video: ['Recorder'], database: ['Database Engineer', 'Data Engineer', 'Researcher']};
+  report: ['Correspondent', 'Researcher'], documentation: ['Correspondent', 'Reviewer'], codebase: ['Hacker', 'DevOps Engineer'], website: ['Designer', 'Hacker'], video: ['Recorder'], database: ['Database Engineer', 'Data Engineer', 'Researcher']};
 const SEAL_STATE = {planned: ['Planned', 'opened, no agents yet'], active: ['Active', 'agents are working'], needsYou: ['Needs you', 'a request is in the Inbox'], stalled: ['Stalled', 'a familiar is blocked or a limit is near'], sealed: ['Sealed', 'every target met'], broken: ['Broken', 'stopped at a limit']};
 const WARN_AT = .85, MIN_WEDGE = 12, MAX_WEDGES = 8;
 function sealOf(w, M) {
@@ -4596,7 +4667,7 @@ $('lcard').addEventListener('click', ev => ev.stopPropagation());
 $('notes').addEventListener('click', ev => ev.stopPropagation());
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  if (ev.defaultPrevented || composingInput(ev)) return;
+  if (ev.defaultPrevented || composingInput(ev) || $('missionEditor').open) return;
   if (!$('cpModal').hidden) return closeWheel();
   if (!$('keyModal').hidden) return closeKey();
   const open = document.querySelector('details.pill[open]');
@@ -5527,6 +5598,7 @@ const TEMPLATES = [
   {id: 'dataset', name: 'Dataset', role: 'Data Engineer', says: ['dataset', 'data set'], brief: () => BR([['report', ['md']], ['database', ['csv', 'sql']]], {sources: 5}, {minutes: 60, tokens: 300000, usd: 4, agents: 12}, ['time', 'targets', 'cost'])},
   {id: 'note', name: 'Written note', role: 'Correspondent', says: ['written note'], brief: () => BR([['report', ['md']]], {reviews: 1}, {minutes: 30, tokens: 150000, usd: 2, agents: 8}, ['time', 'targets'])},
   {id: 'video', name: 'Walkthrough video', role: 'Recorder', says: ['walkthrough video', 'video'], brief: () => BR([['video', ['mp4']]], {reviews: 1}, {minutes: 45, tokens: 200000, usd: 3, agents: 8}, ['time', 'targets'])},
+  {id: 'documentation', name: 'Create documentation', role: 'Correspondent', says: ['documentation', 'docs', 'user guide'], brief: () => BR([['documentation', ['md']]], {sources: 2, reviews: 1}, {minutes: 60, tokens: 250000, usd: 3, agents: 8}, ['targets', 'time'])},
 ];
 const TPL_MAX = 8, clone = o => JSON.parse(JSON.stringify(o));
 let userTpl = (Array.isArray(store.get('coven-compass-templates')) ? store.get('coven-compass-templates') : []).filter(t => t && typeof t.name === 'string' && normBrief(t.brief)).slice(0, TPL_MAX).map((t, i) => ({id: 'u-' + i, name: t.name.slice(0, 28), brief: normBrief(t.brief), own: true}));
@@ -5542,7 +5614,13 @@ const tplLabel = () => { const t = tplOf(nm.tpl); return t ? t.name + (nm.tplEdi
 // the brief is set with intent: four rows that say what they hold and open to change it
 function drawBriefForm(focusId) {
   const box = $('nmBrief'), b = nm.brief; box.textContent = '';
-  const again = (id, fn) => () => { fn(); nm.briefTouched = true; if (!id.startsWith('tp-')) nm.tplEdited = true; closeBrief(nm.brief); drawBriefForm(id); drawNew(); };
+  const again = (id, fn) => event => {
+    // A control can be activated before its disclosure's queued toggle fires.
+    nm.open = event.currentTarget.closest('details').dataset.k;
+    fn(); nm.briefTouched = true;
+    if (!id.startsWith('tp-')) nm.tplEdited = true;
+    closeBrief(nm.brief); drawBriefForm(id); drawNew();
+  };
   const tog = (id, label, on, fn) => { const x = html('button', 'tg', label); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', String(on)); x.addEventListener('click', again(id, fn)); return x; };
   const tgs = (label, items) => { const r = html('div', 'tgs'); if (label) r.appendChild(html('span', null, label)); items.forEach(x => r.appendChild(x)); return r; };
   const step = (id, label, k, v, by, min, set) => {
@@ -5553,7 +5631,13 @@ function drawBriefForm(focusId) {
   };
   const row = (key, icon, tone, label, value, body) => {
     const d = dr(key, label, value, body, {icon, tone, open: nm.open === key});
-    d.addEventListener('toggle', () => { if (d.open) { nm.open = key; box.querySelectorAll('.dr[open]').forEach(o => { if (o !== d) o.open = false; }); } else if (nm.open === key) nm.open = null; });
+    d.addEventListener('toggle', () => {
+      if (d.parentNode !== box) return;
+      if (d.open) {
+        nm.open = key;
+        box.querySelectorAll('.dr[open]').forEach(other => { if (other !== d) other.open = false; });
+      } else if (nm.open === key) nm.open = null;
+    });
     box.appendChild(d);
   };
   // template: a pre-defined kind of brief, or one of your own; changing anything below marks it adapted
@@ -5625,6 +5709,7 @@ function drawNew() {
   }
   if (prompt) { prompt.hidden = atlasScope === 'coven' || !bare || show || cz.open; $('emptyNew').disabled = !ok; $('emptyNew').title = ok ? 'Open a new mission' : 'Go live to open a mission'; }
   stage.classList.toggle('composing', show || cz.open);
+  syncMissionEditor();
   if (!show) return;
   $('nmLeadL').textContent = nm.match && nm.match.k === nm.lead && !nm.leadTouched ? `Mission lead · suggested for “${nm.match.words[0]}”` : 'Mission lead';
   $('nmTitle').textContent = EM ? 'Edit brief' : 'New mission'; $('raise').textContent = EM ? 'Save brief' : 'Create mission'; $('nmLeadSec').hidden = !!EM;
@@ -5663,11 +5748,37 @@ function closeNew() {
   const trigger = (returnToBrief && $('inspect').querySelector('[data-focus="edit-brief"]')) || $('emptyNew');
   if (trigger && !trigger.closest('[hidden],[inert]') && !trigger.disabled) trigger.focus({preventScroll: true});
 }
+// Reparent the existing form so the summary and the modal share a single draft.
+function syncMissionEditor() {
+  const dialog = $('missionEditor'), form = $('empty');
+  const expanded = !form.hidden && !$('nmBrief').hidden;
+  if (expanded === dialog.open) return;
+  if (expanded) {
+    dialog.appendChild(form);
+    dialog.showModal();
+  } else {
+    dialog.close();
+    dialog.after(form);
+  }
+  window.CovenMobileUI?.sync();
+  if (!form.hidden) {
+    $('nmCustomize').focus();
+    if (expanded) form.querySelector('.nm-settings').scrollIntoView({block: 'nearest'});
+  }
+}
+$('missionEditor').addEventListener('cancel', ev => {
+  ev.preventDefault();
+  if (composingText.has(document.activeElement)) return;
+  if (nm.edit) closeNew(); else setBriefExpanded(false);
+});
+$('missionEditor').addEventListener('click', ev => ev.stopPropagation());
 function setBriefExpanded(expanded) {
   $('nmBrief').hidden = !expanded;
   $('nmPreview').hidden = expanded;
   $('nmCustomize').setAttribute('aria-expanded', String(expanded));
   $('nmCustomize').textContent = expanded ? 'Show summary' : 'Customize';
+  $('nmCustomize').setAttribute('aria-haspopup', expanded ? 'false' : 'dialog');
+  syncMissionEditor();
 }
 $('nmCustomize').onclick = () => setBriefExpanded($('nmBrief').hidden);
 function labelMissionLead(button, k) {
@@ -6183,6 +6294,65 @@ function converse(c, text) {
 }
 
 setLead('echo');
+
+// The desktop details rail overlays the map. Keep its preferred width across
+// sessions while reserving map space when the opposite rail or viewport changes.
+function mountInspectorResize() {
+  const grip = $('inspectGrip'), pane = grip.parentElement;
+  const key = 'coven-compass-inspector-width', saved = store.get(key);
+  const defaultWidth = 350;
+  let preferred = Number.isFinite(saved) ? saved : defaultWidth;
+  let width, min, max, drag = null;
+
+  function layout() {
+    const available = pane.clientWidth;
+    min = Math.min(300, available);
+    max = Math.max(min, Math.min(640, Math.floor(available * .55)));
+    width = clamp(Math.round(preferred), min, max);
+    pane.style.setProperty('--inspect-width', width + 'px');
+    grip.setAttribute('aria-valuemin', min);
+    grip.setAttribute('aria-valuemax', max);
+    grip.setAttribute('aria-valuenow', width);
+    grip.setAttribute('aria-valuetext', width + ' pixels');
+  }
+  function resize(value) {
+    preferred = clamp(value, min, max);
+    layout();
+  }
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(pane);
+  else window.addEventListener('resize', layout);
+  grip.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 || !ev.isPrimary || drag) return;
+    drag = {id: ev.pointerId, x: ev.clientX, width};
+    grip.setPointerCapture(ev.pointerId);
+    grip.focus({preventScroll: true});
+    grip.classList.add('dragging');
+    ev.preventDefault();
+  });
+  grip.addEventListener('pointermove', ev => {
+    if (drag?.id === ev.pointerId) resize(drag.width + ev.clientX - drag.x);
+  });
+  grip.addEventListener('lostpointercapture', () => {
+    drag = null;
+    grip.classList.remove('dragging');
+    store.set(key, preferred);
+  });
+  grip.addEventListener('dblclick', () => {
+    preferred = defaultWidth;
+    layout();
+    store.set(key, preferred);
+  });
+  grip.addEventListener('keydown', ev => {
+    const next = {ArrowLeft: width - 24, ArrowRight: width + 24, Home: min, End: max}[ev.key];
+    if (next === undefined) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    resize(next);
+    store.set(key, preferred);
+  });
+}
+mountInspectorResize();
 
 // ------------------------------------------------------------ Psyche window: bubble, floating chat (resizable), docked panel (resizable)
 const psy = {mode: 'closed', openMode: 'dock', launcher: 'rail', w: 400, fw: 400, fh: 640};
