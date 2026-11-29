@@ -1,6 +1,6 @@
 # Team mission templates
 
-In **Missions → New mission → Customize → Template**, choose **Team workflows** to preview the starting tasks and their owners. Choosing a workflow suggests a lead unless you already selected one. You can edit its outputs, targets, limits and success criteria, then save the brief for reuse. Psyche can also open one by template name.
+In **Missions → New mission → Customize → Template**, choose **Team workflows** to preview the starting tasks and their owners. Choosing a workflow suggests a lead unless you already selected one. Edit its outputs, targets, limits and success criteria. Under **Template → Save a copy**, name your version. It appears in **Saved briefs**, where you can also manage your copies. Psyche can also open one by template name.
 
 ## Which template fits?
 
