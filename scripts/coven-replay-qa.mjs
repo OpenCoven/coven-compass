@@ -33,6 +33,7 @@ try {
     await page.locator('#scrub').focus();
     await page.keyboard.press('Home');
     await page.waitForFunction(() => document.querySelector('#live').ariaPressed === 'false' && document.querySelectorAll('.preview-mission').length === 0);
+    assert.match(await page.locator('#footClock').textContent(), /^Coven simulation · Replay · /);
     await page.locator('#speed').click();
     await page.locator('#play').click();
     await page.waitForFunction(() => document.querySelector('#play').getAttribute('aria-label') === 'Pause');
@@ -40,6 +41,7 @@ try {
     await page.waitForFunction(() => document.querySelector('#play').getAttribute('aria-label') === 'Play');
     await page.locator('#live').click();
     await page.waitForFunction(() => document.querySelector('#live').ariaPressed === 'true' && document.querySelectorAll('.ghostfort .preview-mission').length > 1);
+    assert.equal(await page.locator('#footClock').textContent(), 'Coven simulation');
     assert.equal(await page.locator('body').getAttribute('data-atlas-scope'), 'coven');
     assert.equal(await page.locator('#scrub').getAttribute('aria-label'), 'Coven replay position');
     assert.ok(await page.locator('#marks .mk-q').count());

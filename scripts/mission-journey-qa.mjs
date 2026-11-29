@@ -34,12 +34,14 @@ try {
       const project = loc('#atlasMissionProject');
       if (await project.evaluate(el => getComputedStyle(el).appearance === 'base-select')) {
         const state = loc('#atlasMissionState');
-        await activate(state);
+        // A select's picker opens with Space or the arrow keys, as a native select does; Enter does not open it.
+        const openPicker = async () => { if (mobile) return state.tap(); await reach(state); await page.keyboard.press('Space'); };
+        await openPicker();
         await page.waitForFunction(() => document.querySelector('#atlasMissionState').matches(':open'));
         await page.keyboard.press('Escape');
         assert.ok(await loc('#atlasMissionBrowser').isVisible(), 'Escape closes just the state picker');
         assert.equal(await state.inputValue(), '');
-        await activate(state);
+        await openPicker();
         const activeOption = state.locator('option[value="active"]');
         if (mobile) await activeOption.tap();
         else { await page.keyboard.press('a'); await page.keyboard.press('Enter'); }
