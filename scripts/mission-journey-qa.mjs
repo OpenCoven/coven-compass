@@ -103,9 +103,14 @@ try {
       if (width === 390) assert.equal(geometry.columns, 1);
       assert.match(await loc('#nmOverviewFacts').textContent(), /800k tokens.*18 subagents/);
       await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
-      await activate(btn('Create documentation'));
+      const openRows = await page.evaluate(async () => {
+        document.querySelector('#nmBrief [data-id="tp-documentation"]').click();
+        document.querySelector('#nmBrief [data-k="cap"] summary').click();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return Array.from(document.querySelectorAll('#nmBrief .dr[open]'), details => details.dataset.k);
+      });
+      assert.deepEqual(openRows, ['cap'], 'a disclosure opened right after choosing a template stays open');
       assert.equal(await lead.getAttribute('aria-checked'), 'true', 'an explicit lead survives template selection');
-      await activate(loc('#nmBrief summary').filter({hasText:'Resource limits'}));
       const more = loc('[data-id="cp-minutes+"]');
       const time = more.locator('..').locator('output');
       const before = await time.innerText();
