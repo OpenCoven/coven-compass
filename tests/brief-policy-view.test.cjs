@@ -60,6 +60,34 @@ test('the panel shows the four policy sections, the summary and the next permitt
   assert.match(words(panel), /#37/);
 });
 
+test('the inspector leads with the action and its conditions before disclosing policy wording', () => {
+  const brief = P.fromBriefCases(fixture, 'brief-rubric-fail', B).brief;
+  const panel = V.render(doc, {policy: brief.policy, result: brief.result, summary: brief.policySummary, origin: 'simulation'});
+  const [header, action, conditions, states, details] = panel.children;
+  assert.equal(header.className, 'bp-head');
+  assert.match(action.className, /bp-next/);
+  assert.equal(conditions.children[0].children[0].textContent, 'Required conditions');
+  assert.equal(states.tagName, 'DL');
+  assert.equal(details.open, false);
+  assert.equal(byClass(details, 'bp-summary')[0].textContent, brief.policySummary);
+  assert.equal(byClass(conditions, 'bp-count').length, 1);
+});
+
+test('resource meters distinguish missing and zero usage and retain actual over-limit totals', () => {
+  const brief = P.fromBriefCases(fixture, 'brief-budget-exhausted', B).brief;
+  const resources = [{k: 'usd', used: null, max: 8}, {k: 'minutes', used: 0, max: 60}, {k: 'tokens', used: 150, max: 100}];
+  const result = {...brief.result, limits: {...brief.result.limits, resources}};
+  const panel = V.render(doc, {result, policy: brief.policy, origin: 'synthetic'});
+  const rows = byClass(panel, 'bp-row');
+  const limit = label => rows.find(row => row.children[0].textContent === label);
+  assert.equal(byClass(limit('Cost'), 'bp-meter').length, 0);
+  assert.equal(byClass(limit('Time'), 'bp-meter')[0].value, 0);
+  const meter = byClass(limit('Tokens'), 'bp-meter')[0];
+  assert.equal(meter.value, meter.max);
+  assert.equal(meter.max, 100);
+  assert.match(words(limit('Tokens')), /150 of 100/);
+});
+
 test('an eligible case reads as eligible but not accepted', () => {
   const quality = byClass(renderCase('brief-rubric-pass'), 'bp-step')[2];
   assert.match(quality.className, /is-met/);
