@@ -5679,6 +5679,10 @@ function drawBriefForm(focusId) {
   group('Mission outputs');
   const row = (key, icon, tone, label, value, body) => {
     const d = dr(key, label, value, body, {icon, tone, open: nm.open === key});
+    d.querySelector('summary').addEventListener('click', () => {
+      // Close the old row before its queued toggle can close the newly opened row.
+      if (!d.open) box.querySelectorAll('.dr[open]').forEach(other => { other.open = false; });
+    });
     d.addEventListener('toggle', () => {
       if (!box.contains(d)) return;
       if (d.open) {
@@ -6676,7 +6680,8 @@ function timelineUI() {
   $('traceInfo').textContent = has ? plural(c.trace.length, 'event') + ' · ' + (minutes ? minutes + ' min' : 'under 1 min') : '';
   const sourceLabel = c.recorded ? 'Recording' : c.sample ? 'Sample' : 'Local';
   const chip = $('traceChip'); chip.textContent = !has ? 'Empty' : sourceLabel; chip.className = 'hd-s ' + (!has ? 'off' : c.recorded ? '' : 'on');
-  $('footClock').textContent = !replayable ? '' : live ? sourceLabel : sourceLabel + ' · Replay · ' + hms(cursor);
+  const clockSource = atlasScope === 'coven' && !c.recorded ? 'Coven simulation' : sourceLabel;
+  $('footClock').textContent = !replayable ? '' : live ? clockSource : clockSource + ' · Replay · ' + hms(cursor);
   $('traceReset').hidden = !c.recorded;
   drawTrace();
   if ($('traceBox').open && !$('traceEvents').hidden) drawEvents();
