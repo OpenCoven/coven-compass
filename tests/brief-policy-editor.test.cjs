@@ -40,7 +40,7 @@ function mount(b, onChange) { const h = host(); h.appendChild(E.render(doc, b, o
 
 test('without criteria the editor offers to add them; Add starts from the draft and moves focus into it', () => {
   const b = brief(), calls = [], h = mount(b, () => calls.push(JSON.parse(JSON.stringify(b.success))));
-  assert.match(words(h), /deliverables and floors are already required/);
+  assert.match(words(h), /Deliverables and minimum targets are required/);
   byId(h, 'bp-add').fire('click');
   assert.deepEqual(b.success, B.draftSuccess());
   assert.equal(calls.length, 1);
@@ -103,8 +103,10 @@ test('the editor only edits: it never grades, emits, saves or records acceptance
 test('the page wires the editor into New mission and Edit brief and blocks Save while criteria are invalid', () => {
   const index = read('dist/index.html');
   assert.ok(index.indexOf('<script src="brief-policy-editor.js"></script>') > index.indexOf('<script src="brief-policy.js"></script>'));
-  assert.match(index, /CovenBriefPolicyEditor\.render\(document, b, \(\) => \{ nm\.briefTouched = true; nm\.tplEdited = true; drawDone\(\); drawNew\(\); \}\)/);
-  assert.match(index, /\$\('raise'\)\.disabled = [^;]*!successOk\(nm\.brief\)/);
+  const change = index.slice(index.indexOf('CovenBriefPolicyEditor.render(document, b'), index.indexOf('}));', index.indexOf('CovenBriefPolicyEditor.render(document, b')));
+  for (const effect of ['nm.briefTouched = true', 'nm.tplEdited = true', 'drawDone()', 'drawNew()']) assert.ok(change.includes(effect), effect);
+  assert.match(index, /const validCriteria = successOk\(nm\.brief\)/);
+  assert.match(index, /\$\('raise'\)\.disabled = [^;]*!validCriteria/);
   assert.match(index, /okName = \(\) => \{ const v = inp\.value\.trim\(\); return successOk\(nm\.brief\) &&/);
   assert.match(index, /brief = normBrief\(nm\.brief\);\n  if \(!successOk\(nm\.brief\)\) return;/);
   // The fold never learns new event types for this: criteria travel inside the Brief.

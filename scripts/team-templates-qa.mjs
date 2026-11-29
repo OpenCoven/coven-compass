@@ -27,24 +27,38 @@ try {
         await loc('#nmName').fill('Check ' + name);
         await loc('#nmCustomize').click();
         await openPicker();
+        const standardTab = page.getByRole('tab', {name: 'Standard briefs'});
+        await standardTab.focus();
+        await standardTab.press('ArrowRight');
+        await page.getByRole('tab', {name: 'Team workflows', selected: true}).waitFor();
+        assert.equal(await page.getByRole('button', {name: 'Written note', exact: true}).isVisible(), false);
         await clickTemplate(name);
         assert.equal(await loc('#nmLeads [aria-checked="true"]').getAttribute('data-k'), lead);
-        const tasks = await loc('.team-preview li span').allTextContents();
+        const tasks = await loc('.team-preview .tp-task-name').allTextContents();
         assert.equal(new Set(tasks).size, 3);
+        const aligned = await loc('.team-preview li').evaluateAll(rows => rows.every(row => {
+          const task = row.querySelector('.tp-task-name').getBoundingClientRect();
+          const owner = row.querySelector('.tp-owner').getBoundingClientRect();
+          return task.width > 0 && task.right <= owner.left + 1 && owner.right <= innerWidth + 1;
+        }));
+        assert.ok(aligned, 'task names have their own readable column beside the owners');
         if (id === 'fact-check') {
           await loc('#nmLeads [data-k="charm"]').click();
           assert.equal(await loc('.team-preview li small').first().textContent(), 'Charm');
+          await loc('.tp-save-copy > summary').click();
           await loc('[data-id="tp-name"]').fill('Editorial checks');
           await clickTemplate('Save as template');
+          await page.getByRole('tab', {name: 'Standard briefs'}).click();
           await clickTemplate('Written note');
+          await page.getByRole('tab', {name: 'Saved briefs'}).click();
           await clickTemplate('Editorial checks');
-          assert.deepEqual(await loc('.team-preview li span').allTextContents(), tasks);
+          assert.deepEqual(await loc('.team-preview .tp-task-name').allTextContents(), tasks);
         }
         await loc('#raise').click();
         await loc('#missionDetailTitle').filter({hasText: 'Check ' + name}).waitFor();
         await loc('#inspect [data-focus="edit-brief"]').click();
         await openPicker();
-        assert.deepEqual(await loc('.team-preview li span').allTextContents(), tasks);
+        assert.deepEqual(await loc('.team-preview .tp-task-name').allTextContents(), tasks);
         await loc('#raise').click();
         await loc('#missionDetailTitle').waitFor();
         await page.reload();
