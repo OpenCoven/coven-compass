@@ -12,14 +12,14 @@
 :root{
   --background:#09090B;
   --card:#141417; --card-raised:#1B1B20; --popover:rgba(27,27,32,.92);
-  --disc-hi:#212127; --disc-lo:#16161A; --floor:rgba(255,255,255,.014); --wall-face:rgba(185,137,255,.04); --shade:rgba(0,0,0,.3);
+  --disc-hi:#212127; --disc-lo:#16161A; --floor:rgba(255,255,255,.014); --wall-face:rgba(179,170,235,.04); --shade:rgba(0,0,0,.3);
   --border:rgba(255,255,255,.075); --border-strong:rgba(255,255,255,.14);
   --foreground:#EDECF2; --muted-foreground:#A6A5B1; --subtle:#82818E;
-  --primary:#B989FF; --primary-hi:#D6B5FF; --primary-lo:#AD7BF5; --primary-foreground:#15131F;
-  --primary-soft:rgba(185,137,255,.13); --glow:rgba(185,137,255,.28);
-  --fam-astra:#36C9FF; --fam-cody:#FFAB32; --fam-echo:#FF62BB; --fam-charm:#28E1C2; --well:#0B0B0E;
+  --primary:#B3AAEB; --primary-hi:#C7BFF4; --primary-lo:#A59BE4; --primary-foreground:#15131F;
+  --primary-soft:rgba(179,170,235,.13); --glow:rgba(179,170,235,.28);
+  --fam-astra:#9CC2F2; --fam-cody:#E8C99A; --fam-echo:#EBAACB; --fam-charm:#A3DCC3; --well:#0B0B0E;
   --attention:#F6F4FF; --attention-soft:rgba(246,244,255,.3); --attention-halo:rgba(246,244,255,.14);
-  --ring:rgba(185,137,255,.6);
+  --ring:rgba(179,170,235,.6);
   --radius:6px;
   --sheen:none;
   --shadow-card:0 0 transparent;
@@ -96,7 +96,7 @@ h1,h2,h3,p,dl,dd{margin:0}
 .stage{position:relative;flex:1;min-width:0;min-height:0;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .stage.locked{cursor:default}
 .stage.panning{cursor:grabbing}
-#stage:focus-visible,#plan:focus-visible{outline:none}
+#stage:focus,#plan:focus{outline:0;box-shadow:none}
 #stage:is(:focus-visible,:has(>#plan:focus-visible))::after{content:"";position:absolute;top:5px;left:50%;width:36px;height:2px;transform:translateX(-50%);border-radius:2px;background:color-mix(in srgb,var(--primary) 65%,transparent);pointer-events:none}
 @media (forced-colors:active){#stage:is(:focus-visible,:has(>#plan:focus-visible))::after{background:Highlight;forced-color-adjust:none}}
 #plan{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
@@ -807,7 +807,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .je-hl,.je-in{display:block;margin:0;padding:9px 10px;border:0;font-family:var(--f-mono);font-size:calc(11px * var(--fs,1) * var(--fsl,1));font-weight:400;line-height:1.65;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
 .je-hl{position:relative;min-height:3em;color:var(--muted-foreground);pointer-events:none}
 .je-in{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;background:none;color:transparent;caret-color:var(--foreground);outline:0}
-.je-in::selection{background:rgba(185,137,255,.32)}
+.je-in::selection{background:rgba(179,170,235,.32)}
 .j-k{color:var(--primary)}.j-s{color:var(--foreground)}.j-n,.j-l{color:var(--foreground);font-weight:500}
 .jl.bad{background:var(--attention-halo);text-decoration:underline wavy var(--attention);text-decoration-thickness:1px;text-underline-offset:3px}
 .je-bar{display:flex;align-items:center;gap:6px}
@@ -992,6 +992,10 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .nm-rows{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
 .nm-rows .dr-b{padding-left:14px;gap:8px}
 .tgs{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.team-preview{padding:10px 12px;border-inline-start:2px solid var(--primary);background:var(--card-raised)}
+.team-preview ul{list-style:none;padding:0;margin:6px 0}
+.team-preview li{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.team-preview small{color:var(--muted-foreground)}
 .tgs>span{margin-right:2px;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
 .tg{min-height:calc(26px * var(--fs,1));padding:0 9px;border:1px solid var(--border);border-radius:var(--radius);font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);transition:border-color .15s,background-color .15s,color .15s}
 .tg:hover{border-color:var(--border-strong);color:var(--foreground)}
@@ -1284,7 +1288,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .kl{fill:none;stroke:var(--primary);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .kl.dim{opacity:.35}
 .kg{fill:#1D1D20;stroke:var(--primary);stroke-opacity:.5;stroke-width:1}
-.kz-glow{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,rgba(185,137,255,.7),rgba(185,137,255,0) 70%)}
+.kz-glow{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,rgba(179,170,235,.7),rgba(179,170,235,0) 70%)}
 .kz-beacon{width:7px;height:7px;border-radius:50%;background:var(--attention);box-shadow:0 0 0 3px var(--attention-halo);animation:breathe 1.4s ease-in-out infinite}
 .kz-breathe{animation:breathe 1.8s ease-in-out infinite}
 .kz-fams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
@@ -1368,9 +1372,9 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .an-go .chev{transform:rotate(-90deg)}
 .ask-note>span{white-space:normal}
 
-/* ================= graphite: neutral dark greys for every surface; violet only where it means Psyche, the ward or an action ================= */
+/* ================= graphite: neutral dark greys for every surface; lavender only where it means Psyche, the ward or an action ================= */
 :root{--background:#070708;--card:#101011;--card-raised:#161617;--popover:rgba(21,21,22,.94);--disc-hi:#1C1C1E;--disc-lo:#121213;--well:#09090A;--surface-hi:#161617;--surface-lo:#0E0E0F;
-  --wall-face:rgba(255,255,255,.028);--wall-top:rgba(255,255,255,.07);--foreground:#EDEDEF;--muted-foreground:#A5A5AB;--subtle:#808087;--primary-soft:rgba(185,137,255,.1);--glow:rgba(185,137,255,.2)}
+  --wall-face:rgba(255,255,255,.028);--wall-top:rgba(255,255,255,.07);--foreground:#EDEDEF;--muted-foreground:#A5A5AB;--subtle:#808087;--primary-soft:rgba(179,170,235,.1);--glow:rgba(179,170,235,.2)}
 .tg[aria-pressed="true"]{background:rgba(255,255,255,.08)}
 
 /* ================= familiar editor: rows that show their value and open to change it ================= */
@@ -1437,7 +1441,7 @@ button.fm-r:hover svg{color:var(--hue,var(--primary))}
 .psyche .cast{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;animation:fade .16s ease-out}
 .p-tab{padding:0 10px}
 .cs-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:14px 14px 12px}
-.cs-mark{display:grid;place-items:center;width:calc(34px * var(--fs,1));height:calc(34px * var(--fs,1));border-radius:var(--radius);color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px rgba(185,137,255,.28)}
+.cs-mark{display:grid;place-items:center;width:calc(34px * var(--fs,1));height:calc(34px * var(--fs,1));border-radius:var(--radius);color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px rgba(179,170,235,.28)}
 .cs-mark svg{width:18px;height:18px}
 .cs-top h2{margin:0;font-size:calc(16px * var(--fs,1) * var(--fsl,1));font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cs-top p{margin:1px 0 0;font-family:var(--f-mono);font-size:calc(11px * var(--fs,1) * var(--fsl,1));color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1482,7 +1486,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .cs-f em{font-style:normal;font-family:var(--f-mono);font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.psyche .cast{animation:none}}
 
-/* ================= Psyche wears the Coven mark: a small violet crown ================= */
+/* ================= Psyche wears the Coven mark: a small crown, lavender, never loud ================= */
 .core.crown{fill:var(--primary);filter:none}
 .huborb{fill:var(--primary);stroke:none;filter:none;transition:fill .15s}
 .hubhit{fill:transparent}
@@ -1503,8 +1507,77 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .kz-st .seal2{grid-row:1}
 .kz-st b{font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:500}
 .kz-st span{font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));line-height:1.25;color:var(--subtle)}
+
+/* Expanded mission brief. Only the field area scrolls, keeping both actions
+   visible when the viewport shrinks or the brief grows. */
+#missionEditor {
+  --editor-gutter: clamp(4px, 1vmin, 12px);
+  --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top, 0px)) - max(var(--editor-gutter), env(safe-area-inset-bottom, 0px)));
+  position: fixed;
+  inset: auto;
+  top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top, 0px)) + var(--editor-height) / 2);
+  left: calc(var(--viewport-left, 0px) + var(--viewport-width, 100vw) / 2);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(1280px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+  height: min(940px, var(--editor-height));
+  max-width: none;
+  max-height: var(--editor-height);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  container: mission-editor / inline-size;
+}
+#missionEditor::backdrop { background: rgb(8 8 12 / 74%); }
+body.atlas-enhanced #missionEditor > #empty {
+  position: static;
+  transform: none;
+  animation: none;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  background: var(--card);
+  user-select: text;
+}
+#missionEditor #empty > :is(.hd, .em-act) {
+  position: static;
+  flex: none;
+  padding-inline: clamp(12px, 2.5cqi, 24px);
+}
+#missionEditor #empty .hd-t { font-size: 1.2em; }
+#missionEditor #empty .mobile-form-body {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#missionEditor #nmBrief p { max-width: 65ch; }
+#missionEditor .nm-sec { padding: clamp(12px, 2.5cqi, 24px); }
+@container mission-editor (min-width: 720px) {
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) {
+    display: grid;
+    grid-template-columns: clamp(220px, 32%, 360px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  #missionEditor #nmLeadSec { grid-column: 1; grid-row: 2; }
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) .nm-settings {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
+    background: var(--card-raised);
+  }
+}
 </style>
-<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="atlas.css?v=inspector-resize-1">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1592,7 +1665,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
             </div>
             <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="keyModal" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
             <div class="ctl"><button type="button" id="lock" aria-pressed="false" aria-label="Lock the view"></button></div>
-            <div class="ctl live-ctl"><button type="button" class="live-btn" id="live" aria-pressed="true"><i></i><span class="sr">Live</span></button><span class="summary sr" id="summary"></span></div>
+            <span class="summary sr" id="summary"></span>
             <div class="ctl"><button type="button" id="footBtn" aria-pressed="true" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span id="footClock" hidden></span></button></div>
           </div>
             </div>
@@ -1631,6 +1704,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
               </div>
               <div class="em-act"><span class="nm-foot" id="czFoot"></span><button class="btn pri" id="czGo" type="submit">Create project</button></div>
             </form>
+            <dialog id="missionEditor" aria-labelledby="nmTitle"></dialog>
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="hd-m" id="emptyName"></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close" hidden>×</button></div>
               <div class="mobile-form-body">
@@ -1643,7 +1717,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
                 <div class="nm-leads" id="nmLeads" role="radiogroup" aria-labelledby="nmLeadL"></div>
                 <details id="nmPermissions"><summary>Lead permissions</summary><ul class="nm-terms" id="nmTerms"></ul></details>
               </div>
-              <div class="nm-sec nm-settings"><div class="nm-section-head"><span class="nm-l">Mission brief</span><button class="btn sm" id="nmCustomize" type="button" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
+              <div class="nm-sec nm-settings"><div class="nm-section-head"><span class="nm-l">Mission brief</span><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
               </div>
               <div class="em-act"><span class="nm-foot" id="nmFoot"></span><button class="btn pri" id="raise" type="submit">Create mission</button></div>
             </form>
@@ -1655,13 +1729,15 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
             <svg viewBox="-16 -16 32 32" aria-hidden="true"><use href="#crown" x="-14" y="-13" width="28" height="26" fill="currentColor"/></svg><span>Psyche</span>
           </button>
           <aside class="inspect" id="inspect" aria-label="Familiar details" hidden></aside>
+          <div id="inspectGrip" role="separator" aria-label="Resize details" aria-controls="inspect" aria-orientation="vertical" tabindex="0" title="Drag to resize details · Double-click to reset"></div>
         </div>
         <div id="missionCaptions" class="mission-captions" role="group" aria-label="Mission names on the map" hidden></div>
-        <div class="timeline" id="timeline">
+        <div class="timeline" id="timeline" role="group" aria-label="Replay controls">
           <button class="btn icon" type="button" id="play" aria-label="Replay from the start"></button>
-          <div class="scrub"><div class="marks" id="marks"></div><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Replay position"></div>
+          <div class="scrub"><div class="marks" id="marks" aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Replay position"></div>
           <span class="clock" id="clock"></span>
           <button class="btn ghost" type="button" id="speed" aria-label="Replay speed">30×</button>
+          <button type="button" class="live-btn" id="live" aria-pressed="true"><i aria-hidden="true"></i><span>Live</span></button>
           <button class="btn icon ghost" type="button" id="footHide" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
@@ -1691,6 +1767,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
       <section class="fams" id="fams" role="tabpanel" aria-labelledby="tabFams" hidden></section>
       <form class="comp" id="comp" autocomplete="off">
         <div class="comp-note" id="compNote" hidden></div>
+        <fieldset id="replyChoices" class="reply-choices" hidden><legend>Reply options</legend><div></div></fieldset>
         <span class="ctx" id="ctx" hidden></span>
         <div class="route" id="route" hidden></div>
         <div class="field">
@@ -1817,7 +1894,8 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
-<script src="mobile-ui.js"></script>
+<script src="mobile-ui.js?v=mission-editor-1"></script>
+<script src="team-templates.js"></script>
 <script src="atlas-ui.js"></script>
 <script src="seal-lab.js"></script>
 <script src="atlas-layout.js"></script>
@@ -1983,8 +2061,8 @@ const symOf = k => (FAM[k] && FAM[k].sym) || k;
 // what can be set about a familiar: its roles (the first is its main one), its symbol and its color. A symbol and a
 // color each belong to one familiar at a time, so a mark on the map always means one of them.
 const SYMS = {astra: 'Star', cody: 'Brackets', echo: 'Signal', charm: 'Diamond', hex: 'Hexagon', tri: 'Triangle', gem: 'Gem', tower: 'Tower', obelisk: 'Obelisk', pillar: 'Pillar'};
-const HUES = {'#36C9FF': 'Cyan', '#8FA2F5': 'Cobalt', '#8FD8E0': 'Aqua', '#6FCFB8': 'Teal', '#28E1C2': 'Bright teal', '#B9DA9B': 'Leaf', '#CBE07A': 'Lime', '#E3D58C': 'Citron',
-  '#F2BE6B': 'Amber', '#FFAB32': 'Orange', '#BFE3F5': 'Ice', '#8FCB9B': 'Fern', '#F4C2D7': 'Blush', '#FF62BB': 'Pink', '#E58AD6': 'Magenta', '#B4BCC9': 'Slate'};
+const HUES = {'#9CC2F2': 'Sky', '#8FA2F5': 'Cobalt', '#8FD8E0': 'Aqua', '#6FCFB8': 'Teal', '#A3DCC3': 'Mint', '#B9DA9B': 'Leaf', '#CBE07A': 'Lime', '#E3D58C': 'Citron',
+  '#F2BE6B': 'Amber', '#E8C99A': 'Sand', '#BFE3F5': 'Ice', '#8FCB9B': 'Fern', '#F4C2D7': 'Blush', '#EBAACB': 'Rose', '#E58AD6': 'Magenta', '#B4BCC9': 'Slate'};
 function parseColor(x) {                             // #RGB, #RRGGBB, #RRGGBBAA, rgb(r, g, b), rgba(r, g, b, a)
   x = String(x || '').trim(); let m;
   if ((m = x.match(/^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i))) { let h = m[1]; if (h.length <= 4) h = h.split('').map(ch => ch + ch).join(''); const n = parseInt(h.slice(0, 6), 16); return {r: n >> 16, g: (n >> 8) & 255, b: n & 255, a: h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1}; }
@@ -1994,16 +2072,16 @@ function parseColor(x) {                             // #RGB, #RRGGBB, #RRGGBBAA
 }
 const colorText = c => c.a < 1 ? `rgba(${c.r}, ${c.g}, ${c.b}, ${+c.a.toFixed(2)})` : '#' + [c.r, c.g, c.b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
 function colorIssue(c) {                             // a familiar's color has to read on the dark map and not pass for Psyche or for a request
-  if (!c) return 'Use HEX like #36C9FF or RGB like rgb(54, 201, 255), with an optional alpha.';
+  if (!c) return 'Use HEX like #9CC2F2 or RGB like rgb(156, 194, 242), with an optional alpha.';
   const on = [c.r, c.g, c.b].map(v => v * c.a + 14 * (1 - c.a)), lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
   const lum = .2126 * lin(on[0]) + .7152 * lin(on[1]) + .0722 * lin(on[2]), far = q => Math.hypot(on[0] - q[0], on[1] - q[1], on[2] - q[2]);
   if (lum < .16) return c.a < 1 ? 'Too faint on the dark map. Raise the alpha or lighten it.' : 'Too dark to read on the map.';
-  if (far([185, 137, 255]) < 30) return 'That is Psyche’s violet. Pick something further from it.';
+  if (far([179, 170, 235]) < 30) return 'That is Psyche’s lavender. Pick something further from it.';
   if (far([246, 244, 255]) < 26) return 'Near-white means a request waiting on you.';
   if (far([242, 131, 107]) < 42) return 'Coral is kept for warnings. Pick something further from it.';
   return '';
 }
-const FAM_DEF = {astra: {roles: ['Researcher'], sym: 'astra', color: '#36C9FF'}, cody: {roles: ['Hacker'], sym: 'cody', color: '#FFAB32'}, echo: {roles: ['Correspondent', 'Reviewer'], sym: 'echo', color: '#FF62BB'}, charm: {roles: ['Recorder'], sym: 'charm', color: '#28E1C2'}};
+const FAM_DEF = {astra: {roles: ['Researcher'], sym: 'astra', color: '#9CC2F2'}, cody: {roles: ['Hacker'], sym: 'cody', color: '#E8C99A'}, echo: {roles: ['Correspondent', 'Reviewer'], sym: 'echo', color: '#EBAACB'}, charm: {roles: ['Recorder'], sym: 'charm', color: '#A3DCC3'}};
 function applyFams(saved) {
   Object.keys(FAM_DEF).forEach(k => { const d = FAM_DEF[k], v = (saved && saved[k]) || {}, f = FAM[k];
     const roles = (Array.isArray(v.roles) ? v.roles : d.roles).filter(r => ROLES[r]); f.roles = roles.length ? roles : d.roles.slice(); f.role = f.roles.join(', ');
@@ -2050,7 +2128,7 @@ const KNOWN = new Set(['mission.opened', 'council.seated', 'task.opened', 'task.
 const STRUCT = new Set(['mission.opened', 'council.seated', 'agent.spawned']);
 // A mission's brief says four things, in the same words everywhere: what it delivers, the floors it must reach ("at least"),
 // the ceilings it must stay under ("at most"), and how it will be judged.
-const KIND = {report: ['Report', ['md', 'pdf', 'html']], codebase: ['Codebase', ['zip', 'md'], true], website: ['Website', ['html', 'zip'], true], video: ['Video', ['mp4']], database: ['Database', ['csv', 'sql', 'zip']]};
+const KIND = {report: ['Report', ['md', 'pdf', 'html']], documentation: ['Documentation', ['md', 'html', 'pdf']], codebase: ['Codebase', ['zip', 'md'], true], website: ['Website', ['html', 'zip'], true], video: ['Video', ['mp4']], database: ['Database', ['csv', 'sql', 'zip']]};
 const LANGS = ['TypeScript', 'Rust', 'Python', 'SQL'];
 const FLOOR = {sources: ['Sources read', 1, 'source read', 'sources read'], tests: ['Tests passing', 10, 'test passing', 'tests passing'], reviews: ['Review passes', 1, 'review pass', 'review passes'], minutes: ['Minutes of work', 5]};
 const CAP = {minutes: ['Time', 15, 15], tokens: ['Tokens', 50000, 50000], usd: ['Budget', 1, 1], agents: ['Subagents', 2, 6]};
@@ -2064,7 +2142,8 @@ function normBrief(b) {
   // Success criteria from the editor (#35) are kept when they validate. Anything else is kept as invalid, so the
   // derived policy fails closed rather than silently dropping a gate.
   const policyApi = window.CovenBriefPolicy, sc = b.success === undefined ? null : policyApi && policyApi.normalizeSuccess(b.success);
-  return closeBrief({...(sc ? {success: sc.ok ? sc.success : {invalid: true}} : b.success !== undefined ? {success: {invalid: true}} : {}),
+  return closeBrief({...(b.teamWorkflow && CovenTeamTemplates.find(b.teamWorkflow) ? {teamWorkflow: b.teamWorkflow} : {}),
+    ...(sc ? {success: sc.ok ? sc.success : {invalid: true}} : b.success !== undefined ? {success: {invalid: true}} : {}),
     deliver: (Array.isArray(b.deliver) ? b.deliver : []).filter(a => a && KIND[a.kind]).map(a => ({kind: a.kind, formats: strs(a.formats), langs: strs(a.langs)})),
     atLeast: pos(b.atLeast, Object.keys(FLOOR)), atMost: pos(b.atMost, Object.keys(CAP)), measure: (Array.isArray(b.measure) ? b.measure : []).filter(k => MEASURE[k])});
 }
@@ -2874,7 +2953,7 @@ function syncCoven() {
   window.CovenAtlasCrown.update(cv.marker, 'coordination across all Projects', working, agents, waiting, missions);
   const t = `${agents} agents`, tn = need ? `${need} ${need === 1 ? 'needs' : 'need'} you` : ''; if (cv.sub.textContent !== t) cv.sub.textContent = t; if (cv.need.textContent !== tn) cv.need.textContent = tn;
 }
-function covHl(k) { sc.hl = k; if (cur().fam) select(cur().sel, null, cur().detail); syncCoven(); applySel(); kick(); if (window.CovenAtlas) window.CovenAtlas.update(); }
+function covHl(k) { sc.hl = k; cur().chatTask = null; if (cur().fam) select(cur().sel, null, cur().detail); syncCoven(); applySel(); drawStream(); kick(); if (window.CovenAtlas) window.CovenAtlas.update(); }
 function applySel() {
   const c = cur(), w = c.world;
   plan.classList.toggle('atlas-selected', !!c.sel);
@@ -3633,11 +3712,15 @@ const optRow = (cls, cur2) => { const b = html('button', 'opt' + (cls ? ' ' + cl
 const optEnd = (b, meta, need, cur2) => { if (need) b.appendChild(html('span', 'opt-q', String(need))); if (meta) b.appendChild(html('span', 'opt-m', meta)); const ck = html('span', 'opt-c'); if (cur2) ck.innerHTML = ICON.check; b.appendChild(ck); };
 function drawProjects() {
   const box = $('projBody'), keys = Object.keys(projects); box.textContent = '';
-  box.appendChild(hd('Projects', `${keys.length} projects in the Coven`, null, 'fort'));
+  box.appendChild(hd('Projects', plural(keys.length, 'project'), null, 'fort'));
   const list = html('div', 'opts');
   keys.forEach(k => {
     const w = projects[k].world, n = w.agents.size, need = openAsks(w).length, b = optRow(n ? '' : 'off', k === active);
-    b.append(html('i', 'opt-d'), html('span', 'opt-n', k)); optEnd(b, n ? `${n} agents` : 'Dormant', need, k === active);
+    const identity = html('span', 'project-identity');
+    identity.append(html('strong', '', k), html('small', '', w.missions.size || n ? plural(w.missions.size, 'mission') + ' · ' + plural(n, 'agent') : 'Dormant'));
+    b.append(identity);
+    if (need) b.appendChild(html('span', 'project-pending', need + ' pending'));
+    optEnd(b, '', 0, k === active);
     b.setAttribute('aria-label', `${k}, ${n ? `${plural(w.missions.size, 'mission')}, ${n} agents` : 'dormant'}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('proj').open = false; atlasOpenProject(k); });
     const km = metaOf(projects[k]); if (km) b.title = `${km.repo}\n${km.root}`;
@@ -3645,13 +3728,14 @@ function drawProjects() {
   });
   const me = metaOf(cur()), info = html('dl', 'pj-meta');                      // the open project: the repository it works on, the folder it is rooted in
   [['repo', 'Repository', me && me.repo ? repoShort(me.repo) || me.repo : 'Not set'], ['folder', 'Location', me && me.root ? me.root : 'Not set']].forEach(([icon, k, v]) => {
-    const dt = html('dt'), dd = html('dd', null, v); dt.innerHTML = ICON[icon]; dt.append(k); if (v === 'Not set') dd.className = 'off'; info.append(dt, dd); });
-  const foot = html('div', 'opts'), all = optRow('quiet'); all.append(html('span', 'opt-n', 'See the whole Coven'));
+    const dt = html('dt'), dd = html('dd', null, v); dd.title = v; dt.innerHTML = ICON[icon]; dt.append(k); if (v === 'Not set') dd.className = 'off'; info.append(dt, dd); });
+  const foot = html('div', 'opts'), all = optRow('quiet'); all.append(html('span', 'opt-n', 'Coven overview'));
   all.addEventListener('click', () => { $('proj').open = false; $('vAll').click(); }); all.disabled = cam.locked; foot.appendChild(all);
   const edit = optRow('quiet'); edit.append(html('span', 'opt-n', 'Project details'));
   edit.addEventListener('click', () => { $('proj').open = false; setTab('project', true); }); foot.appendChild(edit);
-  const add = optRow('quiet'); add.append(html('span', 'opt-n', '+ New project'));
+  const add = optRow('quiet'); add.append(html('span', 'opt-n', 'New project'));
   add.addEventListener('click', () => openProjectForm()); foot.appendChild(add);
+  list.classList.add('project-options'); foot.classList.add('project-actions');
   box.append(list, info, foot);
 }
 function drawMissions() {
@@ -3700,7 +3784,7 @@ document.querySelectorAll('details.pill').forEach(d => d.firstElementChild.addEv
   if (d.id === 'proj') drawProjects(); if (d.id === 'mis') drawMissions();
   placePill(d);
 }));
-function liveTip() { const sum = $('summary').title, t = (live ? 'Live' : 'Replaying. Click to go live') + (sum ? ' · ' + sum : ''); $('live').title = t; $('live').setAttribute('aria-label', t); }
+function liveTip() { const sum = atlasScope === 'project' ? $('summary').title : '', t = (live ? 'Live simulation' : 'Return to live simulation') + (sum ? ' · ' + sum : ''); $('live').title = t; $('live').setAttribute('aria-label', t); }
 function drawSummary() {
   const c = cur(), w = c.world, box = $('summary'); box.textContent = '';
   if (w.agents.size) {
@@ -3735,7 +3819,7 @@ function drawFamiliarRings(rings, wedge) {
   return state + ' · ' + percentage + '% target progress';
 }
 const TARGET_ROLES = {sources: ['Researcher'], tests: ['Hacker', 'DevOps Engineer'], reviews: ['Reviewer', 'Correspondent'], minutes: [],
-  report: ['Correspondent', 'Researcher'], codebase: ['Hacker', 'DevOps Engineer'], website: ['Designer', 'Hacker'], video: ['Recorder'], database: ['Database Engineer', 'Data Engineer', 'Researcher']};
+  report: ['Correspondent', 'Researcher'], documentation: ['Correspondent', 'Reviewer'], codebase: ['Hacker', 'DevOps Engineer'], website: ['Designer', 'Hacker'], video: ['Recorder'], database: ['Database Engineer', 'Data Engineer', 'Researcher']};
 const SEAL_STATE = {planned: ['Planned', 'opened, no agents yet'], active: ['Active', 'agents are working'], needsYou: ['Needs you', 'a request is in the Inbox'], stalled: ['Stalled', 'a familiar is blocked or a limit is near'], sealed: ['Sealed', 'every target met'], broken: ['Broken', 'stopped at a limit']};
 const WARN_AT = .85, MIN_WEDGE = 12, MAX_WEDGES = 8;
 function sealOf(w, M) {
@@ -3857,6 +3941,7 @@ function select(m, k, mode, options) {
   if (m && atlasScope === 'coven') { atlasScope = 'project'; atlasFitScene(false); }
   if (m) atlasAutoFit = true;
   if (k && (!mission || !mission.seats.includes(k))) k = null;
+  c.chatTask = null;
   c.focusGroup = options.group && k ? seatId(m, k) : null;
   if (m && m !== was) c.selectionOrigin = origin?.closest?.('#plan [data-map-item]') || null;
   clearPick(); if (m && c.composing) { c.composing = false; drawNew(); }
@@ -3867,6 +3952,7 @@ function select(m, k, mode, options) {
     else if (!c.sel && c.camBack) { const back = c.camBack; Object.assign(camT, {zoom: back.zoom, px: back.px, py: back.py}); atlasAutoFit = back.autoFit !== false; c.camBack = null; }
   }
   applySel(); syncLeads(); syncInspect(true); drawLeadCard(true); drawComposer(); drawCrumb(); atlasQueueFit(); kick(); if (window.CovenAtlas) window.CovenAtlas.update();
+  drawStream();
   if (options.history !== false) atlasWriteRoute();
   if (options.focus !== false && atlasNavigationReady && (was !== c.sel || priorMode !== c.detail || priorFam !== c.fam || (origin && !origin.isConnected))) {
     atlasFocusSelection(priorMode === 'side' && c.detail === 'card', was);
@@ -4218,6 +4304,7 @@ function syncInspect(force) {
   const sig = JSON.stringify([request?.id, request?.title, request?.fam, pending.length]) + editable + '|' + JSON.stringify(missionOrder.map(m => [m.project, m.id, m.name])) + '|' + (panelView === 'brief' ? briefSig(briefState(w, M), M) + Math.floor((w.t - M.t0) / 60000) : '') + active + M.id + '/' + (c.fam || '') + '|' + panelView + '|' + seatIds.join(',') + '|' + tasks.map(t => t.id).join(',') + '|' + all.map(a => a.id + ':' + (a.task || '')).join(',');
   if (force || sig !== insp.sig) {
     const identity = [active, M.id, c.fam, panelView].join('|'), sameView = box.dataset.selection === identity;
+    const policyOpen = sameView && box.querySelector('.bp-rules')?.open;
     const previousScroll = sameView ? box.scrollTop : 0;
     const previousFocus = sameView && box.contains(document.activeElement) ? document.activeElement.dataset.focus || document.activeElement.id : null;
     box.dataset.selection = identity;
@@ -4411,6 +4498,7 @@ function syncInspect(force) {
           const BP = window.CovenBriefPolicy, pol = BP.fromBrief(M.brief, {deliver: artText, floor: floorText});
           const res = BP.evaluate(pol, {candidate: null, attempts: [], evaluations: [], authorization: null, cancelled: false}, null);
           sec.appendChild(window.CovenBriefPolicyView.render(document, {policy: pol, result: res, summary: BP.summarize(pol), origin: 'simulation'}));
+          if (policyOpen) sec.querySelector('.bp-rules').open = true;
         }
       }
       if (editable) addAction('edit-brief', st ? 'Edit brief' : 'Set brief', ICON.doc, 'Deliverables and limits', () => {
@@ -4421,7 +4509,9 @@ function syncInspect(force) {
       const lent = all.filter(a => !order.has(a.seat)); if (lent.length) group('var(--subtle)', html('span', 'tname', 'Shared, in another squad'), lent);
     } else if (panelView === 'tasks') {                      // each task with the subagents on it
       tasks.forEach(t => {
-        const title = html('span', 'tname'), TM = w.missions.get(t.mission); title.innerHTML = '<span class="avs">' + t.leads.map(avatar).join('') + '</span>'; title.append(t.name);
+        const title = html('button', 'tname task-thread'), TM = w.missions.get(t.mission);
+        title.type = 'button'; title.setAttribute('aria-label', 'Show conversation for ' + t.name);
+        title.addEventListener('click', () => { clearPick(false); c.chatTask = t.id; openPsyche(); setTab('chat', false); drawStream(); }); title.innerHTML = '<span class="avs">' + t.leads.map(avatar).join('') + '</span>'; title.append(t.name);
         if (c.fam && TM) title.appendChild(setMissionName(html('em'), TM.name));
         group(fam(t.fam).hue, title, all.filter(a => a.task === t.id), t.leads);
       });
@@ -4533,12 +4623,12 @@ function pick(id, via) {
   const c = cur();
   if (!c.world.agents.has(id)) return;
   if (c.pick && c.pick.id === id && c.pick.via === via) return clearPick(true);
-  c.pick = {id, via}; showPick(via === 'panel');
+  c.pick = {id, via}; showPick(via === 'panel'); drawStream();
 }
 function clearPick(restoreFocus) {
   const c = cur(), selected = c.pick, focused = document.activeElement;
   const hadFocus = focused && (($('pop').contains(focused)) || (insp.slot && insp.slot.contains(focused)));
-  c.pick = null; showPick();
+  c.pick = null; showPick(); if (selected) drawStream();
   if (!selected || !(restoreFocus === true || (restoreFocus !== false && hadFocus))) return;
   const row = selected.via === 'panel' && insp.dots.get(selected.id), mapAgent = sc.agents.get(selected.id);
   const target = row ? row.btn : mapAgent ? mapAgent.el : $('missionDetailTitle');
@@ -4583,7 +4673,7 @@ $('lcard').addEventListener('click', ev => ev.stopPropagation());
 $('notes').addEventListener('click', ev => ev.stopPropagation());
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  if (ev.defaultPrevented || composingInput(ev)) return;
+  if (ev.defaultPrevented || composingInput(ev) || $('missionEditor').open) return;
   if (!$('cpModal').hidden) return closeWheel();
   if (!$('keyModal').hidden) return closeKey();
   const open = document.querySelector('details.pill[open]');
@@ -4957,6 +5047,29 @@ function requestConfirmation(c, q, fromQueue = false) {
   else if (q.limit) side.appendChild(rf('Edit the brief', () => { setNeeds(false); openNew(q.mission); }));
   foot.append(side, no, yes);
   pop.append(lead, refs, foot);
+  if (ok) {
+    const other = html('details', 'request-other');
+    const summary = html('summary', '', 'Other response');
+    const label = html('label', '', 'Add details');
+    const input = html('textarea'); input.rows = 2; input.maxLength = 500;
+    const drafts = c.requestReplies || (c.requestReplies = new Map());
+    const draft = drafts.get(q.id);
+    other.open = !!draft;
+    input.value = draft || '';
+    label.appendChild(input);
+    const help = html('small', '', 'Adds your reply to the conversation. The request stays pending.');
+    const send = html('button', 'btn sm', 'Send reply'); send.type = 'button'; send.disabled = !input.value.trim();
+    input.addEventListener('input', () => { drafts.set(q.id, input.value); send.disabled = !input.value.trim(); });
+    send.addEventListener('click', () => {
+      const details = input.value.trim();
+      if (!details || !canAct(c) || projects[c.key] !== c || !openAsks(c.world).some(item => item.id === q.id)) return;
+      drafts.delete(q.id); input.value = ''; send.disabled = true;
+      emit(c, {type: 'you.said', mission: q.mission, familiar: q.fam, text: q.title + ' — ' + details});
+      other.open = false;
+      window.CovenAtlas.announce('Reply added. The request is still pending.');
+    });
+    other.append(summary, label, help, send); pop.appendChild(other);
+  }
   if (fromQueue) pop.addEventListener('click', ev => {
     // Reference links open their existing Project destinations in the right world.
     if (ev.target.closest('.rf')) {
@@ -5207,11 +5320,25 @@ function replyActs(c, it, p) {
   return acts;
 }
 function drawStream() {
-  const c = cur(), w = c.world, items = w.items, box = $('stream');
-  const sig = active + '|' + c.recorded + '|' + items.length + '|' + (items.length ? items[items.length - 1].t : 0) + '|' + items.reduce((n, it) => n + (it.tries || 0), 0) + '|' + canAct() + '|' + [...w.rounds.values()].map(r => r.id + (r.done ? '.' : '')).join() + '|' + [...(c.roundShown || [])].join();
+  const c = cur(), w = c.world, box = $('stream');
+  const agent = c.pick && w.agents.get(c.pick.id);
+  const task = w.tasks.get(agent?.task || c.chatTask);
+  const mission = task?.mission || agent?.mission || c.sel;
+  const familiar = task ? null : agent?.fam || c.fam || sc?.hl;
+  const scope = [mission && w.missions.get(mission)?.name, familiar && fam(familiar).name, task?.name].filter(Boolean).join(' · ');
+  const matches = (m, f, a) => (!mission || m === mission) && (!familiar || f === familiar) && (!task || (a && w.agents.get(a)?.task === task.id));
+  const matchingRounds = new Set();
+  if (scope) {
+    for (const r of w.rounds.values()) if (r.targets.some(t => matches(t.mission, t.familiar, t.agent))) matchingRounds.add(r.id);
+    for (const it of w.items) if (it.round != null && matches(it.mission, it.from || it.fam, it.agent)) matchingRounds.add(it.round);
+  }
+  const items = scope ? w.items.filter(it => matchingRounds.has(it.round) || matches(it.mission, it.from || it.fam, it.agent)) : w.items;
+  const sig = JSON.stringify([active, mission, familiar, task?.id, scope]) + '|' + c.recorded + '|' + items.length + '|' + (items.length ? items[items.length - 1].t : 0) + '|' + items.reduce((n, it) => n + (it.tries || 0), 0) + '|' + canAct() + '|' + [...w.rounds.values()].map(r => r.id + (r.done ? '.' : '')).join() + '|' + [...(c.roundShown || [])].join();
   if (sig === streamSig) return;
   streamSig = sig; box.textContent = '';
-  box.appendChild(html('div', 'note', !c.trace.length ? 'Nothing said here yet' : c.recorded ? 'Recorded trace' : (c.sample ? 'Sample trace' : 'Started here') + ' · reports are relayed word for word'));
+  if (scope) box.appendChild(html('div', 'thread-scope', scope));
+  if (scope && !items.length) box.appendChild(html('div', 'note', task ? 'No conversation linked to this task’s agents yet.' : 'No conversation in this selection yet.'));
+  else box.appendChild(html('div', 'note', scope ? 'Related messages and complete rounds' : !c.trace.length ? 'Nothing said here yet' : c.recorded ? 'Recorded trace' : (c.sample ? 'Sample trace' : 'Started here') + ' · reports are relayed word for word'));
   let lastReply = null;
   const one = it => {
     let e;
@@ -5298,12 +5425,51 @@ function suggestions() {
   if (M) more.push('Pause this mission.', 'Resume this mission.', 'Close this mission.', 'Rename this mission to ', 'Raise the token limit to ');
   return [...new Set((fresh.length ? fresh : out).concat(more))];
 }
+function drawReplyChoices() {
+  const c = cur(), d = c.dlg, box = $('replyChoices'), input = $('say');
+  const choices = [];
+  if (canAct() && d) {
+    if (d.ask === 'lead') {
+      for (const f of Object.values(FAM)) choices.push([f.name, f.name + ' leads.']);
+    } else if (d.kind === 'confirm' || d.ask === 'confirm') {
+      choices.push([d.sug.replace(/^Yes, /i, '').replace(/\.$/, '').replace(/^./, ch => ch.toUpperCase()), d.sug], ['Cancel', 'Cancel']);
+    } else if (d.sug) choices.push(['Use suggestion', d.sug]);
+  }
+  const signature = JSON.stringify([c.key, d?.question, choices]);
+  if (box.dataset.prompt !== signature || box.replyDialog !== d) {
+    box.replyDialog = d;
+    if (box.dataset.staged && input.value === box.dataset.staged) { input.value = ''; syncSend(); }
+    delete box.dataset.staged;
+    box.dataset.prompt = signature;
+    box.hidden = !choices.length;
+    const list = box.querySelector('div'); list.replaceChildren();
+    if (choices.length) {
+      box.querySelector('legend').textContent = d.question;
+      for (const [label, value] of [...choices, ['Other…', '']]) {
+        const button = html('button', 'btn sm', label); button.type = 'button';
+        button.dataset.reply = value;
+        button.addEventListener('click', () => {
+          if (!canAct() || cur().dlg !== d) return;
+          if (value || input.value === box.dataset.staged) input.value = value;
+          box.dataset.staged = value;
+          input.focus(); syncSend(); drawSug(); drawRoute();
+        });
+        list.appendChild(button);
+      }
+    }
+  }
+  for (const button of box.querySelectorAll('button')) {
+    const selected = button.dataset.reply ? input.value === button.dataset.reply : box.dataset.staged === '' || !!input.value && !choices.some(pair => pair[1] === input.value);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+}
 function drawSug() {
+  drawReplyChoices();
   const input = $('say'), v = input.value, lv = v.toLowerCase(), ok = !input.disabled;
-  sugNow = ok ? (suggestions().find(x => x.length > v.length && x.toLowerCase().startsWith(lv)) || '') : '';
+  sugNow = ok && $('replyChoices').dataset.staged !== '' ? (suggestions().find(x => x.length > v.length && x.toLowerCase().startsWith(lv)) || '') : '';
   $('sugTyped').textContent = v; $('sugRest').textContent = sugNow ? sugNow.slice(v.length) : '';
   $('sugKey').hidden = !sugNow; $('sugSr').textContent = sugNow ? `Suggested: ${sugNow} Press Tab to use it.` : '';
-  if (ok) input.placeholder = sugNow && !v ? '' : 'Tell Psyche what you need';
+  if (ok) input.placeholder = $('replyChoices').dataset.staged === '' ? 'Add your reply details' : sugNow && !v ? '' : 'Tell Psyche what you need';
 }
 const takeSug = () => { if (!sugNow) return; const input = $('say'); input.value = sugNow; input.focus(); input.setSelectionRange(input.value.length, input.value.length); syncSend(); drawSug(); drawRoute(); };
 $('say').addEventListener('input', () => { syncSend(); drawSug(); drawRoute(); });
@@ -5438,6 +5604,15 @@ const TEMPLATES = [
   {id: 'dataset', name: 'Dataset', role: 'Data Engineer', says: ['dataset', 'data set'], brief: () => BR([['report', ['md']], ['database', ['csv', 'sql']]], {sources: 5}, {minutes: 60, tokens: 300000, usd: 4, agents: 12}, ['time', 'targets', 'cost'])},
   {id: 'note', name: 'Written note', role: 'Correspondent', says: ['written note'], brief: () => BR([['report', ['md']]], {reviews: 1}, {minutes: 30, tokens: 150000, usd: 2, agents: 8}, ['time', 'targets'])},
   {id: 'video', name: 'Walkthrough video', role: 'Recorder', says: ['walkthrough video', 'video'], brief: () => BR([['video', ['mp4']]], {reviews: 1}, {minutes: 45, tokens: 200000, usd: 3, agents: 8}, ['time', 'targets'])},
+  {id: 'documentation', name: 'Create documentation', role: 'Correspondent', says: ['documentation', 'docs', 'user guide'], brief: () => BR([['documentation', ['md']]], {sources: 2, reviews: 1}, {minutes: 60, tokens: 250000, usd: 3, agents: 8}, ['targets', 'time'])},
+  ...CovenTeamTemplates.catalog.map(t => ({
+    id: t.id, name: t.name, role: t.role, says: t.says,
+    brief: () => ({
+      ...BR(t.deliver, {sources: t.sources, reviews: t.reviews}, {minutes: t.minutes, tokens: 200000, usd: 3, agents: 6}, ['targets', 'time']),
+      teamWorkflow: t.id,
+      success: {conditions: ['review'], custom: [t.evidence], maxAttempts: 2},
+    }),
+  })),
 ];
 const TPL_MAX = 8, clone = o => JSON.parse(JSON.stringify(o));
 let userTpl = (Array.isArray(store.get('coven-compass-templates')) ? store.get('coven-compass-templates') : []).filter(t => t && typeof t.name === 'string' && normBrief(t.brief)).slice(0, TPL_MAX).map((t, i) => ({id: 'u-' + i, name: t.name.slice(0, 28), brief: normBrief(t.brief), own: true}));
@@ -5446,14 +5621,26 @@ const allTpl = () => TEMPLATES.concat(userTpl), tplOf = id => allTpl().find(t =>
 const tplBrief = id => { const t = tplOf(id) || TEMPLATES[5]; return normBrief(t.own ? clone(t.brief) : t.brief()); };
 const tplFor = k => TEMPLATES.find(t => (fam(k).roles || []).includes(t.role)) || TEMPLATES[5];          // the template that suits a familiar's roles
 const famForRole = r => Object.keys(FAM).find(k => (FAM[k].roles || [])[0] === r) || Object.keys(FAM).find(k => (FAM[k].roles || []).includes(r)) || null;
-const tplIn = text => { const l = String(text).toLowerCase(); return allTpl().find(t => (t.says || [t.name.toLowerCase()]).some(x => new RegExp('\\b' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(l))) || null; };
+function tplIn(text) {
+  const templates = allTpl();
+  const match = phrase => new RegExp('\\b' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(text);
+  // An explicitly named template takes precedence over role or topic words in the request.
+  return templates.find(t => match(t.name + ' template')) ||
+    templates.find(t => (t.says || [t.name]).some(match)) || null;
+}
 const NM_BRIEF = {}; Object.keys(FAM).forEach(k => { NM_BRIEF[k] = () => tplBrief(tplFor(k).id); });
 const nm = {lead: 'echo', touched: false, brief: tplBrief('note'), tpl: 'note', tplEdited: false, briefTouched: false, open: null, edit: null};
 const tplLabel = () => { const t = tplOf(nm.tpl); return t ? t.name + (nm.tplEdited ? ', adapted' : '') : null; };
 // the brief is set with intent: four rows that say what they hold and open to change it
 function drawBriefForm(focusId) {
   const box = $('nmBrief'), b = nm.brief; box.textContent = '';
-  const again = (id, fn) => () => { fn(); nm.briefTouched = true; if (!id.startsWith('tp-')) nm.tplEdited = true; closeBrief(nm.brief); drawBriefForm(id); drawNew(); };
+  const again = (id, fn) => event => {
+    // A control can be activated before its disclosure's queued toggle fires.
+    nm.open = event.currentTarget.closest('details').dataset.k;
+    fn(); nm.briefTouched = true;
+    if (!id.startsWith('tp-')) nm.tplEdited = true;
+    closeBrief(nm.brief); drawBriefForm(id); drawNew();
+  };
   const tog = (id, label, on, fn) => { const x = html('button', 'tg', label); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', String(on)); x.addEventListener('click', again(id, fn)); return x; };
   const tgs = (label, items) => { const r = html('div', 'tgs'); if (label) r.appendChild(html('span', null, label)); items.forEach(x => r.appendChild(x)); return r; };
   const step = (id, label, k, v, by, min, set) => {
@@ -5464,13 +5651,46 @@ function drawBriefForm(focusId) {
   };
   const row = (key, icon, tone, label, value, body) => {
     const d = dr(key, label, value, body, {icon, tone, open: nm.open === key});
-    d.addEventListener('toggle', () => { if (d.open) { nm.open = key; box.querySelectorAll('.dr[open]').forEach(o => { if (o !== d) o.open = false; }); } else if (nm.open === key) nm.open = null; });
+    d.addEventListener('toggle', () => {
+      if (d.parentNode !== box) return;
+      if (d.open) {
+        nm.open = key;
+        box.querySelectorAll('.dr[open]').forEach(other => { if (other !== d) other.open = false; });
+      } else if (nm.open === key) nm.open = null;
+    });
     box.appendChild(d);
   };
   // template: a pre-defined kind of brief, or one of your own; changing anything below marks it adapted
   { const cur2 = tplOf(nm.tpl), pick = t => { nm.brief = tplBrief(t.id); nm.tpl = t.id; nm.tplEdited = false; const k = !nm.edit && !nm.leadTouched && t.role ? famForRole(t.role) : null; if (k && k !== nm.lead) { nm.briefTouched = true; setLead(k); } };
-    const chips = allTpl().map(t => { const x = tog('tp-' + t.id, t.name, nm.tpl === t.id, () => pick(t)); if (!t.own) x.title = `Suits a ${t.role}`; return x; });
-    const body = [tgs('', chips)];
+    const body = [];
+    const choices = (label, items) => {
+      if (!items.length) return;
+      const group = tgs(label, items.map(t => {
+        const x = tog('tp-' + t.id, t.name, nm.tpl === t.id, () => pick(t));
+        if (t.role) x.title = `Suits a ${t.role}`;
+        return x;
+      }));
+      group.setAttribute('role', 'group'); group.setAttribute('aria-label', label);
+      body.push(group);
+    };
+    choices('Standard briefs', TEMPLATES.filter(t => !CovenTeamTemplates.find(t.id)));
+    choices('Team workflows', TEMPLATES.filter(t => CovenTeamTemplates.find(t.id)));
+    choices('Saved briefs', userTpl);
+    const workflow = CovenTeamTemplates.find(b.teamWorkflow);
+    if (workflow) {
+      const preview = html('div', 'team-preview');
+      preview.appendChild(html('b', null, nm.edit ? 'Starting tasks for new missions' : 'Starting tasks'));
+      const tasks = html('ul');
+      const lead = nm.edit ? cur().world.missions.get(nm.edit)?.seats[0] || nm.lead : nm.lead;
+      for (const task of startingTasks(lead, '', workflow)) {
+        const li = html('li');
+        li.append(html('span', null, task.name), html('small', null, fam(task.familiar).name));
+        tasks.appendChild(li);
+      }
+      preview.appendChild(tasks);
+      for (const evidence of b.success?.custom || []) preview.appendChild(html('p', null, evidence));
+      body.push(preview);
+    }
     const owns = userTpl.map(t => { const x = html('button', 'tg rm', '× ' + t.name); x.type = 'button'; x.dataset.id = 'tp-rm-' + t.id; x.setAttribute('aria-label', `Delete the template ${t.name}`);
       x.addEventListener('click', () => { userTpl = userTpl.filter(u => u !== t); saveTpl(); if (nm.tpl === t.id) nm.tpl = null; drawBriefForm(); drawNew(); }); return x; });
     if (owns.length) body.push(tgs('Delete', owns));
@@ -5536,6 +5756,7 @@ function drawNew() {
   }
   if (prompt) { prompt.hidden = atlasScope === 'coven' || !bare || show || cz.open; $('emptyNew').disabled = !ok; $('emptyNew').title = ok ? 'Open a new mission' : 'Go live to open a mission'; }
   stage.classList.toggle('composing', show || cz.open);
+  syncMissionEditor();
   if (!show) return;
   $('nmLeadL').textContent = nm.match && nm.match.k === nm.lead && !nm.leadTouched ? `Mission lead · suggested for “${nm.match.words[0]}”` : 'Mission lead';
   $('nmTitle').textContent = EM ? 'Edit brief' : 'New mission'; $('raise').textContent = EM ? 'Save brief' : 'Create mission'; $('nmLeadSec').hidden = !!EM;
@@ -5553,7 +5774,11 @@ function openNew(editId, onCancel) {
   if (M && !nm.edit) nm.draftName = $('nmName').value;
   nm.edit = M ? M.id : null; nm.open = M ? 'deliver' : null;
   if (M) { nm.brief = M.brief ? JSON.parse(JSON.stringify(M.brief)) : (NM_BRIEF[M.seats[0]] || NM_BRIEF.echo)(); if (!nm.brief.deliver.length) nm.brief.deliver.push({kind: 'report', formats: ['md'], langs: []}); Object.keys(CAP).forEach(k => { if (!nm.brief.atMost[k]) nm.brief.atMost[k] = (NM_BRIEF.echo().atMost)[k]; }); nm.briefTouched = true; $('nmName').value = M.name;
-    const t0 = M.tpl ? allTpl().find(t => M.tpl.indexOf(t.name) === 0) : null; nm.tpl = t0 ? t0.id : null; nm.tplEdited = !!t0 && M.tpl !== t0.name; }
+    const t0 = M.tpl ? allTpl().find(t => {
+      const sameName = M.tpl === t.name || M.tpl === t.name + ', adapted';
+      // An older saved brief can have the same name as a newly added built-in.
+      return sameName && (t.own || !CovenTeamTemplates.find(t.id) || t.id === M.brief?.teamWorkflow);
+    }) : null; nm.tpl = t0 ? t0.id : null; nm.tplEdited = !!t0 && M.tpl !== t0.name; }
   $('nmPermissions').open = false;
   setBriefExpanded(!!M);
   c.composing = true; drawBriefForm(); drawNew();
@@ -5574,11 +5799,37 @@ function closeNew() {
   const trigger = (returnToBrief && $('inspect').querySelector('[data-focus="edit-brief"]')) || $('emptyNew');
   if (trigger && !trigger.closest('[hidden],[inert]') && !trigger.disabled) trigger.focus({preventScroll: true});
 }
+// Reparent the existing form so the summary and the modal share a single draft.
+function syncMissionEditor() {
+  const dialog = $('missionEditor'), form = $('empty');
+  const expanded = !form.hidden && !$('nmBrief').hidden;
+  if (expanded === dialog.open) return;
+  if (expanded) {
+    dialog.appendChild(form);
+    dialog.showModal();
+  } else {
+    dialog.close();
+    dialog.after(form);
+  }
+  window.CovenMobileUI?.sync();
+  if (!form.hidden) {
+    $('nmCustomize').focus();
+    if (expanded) form.querySelector('.nm-settings').scrollIntoView({block: 'nearest'});
+  }
+}
+$('missionEditor').addEventListener('cancel', ev => {
+  ev.preventDefault();
+  if (composingText.has(document.activeElement)) return;
+  if (nm.edit) closeNew(); else setBriefExpanded(false);
+});
+$('missionEditor').addEventListener('click', ev => ev.stopPropagation());
 function setBriefExpanded(expanded) {
   $('nmBrief').hidden = !expanded;
   $('nmPreview').hidden = expanded;
   $('nmCustomize').setAttribute('aria-expanded', String(expanded));
   $('nmCustomize').textContent = expanded ? 'Show summary' : 'Customize';
+  $('nmCustomize').setAttribute('aria-haspopup', expanded ? 'false' : 'dialog');
+  syncMissionEditor();
 }
 $('nmCustomize').onclick = () => setBriefExpanded($('nmBrief').hidden);
 function labelMissionLead(button, k) {
@@ -5628,15 +5879,34 @@ $('empty').addEventListener('submit', ev => {
   $('nmName').value = ''; nm.leadTouched = false; nm.match = null;
   setLead(k); panelView = 'brief'; select(mission, null, 'side');
 });
-// opening a mission is the same act from the form or from a conversation: Psyche confirms, seats the lead, spawns the first agents
+function startingTasks(lead, missionName, workflow) {
+  if (!workflow) return [{name: missionName, familiar: lead}];
+  return workflow.tasks.map(([name, role]) => ({name, familiar: role === 'lead' ? lead : famForRole(role) || lead}));
+}
+// Both entry points seat the chosen lead first. Only creation seeds tasks.
 function openMission(c, name, k, brief, template, autoSelect = true) {
-  const f = fam(k), mission = 'm-' + (topNum(c, 'mission.opened', 'mission') + 1), task = 'k-' + (topNum(c, 'task.opened', 'task') + 1), a0 = topNum(c, 'agent.spawned', 'agent');
+  const f = fam(k), mission = 'm-' + (topNum(c, 'mission.opened', 'mission') + 1);
+  const workflow = CovenTeamTemplates.find(brief?.teamWorkflow);
+  const tasks = startingTasks(k, name, workflow);
+  const count = Math.min(6, Math.max(1, Math.floor(brief?.atMost?.agents || 6)));
   emit(c, {type: 'psyche.said', text: `Opening ${name} with ${f.name} on its council. I will hold it to that brief and tell you if a limit is reached.`});
   emit(c, template ? {type: 'mission.opened', mission, name, brief, template} : {type: 'mission.opened', mission, name, brief});
-  emit(c, {type: 'council.seated', mission, familiar: k});
-  emit(c, {type: 'task.opened', task, mission, familiar: k, name});
-  for (let i = 1; i <= 6; i++) setTimeout(() => emit(c, {type: 'agent.spawned', agent: 'a-' + String(a0 + i).padStart(3, '0'), mission, familiar: k, task, doing: act(k)}), 160 * i);
-  setTimeout(() => emit(c, {type: 'familiar.report', mission, familiar: k, text: `${name} is open with 6 agents inside the ward. Waiting for direction.`}), 1500);
+  for (const familiar of new Set(tasks.map(task => task.familiar))) emit(c, {type: 'council.seated', mission, familiar});
+  const first = topNum(c, 'task.opened', 'task') + 1;
+  const assignments = tasks.map(({name, familiar}, i) => {
+    const task = 'k-' + (first + i);
+    emit(c, {type: 'task.opened', task, mission, familiar, name});
+    return {familiar, task};
+  });
+  for (let i = 0; i < count; i++) {
+    const {familiar, task} = assignments[i % assignments.length];
+    const spawn = () => {
+      const agent = 'a-' + String(topNum(c, 'agent.spawned', 'agent') + 1).padStart(3, '0');
+      emit(c, {type: 'agent.spawned', agent, mission, familiar, task, doing: act(familiar)});
+    };
+    if (workflow) spawn(); else setTimeout(spawn, 160 * (i + 1));
+  }
+  setTimeout(() => emit(c, {type: 'familiar.report', mission, familiar: k, text: `${name} is open with ${plural(count, 'agent')} inside the ward. Waiting for direction.`}), 1500);
   if (autoSelect) setTimeout(() => { if (cur() === c && !c.sel && c.world.missions.has(mission)) select(mission); }, 1750);
   return mission;
 }
@@ -5707,8 +5977,8 @@ function drawProject() {
 }
 $('castPane').addEventListener('click', ev => ev.stopPropagation());
 // ------------------------------------------------------------ the color wheel: hue around, saturation outward, then brightness and opacity
-const SCHEMES = {Coven: ['#36C9FF', '#FFAB32', '#FF62BB', '#28E1C2'], Aurora: ['#7FE0D0', '#8FA2F5', '#E58AD6', '#CBE07A'], Ember: ['#F2BE6B', '#E3D58C', '#FFAB32', '#FF62BB'],
-  Tide: ['#8FD8E0', '#6FCFB8', '#36C9FF', '#B4BCC9'], Orchard: ['#B9DA9B', '#8FCB9B', '#E3D58C', '#F4C2D7'], Neon: ['#A6F034', '#FFD338', '#FF62BB', '#28E1C2']};
+const SCHEMES = {Coven: ['#9CC2F2', '#E8C99A', '#EBAACB', '#A3DCC3'], Aurora: ['#7FE0D0', '#8FA2F5', '#E58AD6', '#CBE07A'], Ember: ['#F2BE6B', '#E3D58C', '#E8C99A', '#EBAACB'],
+  Tide: ['#8FD8E0', '#6FCFB8', '#9CC2F2', '#B4BCC9'], Orchard: ['#B9DA9B', '#8FCB9B', '#E3D58C', '#F4C2D7'], Neon: ['#5EF2C2', '#FFB454', '#FF7AB6', '#6FC3FF']};
 const cp = {k: null, h: 0, s: 0, v: 1, a: 1};
 const hsv2rgb = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return {r: f(5), g: f(3), b: f(1)}; };
 const rgb2hsv = c => { const r = c.r / 255, g = c.g / 255, b = c.b / 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); let h = 0;
@@ -5950,7 +6220,7 @@ const YES = /^(?:y|yes|yep|yeah|sure|ok|okay|do it|go ahead|confirm(?:ed)?|creat
 const NO = /^(?:n|no|nope|cancel|never ?mind|stop|don'?t|do not|forget it|not now|leave it)\b/i;
 const FAM_RE = '(?:' + Object.keys(FAM).map(k => FAM[k].name).join('|') + ')';
 const tell = (c, text, ms) => setTimeout(() => emit(c, {type: 'psyche.said', text}), ms || 520);
-const ask = (c, d, text, sug) => { d.sug = sug || ''; c.dlg = d; tell(c, text); if (cur() === c) drawSug(); };
+const ask = (c, d, text, sug) => { d.sug = sug || ''; d.question = text; c.dlg = d; tell(c, text); if (cur() === c) drawSug(); };
 const endDlg = c => { c.dlg = null; if (cur() === c) drawSug(); };
 const trimEnd = x => String(x).replace(/[.,;!?)]+$/, '');
 function readPlace(text) {                           // a repository address and a folder path, wherever they sit in the sentence
@@ -5968,7 +6238,8 @@ const leadIn = text => Object.keys(FAM).find(k => new RegExp('\\b' + FAM[k].name
 function readMissionName(text) {
   const m = text.match(/\bmission\b\s*(?::|-|—|to\b|for\b|called\b|named\b)?\s*["“]?(.*)$/i); if (!m) return '';
   const cut = new RegExp('\\s*(?:[,;]|\\.(?:\\s|$)|\\bled by\\b|\\bwith\\s+' + FAM_RE + '\\b|\\b' + FAM_RE + '\\s+(?:leads|leading|to lead|in the lead)\\b|\\bat most\\b|\\bat least\\b|\\bunder\\b|\\bwithin\\b|\\bdeliver)', 'i');
-  const x = m[1].split(cut)[0].replace(new RegExp('^' + FAM_RE + '\\s+to\\s+', 'i'), '').replace(/["”]+$/, '').trim();
+  const subject = m[1].split(/\s+(?:using|with|on)\s+(?:the\s+|a\s+)?[^,;.!?]{1,40}\s+template\b/i)[0];
+  const x = subject.split(cut)[0].replace(new RegExp('^' + FAM_RE + '\\s+to\\s+', 'i'), '').replace(/["”]+$/, '').trim();
   if (!x || new RegExp('^(?:' + FAM_RE + '|please|now|here)$', 'i').test(x)) return '';
   return cap(x).slice(0, 60);
 }
@@ -6018,8 +6289,12 @@ function missionNewStep(c, d, text, first) {
   const l = text.trim(), lead = leadIn(text), was = d.lead && d.name ? briefSentence(missionBrief(d)) : '';
   const got = first ? readMissionName(text) : d.ask === 'name' ? cap(trimEnd(l)).slice(0, 60) : '';
   if (got) d.name = got; if (lead && !(d.ask === 'name' && !first)) d.lead = lead;
-  if (first || d.ask !== 'name') { const t = tplIn(got ? text.replace(got, ' ') : text); if (t) d.tpl = t.id; }
-  if (first || d.ask !== 'name') d.tweaks.push(got ? text.replace(new RegExp(got.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ') : text);
+  if (first || d.ask !== 'name') {
+    const instructions = got ? text.replace(new RegExp(got.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ') : text;
+    const selected = tplIn(instructions);
+    if (selected) d.tpl = selected.id;
+    d.tweaks.push(instructions);
+  }
   if (!d.name) return ask(c, Object.assign(d, {ask: 'name'}), 'What should the mission get done?', NM_IDEA[d.lead || 'echo']);
   if (!d.lead) return ask(c, Object.assign(d, {ask: 'lead'}), `Who leads “${d.name}”? ${Object.keys(FAM).map(k => FAM[k].name).join(', ')}.`, `${fam((d.tpl && tplOf(d.tpl).role && famForRole(tplOf(d.tpl).role)) || leadGuess(d.name)).name} leads.`);
   const b = missionBrief(d), now = briefSentence(b);
@@ -6095,6 +6370,65 @@ function converse(c, text) {
 
 setLead('echo');
 
+// The desktop details rail overlays the map. Keep its preferred width across
+// sessions while reserving map space when the opposite rail or viewport changes.
+function mountInspectorResize() {
+  const grip = $('inspectGrip'), pane = grip.parentElement;
+  const key = 'coven-compass-inspector-width', saved = store.get(key);
+  const defaultWidth = 350;
+  let preferred = Number.isFinite(saved) ? saved : defaultWidth;
+  let width, min, max, drag = null;
+
+  function layout() {
+    const available = pane.clientWidth;
+    min = Math.min(300, available);
+    max = Math.max(min, Math.min(640, Math.floor(available * .55)));
+    width = clamp(Math.round(preferred), min, max);
+    pane.style.setProperty('--inspect-width', width + 'px');
+    grip.setAttribute('aria-valuemin', min);
+    grip.setAttribute('aria-valuemax', max);
+    grip.setAttribute('aria-valuenow', width);
+    grip.setAttribute('aria-valuetext', width + ' pixels');
+  }
+  function resize(value) {
+    preferred = clamp(value, min, max);
+    layout();
+  }
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(pane);
+  else window.addEventListener('resize', layout);
+  grip.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 || !ev.isPrimary || drag) return;
+    drag = {id: ev.pointerId, x: ev.clientX, width};
+    grip.setPointerCapture(ev.pointerId);
+    grip.focus({preventScroll: true});
+    grip.classList.add('dragging');
+    ev.preventDefault();
+  });
+  grip.addEventListener('pointermove', ev => {
+    if (drag?.id === ev.pointerId) resize(drag.width + ev.clientX - drag.x);
+  });
+  grip.addEventListener('lostpointercapture', () => {
+    drag = null;
+    grip.classList.remove('dragging');
+    store.set(key, preferred);
+  });
+  grip.addEventListener('dblclick', () => {
+    preferred = defaultWidth;
+    layout();
+    store.set(key, preferred);
+  });
+  grip.addEventListener('keydown', ev => {
+    const next = {ArrowLeft: width - 24, ArrowRight: width + 24, Home: min, End: max}[ev.key];
+    if (next === undefined) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    resize(next);
+    store.set(key, preferred);
+  });
+}
+mountInspectorResize();
+
 // ------------------------------------------------------------ Psyche window: bubble, floating chat (resizable), docked panel (resizable)
 const psy = {mode: 'closed', openMode: 'dock', launcher: 'rail', w: 400, fw: 400, fh: 640};
 const savePsy = () => store.set('coven-compass-psyche', {...psy});
@@ -6163,23 +6497,59 @@ $('grip').addEventListener('keydown', ev => {
 });
 
 // ------------------------------------------------------------ timeline
-let marksSig = '';
+let marksSig = '', markSlots = 64;
+if (window.ResizeObserver) {
+  new ResizeObserver(([entry]) => {
+    markSlots = Math.max(1, Math.floor(entry.contentRect.width / 4));
+  }).observe($('marks'));
+}
 function timelineUI() {
   const c = cur(), t0 = tStart(c), t1 = tEnd(c), span = Math.max(1, t1 - t0), has = c.trace.length > 0, replayable = timelineHasEvents(c);
   const p = clamp((cursor - t0) / span, 0, 1), sl = $('scrub');
   if (document.activeElement !== sl || playing || live) sl.value = Math.round(p * 1000);
   sl.style.setProperty('--p', (p * 100).toFixed(2) + '%'); sl.disabled = !replayable;
-  sl.setAttribute('aria-valuetext', hms(cursor));
+  const scope = c.recorded ? 'Recording' : atlasScope === 'coven' ? 'Coven' : active;
+  sl.setAttribute('aria-label', scope + ' replay position');
+  sl.setAttribute('aria-valuetext', replayable ? hms(cursor) : 'No events');
   $('clock').textContent = replayable ? hms(cursor) : '';
-  const pb = $('play'); pb.disabled = !replayable; pb.innerHTML = playing ? ICON.pause : ICON.play;
+  const pb = $('play'); pb.disabled = !replayable;
+  // Keep the pointer target attached between press and release during playback.
+  const playbackIcon = playing ? 'pause' : 'play';
+  if (pb.dataset.icon !== playbackIcon) {
+    pb.innerHTML = ICON[playbackIcon]; pb.dataset.icon = playbackIcon;
+  }
   pb.setAttribute('aria-label', playing ? 'Pause' : (p >= .999 ? 'Replay from the start' : 'Play'));
-  $('speed').textContent = speed + '×'; $('speed').disabled = !replayable;
-  const lb = $('live'); lb.hidden = c.recorded; lb.setAttribute('aria-pressed', String(live)); lb.lastChild.textContent = live ? 'Live' : 'Go live'; liveTip();
-  const sig = active + c.trace.length + ':' + Math.round(span / 5000);
+  const rate = $('speed');
+  if (rate.dataset.rate !== String(speed)) {
+    rate.dataset.rate = String(speed);
+    rate.setAttribute('aria-label', 'Replay speed, ' + speed + ' times');
+    rate.textContent = speed + '×';
+  }
+  rate.disabled = !replayable;
+  const lb = $('live'), liveLabel = live ? 'Live' : 'Go live';
+  lb.hidden = c.recorded; lb.setAttribute('aria-pressed', String(live));
+  if (lb.lastChild.textContent !== liveLabel) lb.lastChild.textContent = liveLabel;
+  liveTip();
+  const sources = atlasScope === 'coven' && !c.recorded ? Object.values(projects).filter(project => !project.recorded) : [c];
+  // Bin ticks at the displayed scale. Simultaneous requests take precedence.
+  const marks = $('marks'), bins = markSlots;
+  const sig = [atlasScope, t0, Math.round(span / 5000), bins, ...sources.map(project => project.key + ':' + project.trace.length)].join('|');
   if (sig !== marksSig) {
-    marksSig = sig; const m = $('marks'); m.textContent = '';
-    c.trace.forEach(e => { const ask = e.type === 'gate.requested'; if (!ask && e.type !== 'familiar.report' && e.type !== 'you.said') return;
-      const i = html('i', ask ? 'mk-q' : null); i.style.left = (clamp((e.t - t0) / span, 0, 1) * 100).toFixed(2) + '%'; m.appendChild(i); });
+    marksSig = sig;
+    const ticks = new Map();
+    for (const project of sources) for (const event of project.trace) {
+      const request = event.type === 'gate.requested';
+      if (!request && event.type !== 'familiar.report' && event.type !== 'you.said') continue;
+      const slot = Math.round(clamp((event.t - t0) / span, 0, 1) * bins);
+      ticks.set(slot, request || ticks.get(slot));
+    }
+    const fragment = document.createDocumentFragment();
+    for (const [slot, request] of ticks) {
+      const tick = html('i', request ? 'mk-q' : null);
+      tick.style.left = (100 * slot / bins) + '%';
+      fragment.appendChild(tick);
+    }
+    marks.replaceChildren(fragment);
   }
   $('traceKind').textContent = !has ? 'empty' : c.recorded ? 'loaded' : live ? 'live' : 'replay'; plan.classList.toggle('live', live && has); plan.classList.toggle('map-running', has && (live || playing));
   { const sp = $('traceSpark'), cut = Math.ceil(p * sp.children.length); sp.classList.toggle('live', live && has); for (let i = 0; i < sp.children.length; i++) sp.children[i].classList.toggle('off', !has || (!live && i >= cut)); }

@@ -138,6 +138,9 @@ function domFixture() {
 function formFixture() {
   const f = domFixture(), stage = f.add('div', 'stage'), form = f.add('form', 'empty');
   for (const id of ['emptyX', 'nmLeadL', 'nmTitle', 'raise', 'nmLeadSec', 'emptyName', 'emptyState', 'nmFoot', 'nmPermissions', 'nmCustomize', 'nmPreview', 'nmBrief']) f.add('button', id, form);
+  const dialog = f.add('dialog', 'missionEditor', stage); dialog.open = false;
+  dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
+  dialog.after = el => stage.appendChild(el); f.$('nmBrief').hidden = true;
   const input = f.add('input', 'nmName', form); input.value = 'Draft mission';
   const makeProject = () => ({world: {missions: new Map()}, layout: {ang: new Map()}, composing: false});
   let project = makeProject(), actionable = true;
@@ -152,7 +155,7 @@ function formFixture() {
       stage.inert = !form.hidden; form.inert = form.hidden;
     },
   };
-  const context = load(['setMissionName', 'setBriefExpanded', 'drawNew', 'openNew', 'closeNew', 'successOk'], {
+  const context = load(['setMissionName', 'syncMissionEditor', 'setBriefExpanded', 'drawNew', 'openNew', 'closeNew', 'successOk'], {
     ...f, stage, nm, cz, cur: () => project, active: 'brand', atlasScope: 'project',
     canAct: () => actionable,
     sc: {far: false}, select() {}, setView() {}, setLead() {}, drawBriefForm() {},
@@ -176,6 +179,7 @@ function agentFixture() {
     asks: new Map([[q.id, q]]), tasks: new Map([['t1', {name: 'Draft brief', leads: ['echo']}]]),
   }};
   const context = load(['setMissionName', 'agentInfo', 'pick', 'clearPick', 'showPick'], {
+    drawStream() {},
     ...f, cur: () => c, fam: () => ({name: 'Echo', hue: '#c5a7ff'}),
     STATE: {gate: 'At a gate', work: 'Working', idle: 'Idle'}, GATE_NAME: {N: 'North'}, ago: () => '1 min',
     flashAsk: id => f.calls.push({kind: 'review', id}),

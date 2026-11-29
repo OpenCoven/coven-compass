@@ -10,9 +10,25 @@ See the [README](README.md) to run the map locally and [AGENTS.md](AGENTS.md) fo
 
 For the remaining Brief policy, Castle association and device work, consult the [implementation plan’s issue and owner table](docs/handoff/05-implementation-plan.md#current-work-and-acceptance). It links the current evidence and the next step for each owner. The [contributor instructions](AGENTS.md#one-command) list the full pre-commit checks, and the [security policy](SECURITY.md#public-repository-protections) identifies the required merge check.
 
+## Workspace colors
+
+The default familiar colors live in `FAM_DEF` in `dist/index.html`. The map and key use the same familiar identity, including saved colors. Workspace surface and selection styles live in `dist/atlas.css`, and the Seal lab uses `dist/seal-lab.css`. Run `node --test tests/familiar-map.test.cjs` when changing these colors.
+
 ## Where to make a change
 
 The [editable source and focused check table](AGENTS.md#where-to-make-a-change) covers navigation, mobile, the simulation, projection sources and the map. Generated browser scripts are listed alongside their source modules.
+
+## Verify a clean checkout
+
+Use Node 24 and Python 3.10+. From an isolated checkout of the revision under review, install the local secret hooks and pinned compiler, then run the check that leaves the checkout clean.
+
+```sh
+python3 scripts/install-secret-hooks.py
+npm --prefix src ci
+node scripts/verify-all.mjs --check
+```
+
+Serve `dist/` with `python3 -m http.server 18433 --bind 127.0.0.1 --directory dist`. If that port is busy, choose a free port and use it in both the server and runner commands. From the checkout, run `node scripts/verify-served.mjs http://127.0.0.1:18433/ <commit>` before capturing browser evidence. Install the browser tools outside the repository using the [browser runner setup](scripts/browser-qa.mjs). Record the served revision, browser engine, runner mode, exit code and report location.
 
 ## Migrating a module to TypeScript
 
