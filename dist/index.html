@@ -4271,7 +4271,7 @@ const missionHistory = window.CovenHistoryView({
     if (exists) {
       const event = project.trace[position - 1];
       const request = project.world.asks.get(event?.ask);
-      const focusGroup = window.matchMedia('(max-width: 500px)').matches && request?.agents.length && request.fam;
+      const focusGroup = request?.agents.length && request.fam;
       select(mission, focusGroup || null, 'card', {focus: false, group: !!focusGroup});
     }
     return exists;
