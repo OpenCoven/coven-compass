@@ -5672,6 +5672,10 @@ function drawBriefForm(focusId) {
   group('Mission outputs');
   const row = (key, icon, tone, label, value, body) => {
     const d = dr(key, label, value, body, {icon, tone, open: nm.open === key});
+    d.querySelector('summary').addEventListener('click', () => {
+      // Close the old row before its queued toggle can close the newly opened row.
+      if (!d.open) box.querySelectorAll('.dr[open]').forEach(other => { other.open = false; });
+    });
     d.addEventListener('toggle', () => {
       if (!box.contains(d)) return;
       if (d.open) {
