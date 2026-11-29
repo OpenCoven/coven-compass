@@ -96,7 +96,7 @@ h1,h2,h3,p,dl,dd{margin:0}
 .stage{position:relative;flex:1;min-width:0;min-height:0;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .stage.locked{cursor:default}
 .stage.panning{cursor:grabbing}
-#stage:focus-visible,#plan:focus-visible{outline:none}
+#stage:focus,#plan:focus{outline:0;box-shadow:none}
 #stage:is(:focus-visible,:has(>#plan:focus-visible))::after{content:"";position:absolute;top:5px;left:50%;width:36px;height:2px;transform:translateX(-50%);border-radius:2px;background:color-mix(in srgb,var(--primary) 65%,transparent);pointer-events:none}
 @media (forced-colors:active){#stage:is(:focus-visible,:has(>#plan:focus-visible))::after{background:Highlight;forced-color-adjust:none}}
 #plan{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
@@ -1503,8 +1503,77 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .kz-st .seal2{grid-row:1}
 .kz-st b{font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:500}
 .kz-st span{font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));line-height:1.25;color:var(--subtle)}
+
+/* Expanded mission brief. Only the field area scrolls, keeping both actions
+   visible when the viewport shrinks or the brief grows. */
+#missionEditor {
+  --editor-gutter: clamp(4px, 1vmin, 12px);
+  --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top, 0px)) - max(var(--editor-gutter), env(safe-area-inset-bottom, 0px)));
+  position: fixed;
+  inset: auto;
+  top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top, 0px)) + var(--editor-height) / 2);
+  left: calc(var(--viewport-left, 0px) + var(--viewport-width, 100vw) / 2);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(1280px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+  height: min(940px, var(--editor-height));
+  max-width: none;
+  max-height: var(--editor-height);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  container: mission-editor / inline-size;
+}
+#missionEditor::backdrop { background: rgb(8 8 12 / 74%); }
+body.atlas-enhanced #missionEditor > #empty {
+  position: static;
+  transform: none;
+  animation: none;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  background: var(--card);
+  user-select: text;
+}
+#missionEditor #empty > :is(.hd, .em-act) {
+  position: static;
+  flex: none;
+  padding-inline: clamp(12px, 2.5cqi, 24px);
+}
+#missionEditor #empty .hd-t { font-size: 1.2em; }
+#missionEditor #empty .mobile-form-body {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#missionEditor #nmBrief p { max-width: 65ch; }
+#missionEditor .nm-sec { padding: clamp(12px, 2.5cqi, 24px); }
+@container mission-editor (min-width: 720px) {
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) {
+    display: grid;
+    grid-template-columns: clamp(220px, 32%, 360px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  #missionEditor #nmLeadSec { grid-column: 1; grid-row: 2; }
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) .nm-settings {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
+    background: var(--card-raised);
+  }
+}
 </style>
-<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="atlas.css?v=inspector-resize-1">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1656,6 +1725,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
             <svg viewBox="-16 -16 32 32" aria-hidden="true"><use href="#crown" x="-14" y="-13" width="28" height="26" fill="currentColor"/></svg><span>Psyche</span>
           </button>
           <aside class="inspect" id="inspect" aria-label="Familiar details" hidden></aside>
+          <div id="inspectGrip" role="separator" aria-label="Resize details" aria-controls="inspect" aria-orientation="vertical" tabindex="0" title="Drag to resize details · Double-click to reset"></div>
         </div>
         <div id="missionCaptions" class="mission-captions" role="group" aria-label="Mission names on the map" hidden></div>
         <div class="timeline" id="timeline" role="group" aria-label="Replay controls">
@@ -1820,7 +1890,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
-<script src="mobile-ui.js"></script>
+<script src="mobile-ui.js?v=mission-editor-1"></script>
 <script src="atlas-ui.js"></script>
 <script src="seal-lab.js"></script>
 <script src="atlas-layout.js"></script>
@@ -6224,6 +6294,65 @@ function converse(c, text) {
 }
 
 setLead('echo');
+
+// The desktop details rail overlays the map. Keep its preferred width across
+// sessions while reserving map space when the opposite rail or viewport changes.
+function mountInspectorResize() {
+  const grip = $('inspectGrip'), pane = grip.parentElement;
+  const key = 'coven-compass-inspector-width', saved = store.get(key);
+  const defaultWidth = 350;
+  let preferred = Number.isFinite(saved) ? saved : defaultWidth;
+  let width, min, max, drag = null;
+
+  function layout() {
+    const available = pane.clientWidth;
+    min = Math.min(300, available);
+    max = Math.max(min, Math.min(640, Math.floor(available * .55)));
+    width = clamp(Math.round(preferred), min, max);
+    pane.style.setProperty('--inspect-width', width + 'px');
+    grip.setAttribute('aria-valuemin', min);
+    grip.setAttribute('aria-valuemax', max);
+    grip.setAttribute('aria-valuenow', width);
+    grip.setAttribute('aria-valuetext', width + ' pixels');
+  }
+  function resize(value) {
+    preferred = clamp(value, min, max);
+    layout();
+  }
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(pane);
+  else window.addEventListener('resize', layout);
+  grip.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 || !ev.isPrimary || drag) return;
+    drag = {id: ev.pointerId, x: ev.clientX, width};
+    grip.setPointerCapture(ev.pointerId);
+    grip.focus({preventScroll: true});
+    grip.classList.add('dragging');
+    ev.preventDefault();
+  });
+  grip.addEventListener('pointermove', ev => {
+    if (drag?.id === ev.pointerId) resize(drag.width + ev.clientX - drag.x);
+  });
+  grip.addEventListener('lostpointercapture', () => {
+    drag = null;
+    grip.classList.remove('dragging');
+    store.set(key, preferred);
+  });
+  grip.addEventListener('dblclick', () => {
+    preferred = defaultWidth;
+    layout();
+    store.set(key, preferred);
+  });
+  grip.addEventListener('keydown', ev => {
+    const next = {ArrowLeft: width - 24, ArrowRight: width + 24, Home: min, End: max}[ev.key];
+    if (next === undefined) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    resize(next);
+    store.set(key, preferred);
+  });
+}
+mountInspectorResize();
 
 // ------------------------------------------------------------ Psyche window: bubble, floating chat (resizable), docked panel (resizable)
 const psy = {mode: 'closed', openMode: 'dock', launcher: 'rail', w: 400, fw: 400, fh: 640};

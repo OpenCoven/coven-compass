@@ -85,6 +85,29 @@ try {
       const saved = await loc('#inspect').innerText();
       assert.ok(saved.includes(changed), 'saved brief shows the chosen time limit');
       assert.ok(saved.includes('Documentation as MD'), 'the saved brief retains the documentation deliverable');
+      const grip = loc('#inspectGrip'), details = loc('#inspect');
+      if (mobile) {
+        assert.equal(await grip.isVisible(), false, 'the mobile details sheet owns its viewport');
+      } else {
+        const panelWidth = async () => Math.round((await details.boundingBox()).width);
+        const initial = await panelWidth(), handle = await grip.boundingBox();
+        const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 96, y, {steps: 5});
+        await page.mouse.up();
+        assert.equal(await panelWidth(), initial + 96);
+        await grip.press('ArrowLeft');
+        assert.equal(await panelWidth(), initial + 72);
+        await grip.press('End');
+        assert.equal(await panelWidth(), Number(await grip.getAttribute('aria-valuemax')));
+        const footer = await loc('.atlas-map-footer').boundingBox();
+        assert.ok(footer.x >= (await details.boundingBox()).x + await panelWidth());
+        await grip.press('Home');
+        assert.equal(await panelWidth(), Number(await grip.getAttribute('aria-valuemin')));
+        await grip.dblclick();
+        assert.equal(await panelWidth(), initial);
+      }
       await activate(btn('Close details'));
       const floor = btn('Focus Cody group on ' + name);
       await floor.waitFor();
