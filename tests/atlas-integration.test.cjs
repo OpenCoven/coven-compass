@@ -633,3 +633,14 @@ test('large sample setup yields with all Projects intact and a newer request can
   assert.equal(await first, false);
   assert.deepEqual(Object.keys(projects), ['real']); assert.equal(entered, 1);
 });
+
+test('directory search preserves every matching Project and mission identity at the current replay position', () => {
+  const world = missions => ({world: {missions: new Map(missions.map(m => [m.id, m]))}});
+  const projects = {one: world([{id: 'm1', name: 'Readiness'}, {id: 'm2', name: 'Release readiness'}]), two: world([{id: 'm1', name: 'Readiness'}])};
+  const {directoryMissions} = load(['directoryMissions'], {projects});
+  const matches = query => Array.from(directoryMissions(query), m => [m.project, m.id, m.name]);
+  assert.deepEqual(matches(' READINESS  '), [['one', 'm1', 'Readiness'], ['one', 'm2', 'Release readiness'], ['two', 'm1', 'Readiness']]);
+  projects.one.world.missions.delete('m1');
+  assert.deepEqual(matches('readiness').map(m => m.slice(0, 2)), [['one', 'm2'], ['two', 'm1']]);
+  assert.deepEqual(matches('  '), []);
+});

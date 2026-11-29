@@ -33,7 +33,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [844, 390],
       await page.goto(new URL('#/project/psyche-build', base).href);
       if (width === 390 || width === 844) {
         await loc('#atlasBrowse').click();
-        await loc('#atlasProjectSearch').fill('config refactor');
+        await loc('#atlasProjectSearch').fill('psyche-build');
         await loc('#atlasProjects .atlas-project[data-project="psyche-build"]').click();
         await loc('#atlasSidebar').waitFor({state: 'hidden'});
       }

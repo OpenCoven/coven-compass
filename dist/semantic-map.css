@@ -163,8 +163,19 @@ body.atlas-enhanced #plan .atlas-aggregate {
 }
 body.atlas-enhanced #plan .ghostfort[data-density="tiny"] .gsub { display: none; }
 body.atlas-enhanced #plan .ghostfort[data-density="tiny"] .gname { visibility: hidden; }
-body.atlas-enhanced #plan .ghostfort[data-density="tiny"]:hover .gname,
-body.atlas-enhanced #plan .ghostfort[data-density="tiny"]:focus-visible .gname { visibility: visible; }
+body.atlas-enhanced #plan .ghostfort[data-density="full"] .gname { fill: var(--foreground); font-weight: 650; }
+body.atlas-enhanced #plan .ghostfort.has-requests .gsub { fill: var(--foreground); font-weight: 600; }
+body.atlas-enhanced #plan .ghostfort.current-project .wall.base { stroke-dasharray: 5 3; }
+body.atlas-enhanced #plan .ghostfort:focus-visible .wall.base { stroke-dasharray: none; }
+
+#overviewProjectCaption {
+  display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 3px 12px;
+  padding: 7px 12px; border-block-end: 1px solid var(--border);
+  background: var(--card); color: var(--foreground); pointer-events: none; overflow-wrap: anywhere;
+}
+#overviewProjectCaption strong { font-size: 14px; }
+#overviewProjectCaption span { font-size: 12px; color: var(--muted-foreground); }
+#overviewProjectCaption[hidden], body:not([data-atlas-scope="coven"]) #overviewProjectCaption { display: none; }
 
 @media (prefers-contrast: more) {
   body.atlas-enhanced #plan .wall.base { stroke-opacity: .9; }

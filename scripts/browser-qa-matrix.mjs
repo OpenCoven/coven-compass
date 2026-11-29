@@ -43,6 +43,7 @@ const HISTORY = 'tests/recordings/mission-history.jsonl';
 // tests/browser-qa-matrix.test.cjs fails when a script is missing here or the engines drift from its imports.
 export const SCRIPTS = {
   'approval-replay-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url, c.file(APPROVAL)]]},
+  'atlas-discovery-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'browser-qa.mjs': {engines: ENGINES, parser: 'browser-qa',
     jobs: (c, e) => [[c.url, c.shots(), c.result('report.json'), c.revision, ...(e === 'webkit' ? ['--webkit'] : [])]]},
   'coven-replay-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
