@@ -180,6 +180,18 @@ test('ambiguous prior effects block a retry', () => {
   assert.equal(action(run(policy(), record({attempts: [attempt({id: 'att_0', effects: 'unresolved'}), attempt()]}))), 'stop-escalate');
 });
 
+test('a bounded revision waits for the latest attempt to settle its effects', () => {
+  const failing = [evaluation({scores: {clarity: 3, accuracy: 3}})];
+  for (const latest of [attempt({effects: undefined}), attempt({state: 'running', effects: 'pending'})]) {
+    const r = run(policy(), record({attempts: [latest], evaluations: failing}));
+    assert.equal(action(r), 'stop-escalate');
+    assert.equal(r.next.reason, 'unresolved-prior-effects');
+    assert.deepEqual(r.limits.unresolved, ['att_1']);
+    assert.equal(r.limits.attempts.used, 1);
+  }
+  assert.equal(action(run(policy(), record({attempts: [attempt()], evaluations: failing}))), 'request-bounded-revision');
+});
+
 test('denied, expired, revoked or uncertain authorization requires resolution and is never retried', () => {
   for (const state of ['denied', 'expired', 'revoked', 'uncertain']) {
     for (const r of [record({authorization: {for: 'attempt', state}, evaluations: [evaluation({scores: {clarity: 3, accuracy: 3}})]}),
