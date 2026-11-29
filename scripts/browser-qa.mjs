@@ -1,5 +1,6 @@
 // Browser QA for Coven Compass using headless Chromium or Playwright WebKit.
 //
+// To run this and every other browser script in both engines at once, use scripts/browser-qa-matrix.mjs.
 // Not part of verify-all, and the repository has no npm dependencies. Install Playwright OUTSIDE
 // the repository, serve dist/, and run this file from that install:
 //
