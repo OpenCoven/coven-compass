@@ -1577,7 +1577,7 @@ body.atlas-enhanced #missionEditor > #empty {
   }
 }
 </style>
-<link rel="stylesheet" href="atlas.css?v=mission-brief-layout-1">
+<link rel="stylesheet" href="atlas.css?v=mission-brief-layout-2">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -5644,17 +5644,26 @@ function drawBriefForm(focusId) {
   };
   const tog = (id, label, on, fn) => { const x = html('button', 'tg', label); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', String(on)); x.addEventListener('click', again(id, fn)); return x; };
   const tgs = (label, items) => { const r = html('div', 'tgs'); if (label) r.appendChild(html('span', null, label)); items.forEach(x => r.appendChild(x)); return r; };
-  const step = (id, label, k, v, by, min, set) => {
+  const step = (id, label, k, v, by, min, set, requirement) => {
     const r = html('div', 'stp'), dn = html('button', null, '−'), up = html('button', null, '+'), out = html('output', null, v ? fmtN(k, v) : 'Off'); dn.type = up.type = 'button';
     dn.dataset.id = id + '-'; up.dataset.id = id + '+'; dn.setAttribute('aria-label', `Less: ${label}`); up.setAttribute('aria-label', `More: ${label}`); dn.disabled = v <= min;
     dn.addEventListener('click', again(id + '-', () => set(Math.max(min, v - by)))); up.addEventListener('click', again(id + '+', () => set(v + by)));
-    r.append(html('span', null, label), dn, out, up); return r;
+    const caption = html('div', 'stp-label', label), controls = html('div', 'stp-controls');
+    caption.id = id + '-label'; out.setAttribute('aria-labelledby', caption.id);
+    if (requirement) {
+      const note = html('small', null, requirement); note.id = id + '-minimum';
+      caption.appendChild(note);
+      for (const control of [dn, up]) control.setAttribute('aria-describedby', note.id);
+    }
+    r.dataset.active = String(v > 0);
+    controls.append(dn, out, up); r.append(caption, controls); return r;
   };
   let section;
   const group = title => {
-    section = html('section', 'nm-brief-group');
-    section.appendChild(html('h3', null, title));
-    box.appendChild(section);
+    const group = html('section', 'nm-brief-group');
+    section = html('div', 'nm-group-body');
+    group.append(html('h3', null, title), section);
+    box.appendChild(group);
   };
   group('Mission outputs');
   const row = (key, icon, tone, label, value, body) => {
@@ -5762,7 +5771,15 @@ function drawBriefForm(focusId) {
   row('deliver', 'doc', 'ok', 'Deliverables', b.deliver.map(artText).join('; '), dBody);
   const fl = Object.keys(b.atLeast).map(k => floorText(k, b.atLeast[k]));
   group('Targets and limits');
-  row('floor', 'floor', '', 'Minimum targets', fl.length ? fl.join(', ') : 'Nothing required', Object.keys(FLOOR).map(k => { const by = floorBy(b, k), min = by ? REQUIRES[by.kind].atLeast[k] : 0, r = step('fl-' + k, FLOOR[k][0] + (by ? ' · required' : ''), k, b.atLeast[k] || 0, FLOOR[k][1], min, v => { if (v) b.atLeast[k] = v; else delete b.atLeast[k]; }); if (by) r.title = `Required: ${REQUIRES[by.kind].why}`; return r; }));
+  row('floor', 'floor', '', 'Minimum targets', fl.length ? fl.join(', ') : 'No targets set', Object.keys(FLOOR).map(k => {
+    const source = floorBy(b, k);
+    const min = source ? REQUIRES[source.kind].atLeast[k] : 0;
+    const requirement = source ? `Minimum ${fmtN(k, min)} for ${KIND[source.kind][0].toLowerCase()}` : '';
+    return step('fl-' + k, FLOOR[k][0], k, b.atLeast[k] || 0, FLOOR[k][1], min, value => {
+      if (value) b.atLeast[k] = value;
+      else delete b.atLeast[k];
+    }, requirement);
+  }));
   row('cap', 'cap', 'q', 'Resource limits', Object.keys(b.atMost).map(k => capText(k, b.atMost[k])).join(' · '), Object.keys(CAP).map(k => step('cp-' + k, CAP[k][0], k, b.atMost[k], CAP[k][1], CAP[k][2], v => { b.atMost[k] = v; })));
   group('Review and completion');
   row('measure', 'gauge', '', 'Success measures', b.measure.length ? b.measure.map(k => MEASURE[k].toLowerCase()).join(', ') : 'Nothing', [tgs('', Object.keys(MEASURE).map(k => tog('m-' + k, MEASURE[k], b.measure.includes(k), () => flip(b.measure, k))))]);
@@ -5774,7 +5791,7 @@ function drawBriefForm(focusId) {
   $('nmOverviewTemplate').textContent = template;
   const facts = $('nmOverviewFacts'), count = CovenTeamTemplates.find(b.teamWorkflow)?.tasks.length || 1;
   facts.replaceChildren();
-  for (const [label, value] of [['Output', output], ['Starts with', plural(count, 'task') + ' · ' + plural(startingAgentCount(b), 'agent')], ['Limits', limits]]) {
+  for (const [label, value] of [['Output', output], ['Starts with', plural(count, 'task') + ' · ' + plural(startingAgentCount(b), 'agent')], ['Resource limits', Object.keys(CAP).filter(k => b.atMost[k]).map(k => capText(k, b.atMost[k])).join(' · ')]]) {
     if (value) facts.append(html('dt', null, label), html('dd', null, value));
   }
   if (window.CovenBriefPolicyEditor) section.appendChild(window.CovenBriefPolicyEditor.render(document, b, () => {
@@ -5794,7 +5811,11 @@ function drawBriefForm(focusId) {
     rule.addEventListener('toggle', () => { if (box.contains(rule)) nm.ruleOpen = rule.open; });
     rule.append(summary, done); section.appendChild(rule); drawDone();
   }
-  if (focusId) { const el = box.querySelector(`[data-id="${focusId}"]`); if (el && !el.disabled) el.focus(); }
+  if (focusId) {
+    const el = box.querySelector(`[data-id="${focusId}"]`);
+    const target = el?.disabled ? el.closest('.stp-controls')?.querySelector('button:enabled') : el;
+    target?.focus();
+  }
 }
 function drawDone() {
   const done = $('nmDone'), BP = window.CovenBriefPolicy; if (!done || !BP) return;

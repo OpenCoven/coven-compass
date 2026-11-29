@@ -13,7 +13,7 @@ node scripts/verify-all.mjs --check   # checks the checkout and fails on stale e
 sh scripts/verify-checkout.sh         # same command (wrapper kept from #6)
 ```
 
-Verification checks the public site, source, Node suite, and crown. Use Node.js 24 and Python 3.10+. Preview locally with `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`.
+Verification checks the public site, source, Node suite, and crown. Use Node.js 24 and Python 3.10+. Preview locally with `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Reuse port 8000 for the user-facing preview across revisions. When switching checkouts, confirm which directory the Compass listener serves before replacing it on that port. Close temporary preview servers after verification.
 
 Commit any regenerated `tests/evidence/current.json`. GitHub Actions is disabled. The [security policy](SECURITY.md#public-repository-protections) lists the required merge check.
 

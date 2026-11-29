@@ -1438,20 +1438,39 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 #missionEditor #nmBrief { display: grid; gap: 16px; overflow: visible; border: none; }
 .nm-brief-group { min-width: 0; }
 .nm-brief-group > h3, .nm-overview h3 { margin: 0 0 7px; font-size: .92em; font-weight: 570; color: var(--muted-foreground); }
-#nmBrief .dr { border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
-#nmBrief .dr + .dr { margin-top: 4px; }
-#nmBrief .dr > summary { min-height: 42px; padding: 7px 12px; border-radius: inherit; background: transparent; }
-#nmBrief .dr[open] > summary { background: var(--card-raised); }
+#nmBrief .nm-group-body { container: brief-group / inline-size; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+#nmBrief .dr { margin: 0; border: 0; background: transparent; }
+#nmBrief .dr + .dr { border-top: 1px solid var(--border); }
+#nmBrief .dr > summary { display: grid; grid-template-columns: 18px minmax(0,1fr) auto; gap: 2px 8px; padding: 9px 12px; min-height: 46px; background: transparent; }
+#nmBrief .dr:first-child > summary { border-start-start-radius: 8px; border-start-end-radius: 8px; }
+#nmBrief .dr:last-child:not([open]) > summary { border-end-start-radius: 8px; border-end-end-radius: 8px; }
+#nmBrief .dr-i { grid-column: 1; grid-row: 1 / span 2; }
+#nmBrief .dr-k { grid-column: 2; font-weight: 560; }
+#nmBrief .dr-v { grid-column: 2; grid-row: 2; text-align: start; line-height: 1.4; }
+#nmBrief .dr > summary > .chev { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+#nmBrief .dr[open] > summary { background: color-mix(in srgb,var(--primary) 6%,var(--card)); }
+#nmBrief .dr[open] > summary .dr-i { color: var(--primary); }
 #nmBrief .dr-b { box-shadow: none; background: transparent; padding: 12px; gap: 12px; }
+#nmBrief :is([data-k=floor],[data-k=cap]) > .dr-b { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+@container brief-group (min-width: 36em) {
+  #nmBrief :is([data-k=floor],[data-k=cap]) > .dr-b { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+#nmBrief .stp { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px 10px; padding: 8px; border-radius: 6px; background: var(--card-raised); }
+#nmBrief .stp-label { flex: 1 1 6em; min-width: 0; overflow-wrap: anywhere; color: var(--foreground); }
+#nmBrief .stp-label small { display: block; margin-top: 2px; font-size: .91em; color: var(--muted-foreground); }
+#nmBrief .stp-controls { display: inline-grid; grid-template-columns: auto minmax(4ch,auto) auto; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+#nmBrief .stp-controls button { width: 32px; height: 32px; border: 0; }
+#nmBrief .stp-controls output { padding-inline: 3px; }
+#nmBrief .stp[data-active=false] output { color: var(--muted-foreground); }
 #nmBrief .tgs > span { flex-basis: 100%; color: var(--muted-foreground); }
 #nmBrief .tg { min-height: 32px; }
-#nmBrief .bp-editor { border-style: solid; background: var(--card); border-color: var(--border); margin-top: 6px; }
+#nmBrief .bp-editor { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 12px; background: transparent; margin: 0; }
 #nmBrief .bp-editor > .btn:only-of-type { align-self: flex-start; }
-.nm-completion { border-top: 1px solid var(--border); margin-top: 10px; }
+.nm-completion { border-top: 1px solid var(--border); padding-inline: 12px; }
 .nm-completion > summary { flex-wrap: wrap; }
 .nm-completion > summary b { color: var(--foreground); font-weight: 550; }
-#nmRuleStatus { margin-left: auto; font-size: .94em; }
-#empty .nm-completion > summary::after { margin-left: 0; }
+#nmRuleStatus { margin-inline-start: 0; padding: 2px 7px; border-radius: 5px; background: var(--card-raised); font-size: .92em; }
+#empty .nm-completion > summary::after { margin-inline-start: auto; }
 #nmBrief .bp-form-summary { margin: 0; padding: 4px 0 10px; line-height: 1.6; }
 .tp-tabs { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: var(--background); border: 1px solid var(--border); border-radius: 8px; width: fit-content; max-width: 100%; }
 .tp-tab { min-height: 34px; padding: 4px 10px; font: inherit; border: 1px solid transparent; border-radius: 5px; color: var(--muted-foreground); }
@@ -1481,7 +1500,9 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 @container mission-editor (min-width: 720px) {
   #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) { grid-template-rows: auto minmax(0,1fr); }
   #missionEditor #nmLeadSec, #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) .nm-settings { overflow-y: auto; min-height: 0; }
-  #missionEditor .nm-overview { display: block; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+  #missionEditor .nm-overview { display: block; margin-top: 8px; padding: 14px; border: 1px solid var(--border); border-inline-start: 2px solid var(--primary); border-radius: 8px; background: var(--card-raised); }
+  #missionEditor #empty .em-act { justify-content: flex-end; }
+  #missionEditor #empty .em-act .nm-foot { flex: 0 1 auto; text-align: end; }
   .nm-overview > b { font-size: 1.14em; font-weight: 560; }
   .nm-overview dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 12px; margin: 12px 0 0; line-height: 1.45; }
   .nm-overview dt { color: var(--muted-foreground); }
@@ -1494,13 +1515,11 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
   #nmBrief .tp-evidence { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; border: 0; border-inline-start: 1px solid var(--border); padding: 0 0 0 16px; }
 }
 @container mission-editor (max-width: 500px) {
-  #nmBrief .dr > summary { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 2px 8px; }
-  #nmBrief .dr-v { grid-column: 2; grid-row: 2; text-align: start; }
-  #nmBrief .dr > summary > .chev { grid-column: 3; grid-row: 1 / span 2; }
   .tp-tabs { width: 100%; }
   .tp-tab { flex: 1; padding-inline: 4px; }
 }
 @media (pointer:coarse), (max-width: 500px) {
+  #nmBrief .stp-controls button { width: 44px; height: 44px; }
   #empty :is(#raise,#emptyX,#nmCustomize,#nmPermissions summary,.dr > summary,.tp-card,.tp-tab,.tg,.tp-save-copy > summary,.nm-completion > summary) { min-height: 44px; }
 }
 
