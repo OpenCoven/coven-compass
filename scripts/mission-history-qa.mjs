@@ -46,6 +46,8 @@ try {
   await page.goto(new URL('#/project/psyche-build', url).href);
   await page.reload();
   for (const id of ['workspaceTools', 'traceBox']) await activate(loc('#' + id + ' > summary'));
+  // Trace's popover opens from the asynchronous toggle event; Tab only after it shows.
+  await loc('#traceImport').waitFor({state: 'visible'});
   await activate(loc('#traceImport'));
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), activate(loc(keyboard ? '#traceFile' : '#traceDrop'))]);
   await chooser.setFiles(recording);
