@@ -13,7 +13,7 @@ node scripts/verify-all.mjs --check   # checks the checkout and fails on stale e
 sh scripts/verify-checkout.sh         # same command (wrapper kept from #6)
 ```
 
-Verification checks the public site, source, Node suite, and crown. Use Node.js 24 and Python 3.10+. Preview locally with `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`.
+Verification checks the public site, source, Node suite, and crown. Use Node.js 24 and Python 3.10+. Preview locally with `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Reuse port 8000 for the user-facing preview across revisions. When switching checkouts, confirm which directory the Compass listener serves before replacing it on that port. Close temporary preview servers after verification.
 
 Commit any regenerated `tests/evidence/current.json`. GitHub Actions is disabled. The [security policy](SECURITY.md#public-repository-protections) lists the required merge check.
 
@@ -24,7 +24,7 @@ Choose an issue from the [contributor entry point](START_HERE.md#next-contributo
 | Change | Edit | Focused check |
 | --- | --- | --- |
 | Project form and mission inspector | `dist/index.html` | `node --test tests/mission-interactions.test.cjs`, then exercise the form in a desktop and a narrow browser |
-| Routes and mission browser | `dist/mission-navigation.js`, `dist/atlas-ui.js`, and their bindings in `dist/index.html` | `node --test tests/navigation.test.cjs tests/navigation-notice.test.cjs tests/mission-interactions.test.cjs` |
+| Routes and mission browser | `src/mission-navigation.ts`, `dist/atlas-ui.js`, and their bindings in `dist/index.html` | `node --test tests/navigation.test.cjs tests/navigation-notice.test.cjs tests/mission-interactions.test.cjs` |
 | Coven Needs review queue and shared Psyche confirmation | `dist/review-queue.js`, `dist/review-queue-ui.js`, `requestConfirmation` in `dist/index.html` | `node --test tests/review-queue.test.cjs`. Run `scripts/review-queue-qa.mjs` and `scripts/inbox-event-qa.mjs` from the external Playwright install with the preview URL and engine (`chromium` or `webkit`). |
 | Map and camera | `src/atlas-layout.ts`, `src/atlas-viewport.ts` | `node --test tests/atlas-layout.test.cjs tests/atlas-viewport.test.cjs` |
 | Projects drawer and Trace | `dist/atlas-ui.js`, `dist/atlas.css`, Trace in `dist/index.html` | Run `scripts/project-drawer-qa.mjs` and `scripts/trace-panel-qa.mjs` beside external Playwright with the preview URL and engine (`chromium` or `webkit`). The Trace runner enters through the Projects drawer at narrow widths and checks that an inside tap keeps Trace open and an outside tap closes it. For row activation, run `scripts/project-selection-qa.mjs` with the URL, engine and `pointer` or `controls`. |
@@ -65,7 +65,7 @@ Keep `tests/fixtures/` (the pinned baseline) and the dated audits in `tests/evid
 | `src/atlas-layout.ts` | Pure geometry: paired project placement, corridors, gates, bounded mission packing |
 | `src/atlas-viewport.ts` | Measured safe-area fit |
 | `src/atlas-crown.ts` | Canonical flat Psyche crown and aperture. Build its classic script for the browser. |
-| `dist/mission-navigation.js` | Route codec (`#/project/<name>[/mission/<id>…]`), replay selection reconciliation |
+| `src/mission-navigation.ts` | Route codec (`#/project/<name>[/mission/<id>…]`), replay selection reconciliation. The compiler emits the classic script in `dist/`. |
 | `dist/projection-source.js`, `dist/fixtures/` | **The projection seam.** `?source=simulation` (the default) or `?source=fixture&scenario=…`. Every source implements `read() → Projection`. Add a live adapter here, never inside the simulation. |
 | `dist/brief-policy.js` | **Proposal model for #35.** A pure evaluation of a Brief's success policy (required conditions, rubric, cumulative limits) against evidence-bound evaluations. It returns the next permitted action and never "accepted". |
 | `dist/brief-policy-editor.js` | The success criteria editor in New mission and Edit brief. It edits `brief.success` only; Save stays with the page and is blocked while the criteria don't validate. |
@@ -86,7 +86,7 @@ For a function-level map of `dist/index.html`, see [chapter 01 §4](docs/handoff
 
 - **Evidence level:** `static` | `unit` | `browser` | `daemon` | `packaged CLI` | `remote Host`. verify-all establishes `static` and `unit` only. Browser evidence comes from `scripts/browser-qa.mjs` (headless Chromium, run outside verify-all; see its header). The [mission discovery report](tests/evidence/browser-qa-2026-11-20-mission-discovery.json) records the tested Git revision, keyboard journeys, compact-label control and fixture checks. Physical keyboards, screen readers, real touch and Safari remain separate qualification work under #39.
 - **Check the 2D restriction in a browser.** With the external Playwright install described in `scripts/browser-qa.mjs`, copy `scripts/plan-qa.mjs` to the same directory and run `node plan-qa.mjs http://127.0.0.1:18433/` against the local preview. This exercises legacy preferences, input, camera controls and the Seal lab.
-- **Reproduce mission discovery.** Use Node 24 and the external Playwright 1.48.2 Chromium installation described at the top of `scripts/browser-qa.mjs`. Serve the candidate’s `dist/`, copy that runner into the Playwright directory, and run `node browser-qa.mjs http://127.0.0.1:18433/ ./shots ./qa.json <candidate-sha> --keyboard-only`. The report records Tab counts, focused controls, inspector return and permalink reload. The runner opens Trace → Load a recording and supplies its own eight-mission JSON Lines file. It tests the focused label at the same zoom before and after removing its two focus selectors in a disposable page. Omit `--keyboard-only` to exercise projection fixtures and replay as well.
+- **Reproduce mission discovery.** Follow the [clean-checkout steps](START_HERE.md#verify-a-clean-checkout) and the external setup at the top of `scripts/browser-qa.mjs`. Run `node browser-qa.mjs http://127.0.0.1:18433/ ./shots ./qa.json <candidate-sha> --keyboard-only`. Use `--webkit` and separate output paths for the WebKit run. The report records Tab counts, focused controls, inspector return and permalink reload. Omit `--keyboard-only` to also exercise projection fixtures and replay. The performance benchmark has its own pinned browser setup.
 - **Verify a served revision.** From the checkout, run `node scripts/verify-served.mjs https://coven-compass.vercel.app/ <deployed-sha>` to compare the public root and every tracked file under `dist/` with Git. Then use that URL and SHA in the browser command above and omit `--keyboard-only` for the full journey.
 - **Measure map performance.** Use the [browser workload and rerun instructions](docs/map-performance.md) for first-load timings, verified interaction traces and repeated navigation at a pinned revision.
 - **Packet status:** `implemented` | `verified` | `proposed` | `blocked` | `unknown`.

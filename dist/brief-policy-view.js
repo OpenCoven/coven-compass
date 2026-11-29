@@ -36,48 +36,54 @@ function render(doc, input) {
   head.append(el('h3', 'bp-title', 'Success policy'), el('span', 'bp-badge', synthetic ? 'Synthetic fixture · proposal (#35)' : 'Simulation · proposal (#35)'));
   box.appendChild(head);
   if (!r) { box.appendChild(el('p', 'bp-note', 'No success policy could be derived.')); return box; }
-  if (synthetic && o.summary) box.appendChild(el('p', 'bp-summary', o.summary));
 
   // Next permitted action: what the policy allows next. It is not a command, and Compass can't send it.
   const next = el('div', 'bp-next is-' + r.next.action);
   next.setAttribute('role', 'note');
-  next.append(el('span', 'bp-k', synthetic ? 'Next permitted action' : 'Next step'), el('b', 'bp-action', r.next.label), el('p', 'bp-why', !synthetic && r.next.action === 'wait-for-evidence' ? 'Required conditions still need current evidence.' : r.next.text));
+  const reason = !synthetic && r.next.reason === 'evidence-missing'
+    ? 'Current evidence is missing for one or more conditions.' : r.next.text;
+  next.append(el('span', 'bp-k', synthetic ? 'Next permitted action' : 'Next step'),
+    el('b', 'bp-action', r.next.label), el('p', 'bp-why', reason));
   if (synthetic) next.appendChild(el('p', 'bp-fine', 'Display only. Compass has no way to send this to Coven.'));
   box.appendChild(next);
 
   // Four states, kept apart.
   const ladder = el('dl', 'bp-ladder');
   const explanations = [];
-  const step = (k, v, note, state) => { const d = el('div', 'bp-step' + (state ? ' is-' + state : '')); d.append(el('dt', null, k), el('dd', null, v)); if (note) {
-    if (synthetic) d.appendChild(el('dd', 'bp-fine', note));
-    else explanations.push([k, note]);
-  } ladder.appendChild(d); };
+  const step = (label, value, note, state) => {
+    const entry = el('div', 'bp-step' + (state ? ' is-' + state : ''));
+    entry.append(el('dt', null, label), el('dd', null, value));
+    if (note) {
+      if (state === 'met' && r.eligible) entry.appendChild(el('dd', 'bp-fine', note));
+      else explanations.push([label, note]);
+    }
+    ladder.appendChild(entry);
+  };
   step('Proposal', r.policyRevision ? 'Policy ' + r.policyRevision : 'No valid policy',
     synthetic ? 'A synthetic revision, not owner-approved.' : 'Derived from this Brief in the browser. Not a Psyche policy revision.');
   step('Execution', EXECUTION_TEXT[r.execution.state] || r.execution.state,
     r.execution.attempts ? 'Latest of ' + r.execution.attempts + (r.execution.attempts === 1 ? ' attempt' : ' attempts') + '.' : synthetic ? null : 'The simulation records no attempts.');
   step('Quality qualification', QUALIFICATION_TEXT[r.qualification], r.eligible ? 'Eligible for acceptance. Not accepted.' : null, r.qualification);
   step('Accepted completion', 'Not recorded', r.acceptance.text.replace(/^Not recorded\.\s*/, ''), 'not-recorded');
-  box.appendChild(ladder);
 
-  const detail = synthetic ? box : el('details', 'bp-rules');
-  if (!synthetic) {
-    const toggle = el('summary', '', 'Policy details');
-    toggle.dataset.focus = 'brief-policy-details';
-    detail.appendChild(toggle);
-    detail.appendChild(el('p', 'bp-fine', 'This simulation displays the policy. Only Coven can record acceptance.'));
-    if (o.summary) detail.appendChild(el('p', 'bp-summary', o.summary));
-    explanations.forEach(([label, note]) => detail.appendChild(el('p', 'bp-fine', label + ' · ' + note)));
-    box.appendChild(detail);
-  }
+  const detail = el('details', 'bp-rules');
+  const toggle = el('summary', '', 'Policy details');
+  toggle.dataset.focus = 'brief-policy-details';
+  detail.appendChild(toggle);
+  detail.open = synthetic;
 
-  const section = (title, aside) => { const s = el('div', 'bp-sec'), h = el('div', 'bp-sec-h'); h.append(el('h4', null, title)); if (aside) h.appendChild(el('em', null, aside)); s.appendChild(h); detail.appendChild(s); return s; };
+  const section = (parent, title, aside) => {
+    const s = el('section', 'bp-sec'), h = el('div', 'bp-sec-h');
+    h.appendChild(el('h4', null, title));
+    if (aside) h.appendChild(el('span', 'bp-count', aside));
+    s.appendChild(h); parent.appendChild(s); return s;
+  };
 
   // 1. Required conditions
   const met = r.conditions.filter(c => c.state === 'pass').length;
-  const req = section('Required conditions', r.conditions.length ? met + ' of ' + r.conditions.length + ' pass' : '');
+  const req = section(box, 'Required conditions', r.conditions.length ? met + ' of ' + r.conditions.length + ' pass' : '');
   if (!r.conditions.length) req.appendChild(el('p', 'bp-note', 'None required.'));
-  const commonRule = !synthetic && r.conditions.length && r.conditions.every(c => c.remediable === r.conditions[0].remediable && !c.by.length);
+  const commonRule = r.conditions.length && r.conditions.every(c => c.remediable === r.conditions[0].remediable && !c.by.length);
   const failureRule = c => c.remediable ? 'A failure may be revised.' : 'A failure stops the mission.';
   r.conditions.forEach(c => {
     const d = row(req, c.label, STATE_TEXT[c.state], c.state);
@@ -86,9 +92,11 @@ function render(doc, input) {
   if (commonRule) req.appendChild(el('p', 'bp-fine', failureRule(r.conditions[0])));
   if (!synthetic && r.conditions.length) req.appendChild(el('p', 'bp-note', 'The Brief\'s counters are simulated progress, not sealed evidence, so each condition stays unknown.'));
 
+  box.append(ladder, detail);
+
   // 2. Quality rubric (optional)
   const rb = r.rubric;
-  const rub = section('Quality rubric', rb.state === 'absent' ? 'optional' : STATE_TEXT[rb.state]);
+  const rub = section(detail, 'Quality rubric', rb.state === 'absent' ? 'optional' : STATE_TEXT[rb.state]);
   if (rb.state === 'absent') rub.appendChild(el('p', 'bp-note', 'None set. An absent rubric adds no requirement.'));
   else {
     row(rub, 'Score', (rb.score === null ? 'unknown' : round(rb.score)) + ' of ' + round(rb.scale.max) + ' · minimum ' + round(rb.minScore), rb.state);
@@ -104,20 +112,29 @@ function render(doc, input) {
 
   // 3. Iteration limits
   const L = r.limits;
-  const lim = section(synthetic ? 'Iteration limits' : 'Limits across attempts', L && L.exhausted.length ? 'used up: ' + L.exhausted.join(', ') : '');
+  const lim = section(detail, synthetic ? 'Iteration limits' : 'Limits across attempts', L && L.exhausted.length ? 'used up: ' + L.exhausted.join(', ') : '');
   if (L) {
     row(lim, 'Attempts', L.attempts.max === null ? L.attempts.used + ' · no limit set' : L.attempts.used + ' of ' + L.attempts.max,
       L.attempts.max !== null && L.attempts.used >= L.attempts.max ? 'fail' : '');
     if (L.attempts.max === null) lim.appendChild(el('p', 'bp-note', 'With no attempt limit, a failed gate can\'t lead to a revision.'));
-    L.resources.forEach(x => row(lim, (LIMIT_LABEL[x.k] || x.k) + ', all attempts', fmt(x.k, x.used) + ' of ' + fmt(x.k, x.max),
-      x.used === null ? 'unknown' : x.used >= x.max ? 'fail' : ''));
+    L.resources.forEach(x => {
+      const d = row(lim, LIMIT_LABEL[x.k] || x.k, fmt(x.k, x.used) + ' of ' + fmt(x.k, x.max),
+        x.used === null ? 'unknown' : x.used >= x.max ? 'fail' : '');
+      if (Number.isFinite(x.used) && x.max > 0) {
+        const meter = el('meter', 'bp-meter');
+        meter.min = 0; meter.max = x.max; meter.value = Math.min(x.used, x.max);
+        // The adjacent text always includes the actual usage, even over the cap.
+        meter.setAttribute('aria-hidden', 'true');
+        d.appendChild(meter);
+      }
+    });
     if (L.deadline) row(lim, 'Deadline', L.deadline, L.deadlinePassed ? 'fail' : '');
     if (L.unresolved.length) row(lim, 'Unresolved effects', L.unresolved.join(', '), 'fail');
     row(lim, 'When a limit runs out', r.onExhausted === 'stop' ? 'Stop' : 'Stop and escalate');
   }
 
   // 4. Outcome targets: not part of this slice
-  const tg = section('Outcome targets', r.targets.state === 'absent' ? 'not set' : STATE_TEXT.unknown);
+  const tg = section(detail, 'Outcome targets', r.targets.state === 'absent' ? 'not set' : STATE_TEXT.unknown);
   tg.appendChild(el('p', 'bp-note', r.targets.state === 'absent'
     ? 'Not part of this slice. Evidence-backed targets are proposed in #37.'
     : r.targets.count + ' configured, but this slice can\'t evaluate them (#37). They stay unknown.'));
@@ -138,6 +155,15 @@ function render(doc, input) {
       ev.appendChild(d);
     });
     detail.appendChild(ev);
+  }
+  if (o.summary || explanations.length) {
+    const wording = el('div', 'bp-wording');
+    wording.appendChild(el('h4', null, 'Policy wording'));
+    if (o.summary) wording.appendChild(el('p', 'bp-summary', o.summary));
+    explanations.forEach(([label, note]) => {
+      const p = el('p', 'bp-fine'); p.append(el('b', '', label + '. '), note); wording.appendChild(p);
+    });
+    detail.appendChild(wording);
   }
   if (o.note) box.appendChild(el('p', 'bp-fine', o.note));
   return box;

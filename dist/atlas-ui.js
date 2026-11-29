@@ -298,6 +298,12 @@
   function mount(client) {
     if (api) return;
     api = client;
+    // The native picker owns the first Escape, including inside a mobile sheet.
+    if (window.CSS && CSS.supports('selector(select:open)')) {
+      window.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && event.target.closest?.('.compass-select:open')) event.stopPropagation();
+      }, true);
+    }
     document.body.classList.add('atlas-enhanced');
     document.body.dataset.atlasScope = 'coven';
     document.body.classList.remove('atlas-browse-open');
@@ -450,8 +456,8 @@
     search.type = 'search'; search.placeholder = 'Search missions'; search.title = 'Search by mission, Project, familiar, state or request'; search.autocomplete = 'off';
     searchLabel.append(search);
     search.addEventListener('input', function () { missionQuery = search.value; missionScroll = sheetScroll = 0; updateMissions(api.snapshot()); $('atlasMissionList').scrollTop = 0; });
-    var projectSelectLabel = node('label', '', 'Project'), projectSelect = node('select'); projectSelect.id = 'atlasMissionProject'; projectSelectLabel.append(projectSelect);
-    var stateLabel = node('label', '', 'State'), stateSelect = node('select'); stateSelect.id = 'atlasMissionState'; stateLabel.append(stateSelect);
+    var projectSelectLabel = node('label', '', 'Project'), projectSelect = node('select', 'compass-select'); projectSelect.id = 'atlasMissionProject'; projectSelectLabel.append(projectSelect);
+    var stateLabel = node('label', '', 'State'), stateSelect = node('select', 'compass-select'); stateSelect.id = 'atlasMissionState'; stateLabel.append(stateSelect);
     [['', 'All states'], ['requests', 'Pending requests'], ['needsYou', 'Needs you'], ['active', 'Active'], ['planned', 'Planned'], ['stalled', 'Stalled'], ['sealed', 'Sealed'], ['broken', 'Broken']].forEach(function (entry) {
       var option = node('option', '', entry[1]); option.value = entry[0]; stateSelect.append(option);
     });

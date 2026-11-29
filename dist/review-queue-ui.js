@@ -1,5 +1,5 @@
 // The native dialog keeps the filtered list and its scroll position across a Psyche decision.
-window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, inspectOpening, html, plural}) {
+window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, inspectOpening, html, plural, icons}) {
   const $ = id => document.getElementById(id);
   let queueSelection = null, queueDecision = '', queueKeys = [], queueScroll = 0, queueSignature = '', queueDetailSignature = '';
   let displayedRequest, scope;
@@ -85,7 +85,8 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
       return;
     }
     const query = $('queueFilter').value.trim().toLowerCase();
-    const matches = rows.filter(r => [r.project, r.mission, r.familiar, r.title].join(' ').toLowerCase().includes(query));
+    const category = row => row.isLimit ? 'Resource limit' : 'Permission';
+    const matches = rows.filter(r => [r.project, r.mission, r.familiar || 'Requester not recorded', r.title, category(r)].join(' ').toLowerCase().includes(query));
     const signature = JSON.stringify([rows.length, matches, query]);
     if (signature === queueSignature) return;
     queueSignature = signature;
@@ -96,11 +97,18 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     list.replaceChildren();
     let previousProject;
     for (const row of matches) {
-      if (row.project !== previousProject) list.appendChild(html('h3', '', row.project));
+      if (!scope && row.project !== previousProject) list.appendChild(html('h3', '', row.project));
       previousProject = row.project;
       const button = html('button', 'queue-row'); button.type = 'button'; button.dataset.key = row.key;
+      const kind = category(row);
+      const requester = row.familiar || 'Requester not recorded';
       button.setAttribute('aria-label', [row.title, row.project, row.mission, row.familiar].filter(Boolean).join(', '));
-      button.append(html('b', '', row.title), html('span', '', [row.mission, row.familiar || (scope ? 'Requester not recorded' : '')].filter(Boolean).join(' · ')));
+      button.setAttribute('aria-description', row.familiar ? kind : kind + ' · ' + requester);
+      const mark = html('i', 'queue-mark'); mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = row.isLimit ? icons.cap : icons.ward;
+      button.classList.toggle('queue-limit', row.isLimit);
+      const meta = html('span', 'queue-meta', [!scope && row.mission, requester, kind].filter(Boolean).join(' · '));
+      button.append(mark, html('b', '', row.title), meta);
       button.addEventListener('click', () => {
         queueScroll = list.scrollTop; queueSelection = row; queueDetailSignature = '';
         syncReviewQueue(); $('queueHeading').focus();
@@ -112,7 +120,9 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
   }
   function open(origin = null) {
     scope = origin;
-    $('reviewQueue').querySelector('header small').textContent = scope ? scope.source + ' · Mission Inbox' : 'Coven Inbox';
+    $('queueScope').textContent = scope ? 'Mission inbox · ' + scope.project : 'Coven inbox';
+    $('queueSource').textContent = scope?.source || '';
+    $('queueSource').hidden = !scope;
     queueSelection = null; queueDecision = ''; displayedRequest = null;
     queueSignature = ''; $('queueFilter').value = ''; $('reviewQueue').showModal();
     syncReviewQueue(); $('queueList').scrollTop = queueScroll = 0;

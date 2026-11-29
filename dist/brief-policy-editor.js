@@ -34,7 +34,7 @@ function render(doc, brief, onChange, policyApi) {
   }
 
   if (brief.success === undefined) {
-    box.append(el('p', 'bp-fine', 'The Brief\'s deliverables and floors are already required. Add success criteria to require more evidence, a quality rubric or an attempt limit.'),
+    box.append(el('p', 'bp-fine', 'Deliverables and minimum targets are required. Add evidence, a rubric or an attempt limit.'),
       button('Add success criteria', 'bp-add', () => { brief.success = BP.draftSuccess(); redraw('bp-c-review'); changed(); }));
     return box;
   }

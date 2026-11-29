@@ -32,6 +32,20 @@ try {
       await page.goto(new URL('#/coven', url).href);
       await activate(loc(mobile ? '#atlasMobileMissions' : '#atlasMissions'));
       const project = loc('#atlasMissionProject');
+      if (await project.evaluate(el => getComputedStyle(el).appearance === 'base-select')) {
+        const state = loc('#atlasMissionState');
+        await activate(state);
+        await page.waitForFunction(() => document.querySelector('#atlasMissionState').matches(':open'));
+        await page.keyboard.press('Escape');
+        assert.ok(await loc('#atlasMissionBrowser').isVisible(), 'Escape closes just the state picker');
+        assert.equal(await state.inputValue(), '');
+        await activate(state);
+        const activeOption = state.locator('option[value="active"]');
+        if (mobile) await activeOption.tap();
+        else { await page.keyboard.press('a'); await page.keyboard.press('Enter'); }
+        assert.equal(await state.inputValue(), 'active');
+        await activate(loc('#atlasMissionReset'));
+      }
       if (mobile) await project.selectOption('psyche-build');
       else {
         await reach(project);
@@ -56,16 +70,77 @@ try {
       }
       assert.equal(await lead.getAttribute('aria-checked'), 'true');
       await activate(loc('#nmCustomize'));
+      const editor = loc('#missionEditor:modal');
+      await editor.waitFor();
+      const bounds = await editor.boundingBox(), submit = await loc('#raise').boundingBox();
+      assert.ok(bounds.width >= Math.min(1250, width * .95), 'expanded editor uses the viewport width');
+      assert.ok(bounds.height >= Math.min(920, height * .94), 'expanded editor uses the viewport height');
+      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height + 1);
+      assert.ok(submit.y >= bounds.y && submit.y + submit.height <= bounds.y + bounds.height);
+      await page.keyboard.press('Escape');
+      await loc('#nmCustomize:focus').waitFor();
+      assert.ok(await editor.count() === 0);
+      assert.equal(await loc('#nmName').inputValue(), name);
+      assert.equal(await lead.getAttribute('aria-checked'), 'true');
+      await activate(loc('#nmCustomize'));
+      await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
+      await activate(btn('Feature build'));
+      await activate(loc('#nmBrief summary').filter({hasText:'Minimum targets'}));
+      const target = loc('.stp').filter({has: loc('[data-id="fl-tests+"]')});
+      assert.match(await target.innerText(), /Minimum 10 for codebase/);
+      const sourcesUp = loc('[data-id="fl-sources+"]'), sourcesDown = loc('[data-id="fl-sources-"]');
+      await activate(sourcesUp);
+      await activate(sourcesDown);
+      await loc('[data-id="fl-sources+"]:focus').waitFor();
+      assert.equal(await sourcesDown.isDisabled(), true);
+      const targetGrid = loc('#nmBrief [data-k="floor"] .dr-b');
+      const geometry = await targetGrid.evaluate(el => ({
+        overflow: el.scrollWidth - el.clientWidth,
+        columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+      }));
+      assert.ok(geometry.overflow <= 1);
+      if (width === 1440) assert.equal(geometry.columns, 2);
+      if (width === 390) assert.equal(geometry.columns, 1);
+      assert.match(await loc('#nmOverviewFacts').textContent(), /800k tokens.*18 subagents/);
+      await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
+      await activate(btn('Create documentation'));
+      assert.equal(await lead.getAttribute('aria-checked'), 'true', 'an explicit lead survives template selection');
       await activate(loc('#nmBrief summary').filter({hasText:'Resource limits'}));
       const more = loc('[data-id="cp-minutes+"]');
       const time = more.locator('..').locator('output');
       const before = await time.innerText();
       await activate(more);
+      await time.filter({hasText: /^75 min$/}).waitFor();
       const changed = await time.innerText();
       assert.notEqual(changed, before);
       await activate(loc('#raise'));
       await loc('#missionDetailTitle').filter({hasText:name}).waitFor();
-      assert.ok((await loc('#inspect').innerText()).includes(changed), 'saved brief shows the chosen time limit');
+      const saved = await loc('#inspect').innerText();
+      assert.ok(saved.includes(changed), 'saved brief shows the chosen time limit');
+      assert.ok(saved.includes('Documentation as MD'), 'the saved brief retains the documentation deliverable');
+      const grip = loc('#inspectGrip'), details = loc('#inspect');
+      if (mobile) {
+        assert.equal(await grip.isVisible(), false, 'the mobile details sheet owns its viewport');
+      } else {
+        const panelWidth = async () => Math.round((await details.boundingBox()).width);
+        const initial = await panelWidth(), handle = await grip.boundingBox();
+        const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 96, y, {steps: 5});
+        await page.mouse.up();
+        assert.equal(await panelWidth(), initial + 96);
+        await grip.press('ArrowLeft');
+        assert.equal(await panelWidth(), initial + 72);
+        await grip.press('End');
+        assert.equal(await panelWidth(), Number(await grip.getAttribute('aria-valuemax')));
+        const footer = await loc('.atlas-map-footer').boundingBox();
+        assert.ok(footer.x >= (await details.boundingBox()).x + await panelWidth());
+        await grip.press('Home');
+        assert.equal(await panelWidth(), Number(await grip.getAttribute('aria-valuemin')));
+        await grip.dblclick();
+        assert.equal(await panelWidth(), initial);
+      }
       await activate(btn('Close details'));
       const floor = btn('Focus Cody group on ' + name);
       await floor.waitFor();
