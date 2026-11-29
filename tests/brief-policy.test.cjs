@@ -47,6 +47,20 @@ test('unknown never counts as met: a missing condition or an unscored rubric wai
   assert.equal(none.next.reason, 'evidence-missing');
 });
 
+test('a grade needs an attempt identifier on both the candidate and the evaluation', () => {
+  for (const attemptId of [undefined, null, '', '   ', 0]) {
+    const unbound = {digest: CAND.digest};
+    if (attemptId !== undefined) unbound.attempt = attemptId;
+    for (const [candidate, graded] of [[unbound, unbound], [CAND, unbound], [unbound, CAND]]) {
+      const r = run(policy(), record({candidate, evaluations: [evaluation({candidate: graded})]}));
+      assert.equal(r.eligible, false);
+      assert.equal(r.evaluations[0].reason, 'missing-attempt');
+      assert.equal(r.evaluations[0].evidence[0].id, 'evi_1');
+      assert.equal(action(r), 'wait-for-evidence');
+    }
+  }
+});
+
 test('an evaluation that cites no sealed evidence, or no evaluator, is never counted', () => {
   for (const bad of [{evidence: []}, {evidence: [{id: 'evi_1'}]}, {evaluator: null}, {evaluator: {method: 'x'}}]) {
     const r = run(policy(), record({evaluations: [evaluation(bad)]}));
