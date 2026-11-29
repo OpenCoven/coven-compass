@@ -15,6 +15,8 @@ sh scripts/verify-checkout.sh         # same command (wrapper kept from #6)
 
 Verification checks the public site, source, Node suite, and crown. Use Node.js 24 and Python 3.10+. Preview locally with `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Reuse port 8000 for the user-facing preview across revisions. When switching checkouts, confirm which directory the Compass listener serves before replacing it on that port. Close temporary preview servers after verification.
 
+**Browser QA, one command.** Install Playwright 1.64.1 outside the checkout (see the header of `scripts/browser-qa-matrix.mjs`), serve `dist/`, and run `node scripts/browser-qa-matrix.mjs --playwright <install> --url <served-url> --out <dir outside the repo>`. It verifies the served files and runs every `scripts/*-qa.mjs` in each engine, mode and fixture it supports. It writes `browser-qa-evidence.json` with the revision, browser versions, and each job's command, exit code and counts, and exits non-zero on any failure or a Playwright version mismatch. Use `--only <script>` and `--engine <chromium|webkit>` for a focused run. Add a new `scripts/*-qa.mjs` to its matrix, or `tests/browser-qa-matrix.test.cjs` fails.
+
 Commit any regenerated `tests/evidence/current.json`. GitHub Actions is disabled. The [security policy](SECURITY.md#public-repository-protections) lists the required merge check.
 
 ## Where to make a change
@@ -75,7 +77,7 @@ Keep `tests/fixtures/` (the pinned baseline) and the dated audits in `tests/evid
 | `dist/seal-lab.js`, `dist/semantic-map.css` | Isolated seal explorer; scope-specific scene visibility |
 | `tests/*.test.cjs` | Node tests using DOM facades; `tests/fixtures/` pins the v2 reference source |
 | `tests/evidence/` | `current.json` (generated) and historical JSON audits |
-| `scripts/` | `verify-all.mjs`, `check-source.mjs`, `test-atlas-crown.mjs`, `scan-secrets.py` |
+| `scripts/` | `verify-all.mjs`, `check-source.mjs`, `test-atlas-crown.mjs`, `scan-secrets.py`, and `browser-qa-matrix.mjs` (every browser script in one command) |
 | `docs/handoff/` | Architecture, plan, acceptance, security, decisions: the editable doc source |
 | `docs/discovery/` | Dated discovery records, including the original pinned packet and the reviewed summary. Preserve the original evidence. |
 | `examples/` | Inert conceptual JSON, not wire schemas |
@@ -84,8 +86,8 @@ For a function-level map of `dist/index.html`, see [chapter 01 §4](docs/handoff
 
 ## Evidence and status vocabulary
 
-- **Evidence level:** `static` | `unit` | `browser` | `daemon` | `packaged CLI` | `remote Host`. verify-all establishes `static` and `unit` only. Browser evidence comes from `scripts/browser-qa.mjs` (headless Chromium, run outside verify-all; see its header). The [mission discovery report](tests/evidence/browser-qa-2026-11-20-mission-discovery.json) records the tested Git revision, keyboard journeys, compact-label control and fixture checks. Physical keyboards, screen readers, real touch and Safari remain separate qualification work under #39.
-- **Check the 2D restriction in a browser.** With the external Playwright install described in `scripts/browser-qa.mjs`, copy `scripts/plan-qa.mjs` to the same directory and run `node plan-qa.mjs http://127.0.0.1:18433/` against the local preview. This exercises legacy preferences, input, camera controls and the Seal lab.
+- **Evidence level:** `static` | `unit` | `browser` | `daemon` | `packaged CLI` | `remote Host`. verify-all establishes `static` and `unit` only. Browser evidence comes from `scripts/browser-qa-matrix.mjs`, which runs `scripts/browser-qa.mjs` and every other browser script in headless Chromium and WebKit outside verify-all. The [mission discovery report](tests/evidence/browser-qa-2026-11-20-mission-discovery.json) records the tested Git revision, keyboard journeys, compact-label control and fixture checks. Physical keyboards, screen readers, real touch and Safari remain separate qualification work under #39.
+- **Check the 2D restriction in a browser.** Run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:18433/ --out <dir> --only plan-qa` against the local preview. This exercises legacy preferences, input, camera controls and the Seal lab.
 - **Reproduce mission discovery.** Follow the [clean-checkout steps](START_HERE.md#verify-a-clean-checkout) and the external setup at the top of `scripts/browser-qa.mjs`. Run `node browser-qa.mjs http://127.0.0.1:18433/ ./shots ./qa.json <candidate-sha> --keyboard-only`. Use `--webkit` and separate output paths for the WebKit run. The report records Tab counts, focused controls, inspector return and permalink reload. Omit `--keyboard-only` to also exercise projection fixtures and replay. The performance benchmark has its own pinned browser setup.
 - **Verify a served revision.** From the checkout, run `node scripts/verify-served.mjs https://coven-compass.vercel.app/ <deployed-sha>` to compare the public root and every tracked file under `dist/` with Git. Then use that URL and SHA in the browser command above and omit `--keyboard-only` for the full journey.
 - **Measure map performance.** Use the [browser workload and rerun instructions](docs/map-performance.md) for first-load timings, verified interaction traces and repeated navigation at a pinned revision.
@@ -108,7 +110,7 @@ For a function-level map of `dist/index.html`, see [chapter 01 §4](docs/handoff
 - [docs/handoff/09-security-and-authority.md](docs/handoff/09-security-and-authority.md): authority boundaries
 - [docs/handoff/15-scalable-atlas-layout.md](docs/handoff/15-scalable-atlas-layout.md): layout, crown, and presentation contract
 
-Run `scripts/project-preview-qa.mjs` using the same external Playwright installation as `scripts/browser-qa.mjs`. Serve `dist/`, copy the script beside that installation, and run `node project-preview-qa.mjs http://127.0.0.1:8000/` to exercise Coven previews and task inspection on desktop and portrait layouts. The test imports its own recording with unstaffed tasks. It follows a Project from the overview through its task inspector, filtered mission search and focus return, then opens an invalid permalink.
+Run `scripts/project-preview-qa.mjs` through the browser QA runner: serve `dist/` and run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:8000/ --out <dir> --only project-preview` to exercise Coven previews and task inspection on desktop and portrait layouts. The test imports its own recording with unstaffed tasks. It follows a Project from the overview through its task inspector, filtered mission search and focus return, then opens an invalid permalink.
 
 ## Secret checks
 

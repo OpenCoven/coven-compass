@@ -44,3 +44,21 @@ test('mission captions keep their preferred stack until a familiar intersects it
   assert.ok(placed.every(row => row.x > seal.x + seal.width && row.x + row.width <= frame.x + frame.width));
   assert.equal(placeMissionCaption(rows, anchor, radius, frame, [frame]), null);
 });
+
+test('a moved mission name stays aligned with its own seal', () => {
+  const frame = {x: 0, y: 0, width: 400, height: 400};
+  const anchor = {x: 100, y: 100}, radius = 30;
+  const seal = {x: 70, y: 70, width: 60, height: 60};
+  const name = [{x: 80, y: 136, width: 40, height: 10}];
+  const aligned = r => ((r.y + r.height <= anchor.y - radius || r.y >= anchor.y + radius) && Math.abs(r.x + r.width / 2 - anchor.x) < 1) ||
+    ((r.x + r.width <= anchor.x - radius || r.x >= anchor.x + radius) && Math.abs(r.y + r.height / 2 - anchor.y) < 2);
+  const beside = r => Math.abs(r.y + r.height / 2 - anchor.y) < 2 && (r.x + r.width <= anchor.x - radius || r.x >= anchor.x + radius);
+  // Below, above and both sides are taken; only diagonal corners remain near the seal.
+  const blocked = [seal, {x: 60, y: 130, width: 80, height: 270}, {x: 70, y: 0, width: 60, height: 70}, {x: 130, y: 85, width: 270, height: 30}, {x: 0, y: 85, width: 70, height: 30}];
+  const free = placeMissionCaption(name, anchor, radius, frame, blocked);
+  assert.ok(free && !aligned(free[0]), 'without alignment the name takes a diagonal corner');
+  assert.equal(placeMissionCaption(name, anchor, radius, frame, blocked, true), null);
+  // With the right side open, the name sits beside its seal, centered on it.
+  const side = placeMissionCaption(name, anchor, radius, frame, blocked.filter(box => box.x !== 130), true);
+  assert.ok(side && beside(side[0]));
+});

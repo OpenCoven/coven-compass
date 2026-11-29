@@ -25,31 +25,22 @@ Val can merge the qualified integration PR once with a merge commit to preserve 
 
 ## Reproduce the qualification
 
-Use Node 24, Python 3 and Playwright 1.64.1 with its Chromium and WebKit binaries. Install browser tooling outside the checkout. From the candidate root, set `qa` to that external directory and serve the site in a separate terminal.
+Use Node 24, Python 3 and Playwright 1.64.1 with its Chromium and WebKit binaries. Install browser tooling outside the checkout, set `qa` to that external directory, and serve the site in a separate terminal.
 
 ```sh
+mkdir -p "$qa" && (cd "$qa" && npm init -y && npm i --save-exact playwright@1.64.1 && npx playwright install chromium webkit)
 npm --prefix src ci
 node scripts/verify-all.mjs --check
 python3 -m http.server 18575 --bind 127.0.0.1 --directory dist
 ```
 
+[`scripts/browser-qa-matrix.mjs`](../scripts/browser-qa-matrix.mjs) runs every `scripts/*-qa.mjs` in each engine, mode and fixture it supports, including the mission journey, history, request, bookmark, approval replay, preview and 2D checks. It first verifies the served files against the checkout. It writes one evidence file and exits non-zero if a job fails, a requested filter matches no jobs for the selected engines, the served files cannot be verified, or the Playwright version differs from the pin.
+
 ```sh
-url=http://127.0.0.1:18575
-shots=$(mktemp -d)
-cp scripts/mission-{journey-qa,history-qa,request-qa,history-performance}.mjs scripts/{approval-replay,replay-bookmark,project-preview,plan}-qa.mjs "$qa/"
-node scripts/verify-served.mjs "$url/" "$(git rev-parse HEAD)"
-for engine in chromium webkit; do
-  COMPASS_JOURNEY_SHOTS="$shots" node "$qa/mission-journey-qa.mjs" "$url" "$engine" || exit 1
-  for mode in keyboard touch landscape; do
-    node "$qa/mission-history-qa.mjs" "$url" "$engine" "$mode" tests/recordings/mission-history.jsonl "$shots" || exit 1
-  done
-  node "$qa/mission-request-qa.mjs" "$url" tests/recordings/approval-replay.jsonl "$engine" || exit 1
-  node "$qa/replay-bookmark-qa.mjs" "$url" tests/recordings/approval-replay.jsonl "$engine" "$shots" || exit 1
-done
-node "$qa/approval-replay-qa.mjs" "$url" tests/recordings/approval-replay.jsonl
-node "$qa/project-preview-qa.mjs" "$url"
-node "$qa/plan-qa.mjs" "$url"
-node "$qa/mission-history-performance.mjs" "$url"
+node scripts/browser-qa-matrix.mjs --playwright "$qa" --url http://127.0.0.1:18575/ --out "$(mktemp -d)"
+cp scripts/mission-history-performance.mjs "$qa/" && node "$qa/mission-history-performance.mjs" http://127.0.0.1:18575/
 ```
+
+The performance benchmark is not a pass/fail check, so it runs separately.
 
 The creation check reads the saved time limit and measures the selected task plane, each painted agent, and the detail card across a resize and after opening Psyche. The history check compares equal-timestamp events by trace position and checks the mission, range, scroll, and focused control on return. The dense-map runner reports its workload and five individual timings using the browser clock. These are local browser measurements. Physical-device accessibility and a supported capacity budget have separate tracking issues, #39 and #40.

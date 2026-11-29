@@ -30,7 +30,7 @@ npm --prefix src ci
 node scripts/verify-all.mjs --check
 ```
 
-Serve `dist/` with `python3 -m http.server 18433 --bind 127.0.0.1 --directory dist`. If that port is busy, choose a free port and use it in both the server and runner commands. From the checkout, run `node scripts/verify-served.mjs http://127.0.0.1:18433/ <commit>` before capturing browser evidence. Install the browser tools outside the repository using the [browser runner setup](scripts/browser-qa.mjs). Record the served revision, browser engine, runner mode, exit code and report location.
+Serve `dist/` with `python3 -m http.server 18433 --bind 127.0.0.1 --directory dist`. If that port is busy, choose a free port and use it in both the server and runner commands. From the checkout, run `node scripts/verify-served.mjs http://127.0.0.1:18433/ <commit>` before capturing browser evidence. Install the browser tools outside the repository using the [browser QA runner setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:18433/ --out <dir>`. It checks the served revision itself and records the browser versions, each job's command, exit code and counts in one evidence file.
 
 ## Migrating a module to TypeScript
 
