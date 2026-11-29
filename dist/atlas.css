@@ -1834,7 +1834,7 @@ body.atlas-enhanced #atlasProjects { display: grid; gap: 2px; max-height: none; 
 
 /* Mission identity, activity, and navigation each have a dedicated row. */
 body.atlas-enhanced .mission-header .mission-path {
-  display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 1px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
 }
 @media (max-width: 680px) and (orientation: portrait) {
   body.atlas-enhanced .inspect .mission-path .mission-title {
@@ -1969,3 +1969,19 @@ body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="coven"] #atlasMobile
   .mission-header .mission-activity:has(> .mission-header-state) { flex-wrap: nowrap; }
   .mission-header-state { flex: none; }
 }
+
+#atlasSidebar .atlas-search-mission { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding-inline-start: 13px; }
+.atlas-search-title { font-weight: 600; }
+.atlas-search-parent { color: var(--muted-foreground); font-size: .87em; }
+body.atlas-enhanced .inspect .mission-path :is(.mission-title, .mission-context) {
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+body.atlas-enhanced .inspect .mission-path .mission-word { display: inline; white-space: normal; }
+
+.mission-identity.search-return {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.mission-identity.search-return [data-focus="mission-back"] {
+  width: auto; justify-self: start; padding-inline: 8px; color: var(--primary-hi); font-size: 13px;
+}
+.mission-identity.search-return .mission-path { grid-column: 1 / -1; grid-row: 2; }
