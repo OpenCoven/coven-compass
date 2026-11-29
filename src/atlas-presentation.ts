@@ -8,7 +8,7 @@ interface Window {
   CovenAtlasPresentation: {
     detailVisible(previous: boolean, pixels: number, enter: number, exit: number): boolean;
     primaryRequest<T extends TimedRequest>(requests: readonly T[], preferred?: string | null): T | undefined;
-    placeMissionCaption(rows: CompassRect[], anchor: CompassPoint, radius: number, frame: CompassRect, occupied: readonly CompassRect[]): CompassRect[] | null;
+    placeMissionCaption(rows: CompassRect[], anchor: CompassPoint, radius: number, frame: CompassRect, occupied: readonly CompassRect[], alignName?: boolean): CompassRect[] | null;
     placeAnnotation(anchor: CompassPoint, size: CompassSize, frame: CompassRect, occupied: readonly CompassRect[], gap?: number, leader?: boolean): (CompassRect & {end: CompassPoint}) | null;
   };
 }
@@ -69,11 +69,22 @@ interface Window {
     return null;
   }
 
+  // An unselected name is read as belonging to the nearest seal, so it sits straight above, below or beside
+  // its own seal, centered on it. A diagonal spot can sit closer to a neighbouring seal than to its own.
+  function alignedWith(r: CompassRect, anchor: CompassPoint, radius: number) {
+    const vertical = (r.y + r.height <= anchor.y - radius || r.y >= anchor.y + radius) && Math.abs(r.x + r.width / 2 - anchor.x) < 1;
+    const beside = (r.x + r.width <= anchor.x - radius || r.x >= anchor.x + radius) && Math.abs(r.y + r.height / 2 - anchor.y) < 2;
+    return vertical || beside;
+  }
+
   // All rectangles use viewport pixels, including SVG hit areas and text at the user's font size.
-  function placeMissionCaption(rows: CompassRect[], anchor: CompassPoint, radius: number, frame: CompassRect, occupied: readonly CompassRect[]): CompassRect[] | null {
+  // With alignName, the first row carries the mission name: it moves only to a position aligned with its seal,
+  // and with no such position the caller lists the mission instead.
+  function placeMissionCaption(rows: CompassRect[], anchor: CompassPoint, radius: number, frame: CompassRect, occupied: readonly CompassRect[], alignName = false): CompassRect[] | null {
     const clear = (r: CompassRect) => r.x >= frame.x && r.y >= frame.y &&
       r.x + r.width <= frame.x + frame.width && r.y + r.height <= frame.y + frame.height &&
       !occupied.some(box => overlaps(r, box));
+    const named = (r: CompassRect) => !alignName || alignedWith(r, anchor, radius);
     if (rows.every((r, i) => clear(r) && !rows.slice(0, i).some(other => overlaps(r, other)))) return rows;
     const gap = 3, width = Math.max(...rows.map(r => r.width));
     const height = rows.reduce((total, r) => total + r.height, gap * (rows.length - 1));
@@ -88,7 +99,7 @@ interface Window {
         top += r.height + gap;
         return box;
       });
-      if (placed.every(clear)) return placed;
+      if (placed.every(clear) && named(placed[0])) return placed;
     }
     // In a narrow gap the title can stay centered while its action moves to another side.
     // At most three rows participate (title, state, tasks). Try aligned positions first.
@@ -124,7 +135,7 @@ interface Window {
       const unique = new Map<string, CompassRect>();
       for (const candidate of candidates) {
         const key = Math.round(candidate.x) + ',' + Math.round(candidate.y);
-        if (!unique.has(key) && clear(candidate)) unique.set(key, candidate);
+        if (!unique.has(key) && clear(candidate) && (index || named(candidate))) unique.set(key, candidate);
         if (unique.size === 20) break;
       }
       return [...unique.values()];

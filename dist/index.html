@@ -3481,7 +3481,7 @@ function layoutMapLabels(captions) {
     }
     const paired = nodes.length === 3 && !s.resourceText.textContent &&
       placePairedCaption(rows, {x, y}, s.diameter / 2, captionFrame, occupied);
-    const placed = paired || placeMissionCaption(rows, {x, y}, s.diameter / 2, captionFrame, occupied);
+    const placed = paired || placeMissionCaption(rows, {x, y}, s.diameter / 2, captionFrame, occupied, nodes[0] === s.name && s.id !== c.sel);
     if (placed) {
       for (const [i, box] of placed.entries()) {
         const dx = box.x - rows[i].x, dy = box.y - rows[i].y;
@@ -3638,6 +3638,9 @@ $('vAll').addEventListener('click', () => {
   if (cam.locked) return;
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   atlasScope = 'coven'; document.body.dataset.atlasScope = 'coven';
+  // The Project's caption list shortens the stage. Clear it before the overview measures the stage,
+  // or the overview is built for the outgoing height and again once the list hides.
+  showMissionCaptions([]);
   drawNew();
   window.CovenMobileUI?.settleMapViewport();
   atlasFitScene(true);

@@ -233,7 +233,7 @@ function rubricState(policy, current) {
 }
 
 // Limits are cumulative over every recorded attempt. Nothing in a record can reset them.
-function limitState(policy, record, now) {
+function limitState(policy, record, now, failedGate) {
   const attempts = Array.isArray(record.attempts) ? record.attempts.filter(isRecord) : [];
   const l = policy.limits, exhausted = [];
   const resources = Object.keys(l.resources).map(k => {
@@ -246,8 +246,8 @@ function limitState(policy, record, now) {
   const deadlinePassed = l.deadline !== null && finite(now) && now >= Date.parse(l.deadline);
   if (deadlinePassed) exhausted.push('deadline');
   // An attempt with effects marked unresolved blocks a retry. So does any earlier attempt whose effects were
-  // never shown to be settled. Only the latest attempt may still be in progress.
-  const unresolved = attempts.filter((a, i) => a.effects === 'unresolved' || (i < attempts.length - 1 && a.effects !== 'settled'));
+  // never shown to be settled. Once a gate fails, the latest attempt must also settle before a revision.
+  const unresolved = attempts.filter((a, i) => a.effects === 'unresolved' || ((failedGate || i < attempts.length - 1) && a.effects !== 'settled'));
   return {attempts: {used: attempts.length, max: l.maxAttempts}, resources, deadline: l.deadline, deadlinePassed, exhausted,
     usageUnknown: resources.some(r => r.used === null), unresolved: unresolved.map(a => a.id || '?')};
 }
@@ -269,8 +269,8 @@ function evaluate(policyInput, recordInput, now) {
   const conditions = conditionStates(policy, current);
   const rubric = rubricState(policy, current);
   const targets = policy.targets.length ? {state: 'unknown', count: policy.targets.length} : {state: 'absent', count: 0};
-  const limits = limitState(policy, record, now);
   const failed = conditions.some(c => c.state === 'fail') || rubric.state === 'fail';
+  const limits = limitState(policy, record, now, failed);
   const unknown = conditions.some(c => c.state === 'unknown') || rubric.state === 'unknown' || targets.state === 'unknown';
   const qualification = failed ? 'not-met' : unknown ? 'unknown' : 'met';
   const shown = evaluations.map(e => ({id: e.id, status: e.status, reason: e.reason, why: e.reason ? EVALUATION_REASONS[e.reason] : null,
