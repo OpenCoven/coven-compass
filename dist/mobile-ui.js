@@ -231,7 +231,10 @@
       nativeOpen = !!openNativeDialog();
       syncAdaptiveChrome();
       records.forEach(function (rec) {
-        if (mobile) portal(rec); else restorePortal(rec);
+        // A native modal owns its form until the editor returns it to the map.
+        if (!rec.el.closest('dialog[open]')) {
+          if (mobile) portal(rec); else restorePortal(rec);
+        }
         var open = rec.el.isConnected && !rec.el.hidden;
         if (open && !rec.open) {
           rec.returnFocus = rec.el.contains(focused) ? rec.lastOutside : focused;

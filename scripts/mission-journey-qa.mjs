@@ -56,6 +56,18 @@ try {
       }
       assert.equal(await lead.getAttribute('aria-checked'), 'true');
       await activate(loc('#nmCustomize'));
+      const editor = loc('#missionEditor:modal');
+      await editor.waitFor();
+      const bounds = await editor.boundingBox(), submit = await loc('#raise').boundingBox();
+      assert.ok(bounds.width >= Math.min(900, width * .9), 'expanded editor uses the viewport');
+      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height + 1);
+      assert.ok(submit.y >= bounds.y && submit.y + submit.height <= bounds.y + bounds.height);
+      await page.keyboard.press('Escape');
+      await loc('#nmCustomize:focus').waitFor();
+      assert.ok(await editor.count() === 0);
+      assert.equal(await loc('#nmName').inputValue(), name);
+      assert.equal(await lead.getAttribute('aria-checked'), 'true');
+      await activate(loc('#nmCustomize'));
       await activate(loc('#nmBrief summary').filter({hasText:'Resource limits'}));
       const more = loc('[data-id="cp-minutes+"]');
       const time = more.locator('..').locator('output');

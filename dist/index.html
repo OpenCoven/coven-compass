@@ -1631,6 +1631,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
               </div>
               <div class="em-act"><span class="nm-foot" id="czFoot"></span><button class="btn pri" id="czGo" type="submit">Create project</button></div>
             </form>
+            <dialog id="missionEditor" aria-labelledby="nmTitle"></dialog>
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="hd-m" id="emptyName"></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close" hidden>×</button></div>
               <div class="mobile-form-body">
@@ -1643,7 +1644,7 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
                 <div class="nm-leads" id="nmLeads" role="radiogroup" aria-labelledby="nmLeadL"></div>
                 <details id="nmPermissions"><summary>Lead permissions</summary><ul class="nm-terms" id="nmTerms"></ul></details>
               </div>
-              <div class="nm-sec nm-settings"><div class="nm-section-head"><span class="nm-l">Mission brief</span><button class="btn sm" id="nmCustomize" type="button" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
+              <div class="nm-sec nm-settings"><div class="nm-section-head"><span class="nm-l">Mission brief</span><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
               </div>
               <div class="em-act"><span class="nm-foot" id="nmFoot"></span><button class="btn pri" id="raise" type="submit">Create mission</button></div>
             </form>
@@ -4596,7 +4597,7 @@ $('lcard').addEventListener('click', ev => ev.stopPropagation());
 $('notes').addEventListener('click', ev => ev.stopPropagation());
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  if (ev.defaultPrevented || composingInput(ev)) return;
+  if (ev.defaultPrevented || composingInput(ev) || $('missionEditor').open) return;
   if (!$('cpModal').hidden) return closeWheel();
   if (!$('keyModal').hidden) return closeKey();
   const open = document.querySelector('details.pill[open]');
@@ -5625,6 +5626,7 @@ function drawNew() {
   }
   if (prompt) { prompt.hidden = atlasScope === 'coven' || !bare || show || cz.open; $('emptyNew').disabled = !ok; $('emptyNew').title = ok ? 'Open a new mission' : 'Go live to open a mission'; }
   stage.classList.toggle('composing', show || cz.open);
+  syncMissionEditor();
   if (!show) return;
   $('nmLeadL').textContent = nm.match && nm.match.k === nm.lead && !nm.leadTouched ? `Mission lead · suggested for “${nm.match.words[0]}”` : 'Mission lead';
   $('nmTitle').textContent = EM ? 'Edit brief' : 'New mission'; $('raise').textContent = EM ? 'Save brief' : 'Create mission'; $('nmLeadSec').hidden = !!EM;
@@ -5663,11 +5665,37 @@ function closeNew() {
   const trigger = (returnToBrief && $('inspect').querySelector('[data-focus="edit-brief"]')) || $('emptyNew');
   if (trigger && !trigger.closest('[hidden],[inert]') && !trigger.disabled) trigger.focus({preventScroll: true});
 }
+// Reparent the existing form so the summary and the modal share a single draft.
+function syncMissionEditor() {
+  const dialog = $('missionEditor'), form = $('empty');
+  const expanded = !form.hidden && !$('nmBrief').hidden;
+  if (expanded === dialog.open) return;
+  if (expanded) {
+    dialog.appendChild(form);
+    dialog.showModal();
+  } else {
+    dialog.close();
+    dialog.after(form);
+  }
+  window.CovenMobileUI?.sync();
+  if (!form.hidden) {
+    $('nmCustomize').focus();
+    if (expanded) form.querySelector('.nm-settings').scrollIntoView({block: 'nearest'});
+  }
+}
+$('missionEditor').addEventListener('cancel', ev => {
+  ev.preventDefault();
+  if (composingText.has(document.activeElement)) return;
+  if (nm.edit) closeNew(); else setBriefExpanded(false);
+});
+$('missionEditor').addEventListener('click', ev => ev.stopPropagation());
 function setBriefExpanded(expanded) {
   $('nmBrief').hidden = !expanded;
   $('nmPreview').hidden = expanded;
   $('nmCustomize').setAttribute('aria-expanded', String(expanded));
   $('nmCustomize').textContent = expanded ? 'Show summary' : 'Customize';
+  $('nmCustomize').setAttribute('aria-haspopup', expanded ? 'false' : 'dialog');
+  syncMissionEditor();
 }
 $('nmCustomize').onclick = () => setBriefExpanded($('nmBrief').hidden);
 function labelMissionLead(button, k) {

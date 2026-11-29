@@ -1374,6 +1374,72 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 #historySubject { overflow-wrap: anywhere; font-weight: 550; }
 #historySubject:not([hidden]) + #historyMapNote { color: var(--muted-foreground); font-size: .9em; }
 /* Mission creation keeps the outcome and lead in view while the brief stays editable. */
+/* Expanded mission brief. Only the field area scrolls, keeping both actions
+   visible when the viewport shrinks or the brief grows. */
+#missionEditor {
+  --editor-gutter: clamp(8px, 2vmin, 24px);
+  --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top)) - max(var(--editor-gutter), env(safe-area-inset-bottom)));
+  position: fixed;
+  inset: auto;
+  top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top)) + var(--editor-height) / 2);
+  left: calc(var(--viewport-left, 0px) + var(--viewport-width, 100vw) / 2);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(960px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left), env(safe-area-inset-right))));
+  max-width: none;
+  max-height: var(--editor-height);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  container: mission-editor / inline-size;
+}
+#missionEditor::backdrop { background: rgb(8 8 12 / 74%); }
+body.atlas-enhanced #missionEditor > #empty {
+  position: static;
+  transform: none;
+  animation: none;
+  width: 100%;
+  max-height: calc(var(--editor-height) - 2px);
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  background: var(--card);
+  user-select: text;
+}
+#missionEditor #empty > :is(.hd, .em-act) {
+  position: static;
+  flex: none;
+  padding-inline: clamp(12px, 2.5cqi, 24px);
+}
+#missionEditor #empty .hd-t { font-size: 1.2em; }
+#missionEditor #empty .mobile-form-body {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#missionEditor #nmBrief p { max-width: 65ch; }
+#missionEditor .nm-sec { padding: clamp(12px, 2.5cqi, 24px); }
+@container mission-editor (min-width: 720px) {
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+  }
+  #missionEditor #nmLeadSec { grid-column: 1; grid-row: 2; }
+  #missionEditor #empty .mobile-form-body:has(#nmLeadSec:not([hidden])) .nm-settings {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
+    background: var(--card-raised);
+  }
+}
+
 #empty .hd { background: var(--card); padding-block: 9px; }
 #empty .hd-t { font-size: 1.08em; font-weight: 600; }
 #empty #emptyName { margin-inline-start: auto; }
