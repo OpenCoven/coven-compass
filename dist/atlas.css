@@ -1953,3 +1953,8 @@ body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="coven"] #atlasMobile
   border-color: currentColor;
   color: var(--attention);
 }
+
+@media (max-width: 359px) {
+  .mission-header .mission-activity:has(> .mission-header-state) { flex-wrap: nowrap; }
+  .mission-header-state { flex: none; }
+}
