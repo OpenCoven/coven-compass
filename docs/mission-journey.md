@@ -34,7 +34,7 @@ node scripts/verify-all.mjs --check
 python3 -m http.server 18575 --bind 127.0.0.1 --directory dist
 ```
 
-[`scripts/browser-qa-matrix.mjs`](../scripts/browser-qa-matrix.mjs) runs every `scripts/*-qa.mjs` in each engine, mode and fixture it supports, including the mission journey, history, request, bookmark, approval replay, preview and 2D checks. It first verifies the served files against the checkout. It writes one evidence file and exits non-zero if any job fails or the Playwright version differs from the pin.
+[`scripts/browser-qa-matrix.mjs`](../scripts/browser-qa-matrix.mjs) runs every `scripts/*-qa.mjs` in each engine, mode and fixture it supports, including the mission journey, history, request, bookmark, approval replay, preview and 2D checks. It first verifies the served files against the checkout. It writes one evidence file and exits non-zero if a job fails, a requested filter matches no jobs for the selected engines, the served files cannot be verified, or the Playwright version differs from the pin.
 
 ```sh
 node scripts/browser-qa-matrix.mjs --playwright "$qa" --url http://127.0.0.1:18575/ --out "$(mktemp -d)"

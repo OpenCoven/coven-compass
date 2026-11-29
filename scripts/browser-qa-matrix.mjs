@@ -130,7 +130,11 @@ export function parseArgs(argv, env = process.env) {
     else if (flag === '--url') options.url = value();
     else if (flag === '--out') options.out = value();
     else if (flag === '--engine') { const engine = value(); if (!ENGINES.includes(engine)) throw new Error(`Unknown engine ${engine}`); options.engines.push(engine); }
-    else if (flag === '--only') options.only.push(...value().split(',').filter(Boolean));
+    else if (flag === '--only') {
+      const filters = value().split(',').map(name => name.trim());
+      if (filters.includes('')) throw new Error('--only requires a nonempty job filter');
+      options.only.push(...filters);
+    }
     else if (flag === '--no-chromium-sandbox') options.chromiumSandbox = false;
     else if (flag === '--chromium-executable') options.chromiumExecutable = value();
     else if (flag === '--webkit-executable') options.webkitExecutable = value();
@@ -201,6 +205,17 @@ async function main() {
   if (options.help) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\nimport ')[0].replace(/^#!.*\n/, '').replace(/^\/\/ ?/gm, '')); return; }
 
   const playwrightDir = path.resolve(options.playwright), out = path.resolve(options.out);
+  const revision = git('rev-parse', 'HEAD');
+  const logDir = path.join(out, 'logs'), shotDir = path.join(out, 'shots');
+  const jobs = buildJobs({url: options.url, revision, file: name => path.join(ROOT, name),
+    shots: id => path.join(shotDir, id), result: (id, name) => path.join(out, 'results', id + '-' + name)}, options);
+  const missing = options.only.filter(name => !jobs.some(job => job.id.startsWith(name) || job.script.startsWith(name)));
+  if (missing.length) {
+    console.error('No job matches these filters for the selected engines: ' + missing.join(', '));
+    process.exit(2);
+  }
+  const dirty = git('status', '--porcelain').length > 0;
+  const distDirty = git('status', '--porcelain', '--', 'dist').length > 0;
   const installed = checkPlaywright(playwrightDir);
   if (!installed.ok) { console.error(installed.message); process.exit(2); }
   try {
@@ -213,15 +228,9 @@ async function main() {
   try { browsers = await browserVersions(requirePlaywright, launch, options.engines); }
   catch (error) { console.error(`A browser did not launch: ${error.message.split('\n')[0]}\nInstall the pinned browsers with: cd ${playwrightDir} && npx playwright install chromium webkit\nInside a restricted sandbox, --no-chromium-sandbox may be needed.`); process.exit(2); }
 
-  // verify-served compares tracked dist/ files only, so only changes there prevent matching the revision.
-  const revision = git('rev-parse', 'HEAD'), dirty = git('status', '--porcelain').length > 0;
-  const distDirty = git('status', '--porcelain', '--', 'dist').length > 0;
-  const logDir = path.join(out, 'logs'), shotDir = path.join(out, 'shots');
   fs.mkdirSync(logDir, {recursive: true});
+  for (const job of jobs) fs.mkdirSync(path.join(shotDir, job.id), {recursive: true});
   const runDir = fs.mkdtempSync(path.join(playwrightDir, '.compass-qa-run-'));
-  const jobs = buildJobs({url: options.url, revision, file: repoPath => path.join(ROOT, repoPath),
-    shots: id => { const dir = path.join(shotDir, id); fs.mkdirSync(dir, {recursive: true}); return dir; },
-    result: (id, name) => path.join(out, 'results', id + '-' + name)}, options);
   fs.mkdirSync(path.join(out, 'results'), {recursive: true});
   fs.writeFileSync(path.join(runDir, 'compass-qa-launch.mjs'), PRELOAD);
   for (const script of new Set(jobs.map(job => job.script))) fs.copyFileSync(path.join(ROOT, 'scripts', script), path.join(runDir, script));
@@ -242,7 +251,7 @@ async function main() {
   } finally { fs.rmSync(runDir, {recursive: true, force: true}); }
 
   const failed = results.filter(result => !jobPassed(result));
-  const complete = !options.only.length && ENGINES.every(engine => options.engines.includes(engine));
+  const complete = served.status === 'pass' && !options.only.length && ENGINES.every(engine => options.engines.includes(engine));
   const evidence = {
     schema: 'compass-browser-qa/1', generated_utc: new Date().toISOString(), revision, worktree_dirty: dirty,
     served_url: options.url, served_check: served, node: process.version, platform: `${os.platform()} ${os.release()} ${os.arch()}`,
@@ -252,9 +261,11 @@ async function main() {
     jobs: results,
   };
   fs.writeFileSync(path.join(out, 'browser-qa-evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
-  console.log(`${failed.length ? 'FAILED' : 'PASSED'}: ${evidence.summary.passed} of ${results.length} jobs passed${complete ? '' : ' (partial run)'}. Evidence: ${path.join(out, 'browser-qa-evidence.json')}`);
+  const passed = failed.length === 0 && served.status === 'pass';
+  console.log(`${passed ? 'PASSED' : 'FAILED'}: ${evidence.summary.passed} of ${results.length} jobs passed${complete ? '' : ' (partial run)'}. Evidence: ${path.join(out, 'browser-qa-evidence.json')}`);
   if (served.status === 'fail') console.log('The served files differ from the checkout; see served_check in the evidence.');
-  process.exitCode = failed.length || served.status === 'fail' ? 1 : 0;
+  if (served.status === 'skipped') console.log('Served-file verification was skipped: ' + served.reason);
+  process.exitCode = passed ? 0 : 1;
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

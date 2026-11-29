@@ -75,6 +75,18 @@ test('a job passes only with exit 0, no timeout and no failed count', async () =
   assert.equal(jobPassed({exit_code: 0, timed_out: true, counts: {fail: 0}}), false);
 });
 
+test('the CLI rejects every unmatched filter before launching browsers', () => {
+  const {spawnSync} = require('node:child_process');
+  const script = path.join(root, 'scripts/browser-qa-matrix.mjs');
+  for (const filters of ['plan', 'browser-qa,missing-job', '']) {
+    const probe = spawnSync(process.execPath, [script, '--engine', 'webkit', '--only', filters,
+      '--playwright', '/unused', '--url', context.url, '--out', '/unused'], {encoding: 'utf8'});
+    assert.equal(probe.status, 2);
+    assert.match(probe.stderr, /filter/i);
+    assert.doesNotMatch(probe.stderr, /No Playwright install/);
+  }
+});
+
 test('the Playwright check names the installed and pinned versions', async () => {
   const {checkPlaywright, PLAYWRIGHT_VERSION} = await load();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compass-pw-'));
