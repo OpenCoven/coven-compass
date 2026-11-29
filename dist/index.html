@@ -1736,6 +1736,7 @@ body.atlas-enhanced #missionEditor > #empty {
         <div class="timeline" id="timeline" role="group" aria-label="Replay controls">
           <button class="btn icon" type="button" id="play" aria-label="Replay from the start"></button>
           <div class="scrub"><div class="marks" id="marks" aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Replay position"></div>
+          <span id="timelineRecording" hidden>Recording</span>
           <span class="clock" id="clock"></span>
           <button class="btn ghost" type="button" id="speed" aria-label="Replay speed">30×</button>
           <button type="button" class="live-btn" id="live" aria-pressed="true"><i aria-hidden="true"></i><span>Live</span></button>
@@ -6665,6 +6666,7 @@ function timelineUI() {
   const scope = c.recorded ? 'Recording' : atlasScope === 'coven' ? 'Coven' : active;
   sl.setAttribute('aria-label', scope + ' replay position');
   sl.setAttribute('aria-valuetext', replayable ? hms(cursor) : 'No events');
+  $('timelineRecording').hidden = !c.recorded;
   $('clock').textContent = replayable ? hms(cursor) : '';
   const pb = $('play'); pb.disabled = !replayable;
   // Keep the pointer target attached between press and release during playback.

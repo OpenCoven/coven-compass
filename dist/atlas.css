@@ -1836,6 +1836,17 @@ body.atlas-enhanced #atlasProjects { display: grid; gap: 2px; max-height: none; 
 body.atlas-enhanced .mission-header .mission-path {
   display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 1px;
 }
+@media (max-width: 680px) and (orientation: portrait) {
+  body.atlas-enhanced .inspect .mission-path .mission-title {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body.atlas-enhanced .mission-path .mission-title .mission-word {
+    display: inline;
+    white-space: normal;
+  }
+}
 .mission-header .mission-path-separator { display: none; }
 body.atlas-enhanced .mission-header .mission-context { letter-spacing: .02em; }
 .mission-header .mission-activity { flex-wrap: wrap; gap: 4px 8px; }
