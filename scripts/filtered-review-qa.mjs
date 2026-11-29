@@ -9,6 +9,16 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
+// Playwright removed page.accessibility; read Chromium's computed accessible description directly.
+async function accessibleDescription(page, selector) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const {result} = await cdp.send('Runtime.evaluate', {expression: `document.querySelector(${JSON.stringify(selector)})`});
+    const {nodes} = await cdp.send('Accessibility.getPartialAXTree', {objectId: result.objectId, fetchRelatives: false});
+    return nodes[0]?.description?.value;
+  } finally { await cdp.detach(); }
+}
+
 const start = Date.UTC(2026, 10, 21);
 function event(seconds, type, mission, props = {}) {
   return JSON.stringify({t: start + seconds * 1000, type, mission, ...props});
@@ -83,7 +93,7 @@ for (const width of [1440, 390]) for (const formation of ['ring', 'grid']) for (
       await activate(next);
       assert.equal(await title.textContent(), 'Launch gamma', 'Next skips the nonmatching middle mission');
       assert.equal(await page.locator('.mission-stepper').getAttribute('aria-label'), 'Mission 2 of 2');
-      assert.equal((await page.accessibility.snapshot({root: await title.elementHandle()})).description, 'Mission details. Mission 2 of 2');
+      assert.equal(await accessibleDescription(page, '#missionDetailTitle'), 'Mission details. Mission 2 of 2');
       assert.match(await page.locator('#atlasNavigationStatus').textContent(), /2 of 2/);
       assert.ok(await next.isDisabled());
       if (input === 'keyboard') await page.keyboard.press('Escape');
