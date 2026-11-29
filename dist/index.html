@@ -5544,7 +5544,13 @@ const tplLabel = () => { const t = tplOf(nm.tpl); return t ? t.name + (nm.tplEdi
 // the brief is set with intent: four rows that say what they hold and open to change it
 function drawBriefForm(focusId) {
   const box = $('nmBrief'), b = nm.brief; box.textContent = '';
-  const again = (id, fn) => () => { fn(); nm.briefTouched = true; if (!id.startsWith('tp-')) nm.tplEdited = true; closeBrief(nm.brief); drawBriefForm(id); drawNew(); };
+  const again = (id, fn) => event => {
+    // A control can be activated before its disclosure's queued toggle fires.
+    nm.open = event.currentTarget.closest('details').dataset.k;
+    fn(); nm.briefTouched = true;
+    if (!id.startsWith('tp-')) nm.tplEdited = true;
+    closeBrief(nm.brief); drawBriefForm(id); drawNew();
+  };
   const tog = (id, label, on, fn) => { const x = html('button', 'tg', label); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', String(on)); x.addEventListener('click', again(id, fn)); return x; };
   const tgs = (label, items) => { const r = html('div', 'tgs'); if (label) r.appendChild(html('span', null, label)); items.forEach(x => r.appendChild(x)); return r; };
   const step = (id, label, k, v, by, min, set) => {
@@ -5555,7 +5561,13 @@ function drawBriefForm(focusId) {
   };
   const row = (key, icon, tone, label, value, body) => {
     const d = dr(key, label, value, body, {icon, tone, open: nm.open === key});
-    d.addEventListener('toggle', () => { if (d.open) { nm.open = key; box.querySelectorAll('.dr[open]').forEach(o => { if (o !== d) o.open = false; }); } else if (nm.open === key) nm.open = null; });
+    d.addEventListener('toggle', () => {
+      if (d.parentNode !== box) return;
+      if (d.open) {
+        nm.open = key;
+        box.querySelectorAll('.dr[open]').forEach(other => { if (other !== d) other.open = false; });
+      } else if (nm.open === key) nm.open = null;
+    });
     box.appendChild(d);
   };
   // template: a pre-defined kind of brief, or one of your own; changing anything below marks it adapted
