@@ -96,8 +96,18 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     $('queueStatus').textContent = !rows.length ? (scope ? 'No pending requests for this mission.' : 'Inbox clear. No pending requests across the Coven.') : !matches.length ? 'No matching requests. Change or clear your filter.' : (query ? matches.length + ' of ' : '') + plural(rows.length, 'pending request');
     list.replaceChildren();
     let previousProject;
+    const perProject = new Map();
+    for (const row of matches) perProject.set(row.project, (perProject.get(row.project) || 0) + 1);
     for (const row of matches) {
-      if (!scope && row.project !== previousProject) list.appendChild(html('h3', '', row.project));
+      if (!scope && row.project !== previousProject) {
+        // The Coven inbox groups by Project; each heading carries its request count.
+        const heading = html('h3', '', row.project), count = perProject.get(row.project);
+        // aria-label is not announced on a plain span, so the digit is hidden and spelled out.
+        const badge = html('span', 'queue-count', String(count));
+        badge.setAttribute('aria-hidden', 'true');
+        heading.append(badge, html('span', 'sr-only', ', ' + plural(count, 'request')));
+        list.appendChild(heading);
+      }
       previousProject = row.project;
       const button = html('button', 'queue-row'); button.type = 'button'; button.dataset.key = row.key;
       const kind = category(row);
