@@ -1824,6 +1824,7 @@ body.atlas-enhanced #missionEditor > #empty {
   </header>
   <div id="queueTools"><label for="queueFilter" class="sr-only">Filter requests</label><input type="search" id="queueFilter" placeholder="Filter requests" autocomplete="off"></div>
   <p id="queueStatus" role="status"></p>
+  <div id="queueOutcome" hidden><span id="queueOutcomeText" role="status"></span><button id="queueViewDecision" class="btn sm" type="button">View decision</button></div>
   <div id="queueList"></div>
   <div id="queueDetail" hidden></div>
 </dialog>
@@ -5234,13 +5235,29 @@ const reviewQueue = window.mountReviewQueue({
     const project = projects[row.project], request = project.world.asks.get(row.id);
     return {request, state: [request, requestCap(project.world, request), project.recorded, live]};
   },
+  watchDecision(row) {
+    const project = projects[row.project], trace = project.trace, mission = project.world.asks.get(row.id).mission;
+    let applied = -1, event;
+    return () => {
+      if (projects[row.project] !== project || project.trace !== trace) return {unavailable: true};
+      const request = project.world.asks.get(row.id);
+      if (!request || request.status === 'open') return null;
+      if (request.mission !== mission) return {unavailable: true};
+      if (applied !== project.applied) {
+        applied = project.applied;
+        const match = window.CovenReviewQueue.decisionAt(trace, applied, request);
+        event = match ? {project, mission, ...match} : {unavailable: true};
+      }
+      return event;
+    };
+  },
   openingFor(row, request) {
     const project = projects[row.project];
     const index = project.trace.findIndex(event => event.type === 'gate.requested' && event.ask === request.id);
     if (index < 0 || index >= project.applied || project.trace[index].mission !== request.mission) return null;
     return {project, mission: request.mission, position: index + 1};
   },
-  inspectOpening({project, mission, position}, resume, scope) {
+  inspectEvent({project, mission, position}, resume, scope) {
     const name = project.world.missions.get(mission)?.name || mission;
     const origin = scope?.kind === 'project' ? {cursor, position: cur().applied, live, playing} : null;
     missionHistory.open(project, mission, name, {position, resume() {
@@ -5595,7 +5612,7 @@ function resolve(id, decision, c = cur()) {
       text = `Thank you. ${M.name} carries on, now with ${capText(q.limit, nv)}.`;
     }
   }
-  reviewQueue.deciding(c.key, id, decision);
+  reviewQueue.deciding(c.key, id);
   emit(c, {type: 'gate.resolved', ask: id, decision});
   setTimeout(() => emit(c, {type: 'familiar.report', mission: q.mission, familiar: q.fam, text}), 650);
 }
