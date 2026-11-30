@@ -1,4 +1,4 @@
-// Usage: node scripts/project-observation/qualify.mjs CAVE_BUILD SDK_BUILD PACKED_CONSUMER NEW_EVIDENCE_DIR
+// Usage: node scripts/project-observation/qualify.mjs CAVE_BUILD SDK_BUILD PACKED_CONSUMER NEW_EVIDENCE_DIR [--pagination-control]
 // Build clean pinned checkouts and install their SDK tarballs in the consumer before running.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -11,6 +11,8 @@ import {pathToFileURL} from 'node:url';
 import {captureProjectObservation} from '../capture-project-observation.mjs';
 
 const args = process.argv.slice(2);
+const paginationControl = args.at(-1) === '--pagination-control';
+if (paginationControl) args.pop();
 assert.equal(args.length, 4, 'Expected Cave build, SDK build, packed consumer and new evidence directory');
 const [cave, sdk, consumer, evidence] = args.map(arg => path.resolve(arg));
 function revision(checkout) {
@@ -93,44 +95,89 @@ try {
     await fs.writeFile(path.join(evidence, label + '.json'), JSON.stringify(observation, null, 2) + '\n');
     checks.push({label, state, projectPresent: present});
   }
+  async function qualifyPaginationControl() {
+    stage = 'register synthetic pagination controls';
+    const refs = new Set();
+    for (const label of ['alpha', 'bravo', 'charlie']) {
+      const controlFolder = path.join(folder, label);
+      await fs.mkdir(controlFolder);
+      const {project} = await admin('POST', '/api/projects', {name: label, root: controlFolder});
+      refs.add(project.id);
+    }
+    assert.equal(refs.size, 3);
+    const client = newClient();
+    const credential = await pair(client, 'chat:read');
+    stage = 'first page and continuation';
+    const first = await client.listProjects({limit: 2});
+    const firstIds = first.data.map(row => row.id);
+    assert.equal(new Set(firstIds).size, 2);
+    assert.ok(firstIds.every(id => refs.has(id)));
+    assert.equal(first.cursor.hasMore, true);
+    assert.ok(first.cursor.next);
+    checks.push({label: 'real-first-page', rows: firstIds.length, continuationPresent: true});
+    await observe('partial-withheld', client, firstIds[0], 'incomplete', false);
+    stage = 'revoke between pages';
+    await revoke(credential);
+    await assert.rejects(client.listProjects({limit: 2, cursor: first.cursor.next}), e => e.statusCode === 401);
+    checks.push({label: 'revoked-continuation', status: 401});
+    await observe('revoked-withheld', client, firstIds[0], 'denied', false);
+    stage = 'recover from first page under fresh pairing';
+    const recovered = newClient();
+    const replacement = await pair(recovered, 'chat:read');
+    const restart = await recovered.listProjects({limit: 2});
+    assert.deepEqual(restart.data.map(row => row.id), firstIds);
+    assert.equal(restart.cursor.hasMore, true);
+    assert.ok(restart.cursor.next);
+    const terminal = await recovered.listProjects({limit: 2, cursor: restart.cursor.next});
+    assert.equal(terminal.data.length, 1);
+    assert.equal(terminal.cursor.hasMore, false);
+    assert.deepEqual(new Set([...firstIds, terminal.data[0].id]), refs);
+    checks.push({label: 'fresh-pairing-restarted-at-first-page', pageSizes: [restart.data.length, terminal.data.length], exactRegisteredSet: true});
+    await observe('recovered-registry-withheld', recovered, firstIds[0], 'incomplete', false);
+    await revoke(replacement);
+  }
+  async function qualifySingleProject() {
+    const client = newClient();
+    const readCredential = await pair(client, 'chat:read');
+    await observe('empty', client, 'pilot-control', 'complete', false);
+    const {project} = await admin('POST', '/api/projects', {name: 'Compass dedicated pilot', root: folder});
+    await observe('one', client, project.id, 'complete', true);
+    await observe('different-expected', client, 'different-pilot', 'scope_mismatch', false);
+    const other = newClient();
+    const otherCredential = await pair(other, 'chat:write');
+    await assert.rejects(other.listProjects(), e => e.statusCode === 403);
+    await observe('wrong-scope', other, project.id, 'denied', false);
+    await revoke(otherCredential);
+    await revoke(readCredential);
+    await assert.rejects(client.listProjects(), e => e.statusCode === 401);
+    // Use another explicitly paired reader to observe revocation at the capture boundary itself.
+    const revokedClient = newClient();
+    await revoke(await pair(revokedClient, 'chat:read'));
+    await observe('revoked', revokedClient, project.id, 'denied', false);
+    const repaired = newClient();
+    const repairedCredential = await pair(repaired, 'chat:read');
+    await observe('repaired', repaired, project.id, 'complete', true);
+    stage = 'obsolete cursor';
+    const obsolete = Buffer.from(JSON.stringify({v: 0, s: 'retired', i: 'retired'})).toString('base64url');
+    await assert.rejects(repaired.listProjects({cursor: obsolete}), e => e.statusCode === 400 && e.normalized?.code === 'invalid_request');
+    checks.push({label: 'obsolete-cursor', status: 400, code: 'invalid_request'});
+    await observe('fresh-after-cursor', repaired, project.id, 'complete', true);
+    await stopCave(server, port);
+    server = undefined;
+    await observe('disconnected', repaired, project.id, 'unavailable', false);
+    server = await startCave(input);
+    await observe('post-restart', repaired, project.id, 'incomplete', false);
+    await revoke(repairedCredential);
+    const afterGap = newClient();
+    const finalCredential = await pair(afterGap, 'chat:read');
+    await observe('fresh-after-gap', afterGap, project.id, 'complete', true);
+    await revoke(finalCredential);
+  }
   stage = 'start dedicated authority';
   server = await startCave(input);
-  const client = newClient();
-  const readCredential = await pair(client, 'chat:read');
-  await observe('empty', client, 'pilot-control', 'complete', false);
-  const {project} = await admin('POST', '/api/projects', {name: 'Compass dedicated pilot', root: folder});
-  await observe('one', client, project.id, 'complete', true);
-  await observe('different-expected', client, 'different-pilot', 'scope_mismatch', false);
-  const other = newClient();
-  const otherCredential = await pair(other, 'chat:write');
-  await assert.rejects(other.listProjects(), e => e.statusCode === 403);
-  await observe('wrong-scope', other, project.id, 'denied', false);
-  await revoke(otherCredential);
-  await revoke(readCredential);
-  await assert.rejects(client.listProjects(), e => e.statusCode === 401);
-  // Use another explicitly paired reader to observe revocation at the capture boundary itself.
-  const revokedClient = newClient();
-  await revoke(await pair(revokedClient, 'chat:read'));
-  await observe('revoked', revokedClient, project.id, 'denied', false);
-  const repaired = newClient();
-  const repairedCredential = await pair(repaired, 'chat:read');
-  await observe('repaired', repaired, project.id, 'complete', true);
-  stage = 'obsolete cursor';
-  const obsolete = Buffer.from(JSON.stringify({v: 0, s: 'retired', i: 'retired'})).toString('base64url');
-  await assert.rejects(repaired.listProjects({cursor: obsolete}), e => e.statusCode === 400 && e.normalized?.code === 'invalid_request');
-  checks.push({label: 'obsolete-cursor', status: 400, code: 'invalid_request'});
-  await observe('fresh-after-cursor', repaired, project.id, 'complete', true);
-  await stopCave(server, port);
-  server = undefined;
-  await observe('disconnected', repaired, project.id, 'unavailable', false);
-  server = await startCave(input);
-  await observe('post-restart', repaired, project.id, 'incomplete', false);
-  await revoke(repairedCredential);
-  const afterGap = newClient();
-  const finalCredential = await pair(afterGap, 'chat:read');
-  await observe('fresh-after-gap', afterGap, project.id, 'complete', true);
-  await revoke(finalCredential);
-  await fs.writeFile(path.join(evidence, 'receipt.json'), JSON.stringify({provenance, packageDigests, authorityMode: 'enforce', checks}, null, 2) + '\n');
+  if (paginationControl) await qualifyPaginationControl();
+  else await qualifySingleProject();
+  await fs.writeFile(path.join(evidence, 'receipt.json'), JSON.stringify({provenance, packageDigests, authorityMode: 'enforce', ...(paginationControl && {registry: 'separate disposable three-Project control'}), checks}, null, 2) + '\n');
   console.log('Dedicated Cave Project observation passed (' + checks.length + ' checks)');
 } catch {
   // Full SDK and HTTP errors may contain credential or private producer fields.
