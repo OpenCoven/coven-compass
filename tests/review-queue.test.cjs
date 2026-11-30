@@ -55,3 +55,19 @@ test('Project inbox follows every pending mission in exactly one Project', () =>
   delete projects.alpha;
   assert.deepEqual(rows(projects, String, scope), []);
 });
+
+test('a decision link identifies one applied resolution for the Project-local request', () => {
+  const {decisionAt} = require('../dist/review-queue.js');
+  const request = {id:'q', mission:'m', status:'held'};
+  const opened = {type:'gate.requested', mission:'m', ask:'q'}, held = {type:'gate.resolved', ask:'q', decision:'held'};
+  const trace = [opened, {type:'gate.resolved', ask:'other', decision:'held'}, held];
+  assert.deepEqual(decisionAt(trace,3,request), {position:3, decision:'held'});
+  assert.equal(decisionAt(trace,2,request), null);
+  assert.equal(decisionAt(trace,3,{...request,status:'open'}),null);
+  assert.deepEqual(decisionAt([opened,{...held, decision:'allowed_once'}],2,{...request,status:'allowed'}),{position:2,decision:'allowed_once'});
+  for (const events of [[held], [held,opened], [opened,held,held], [opened,opened,held],
+    [opened,{type:'mission.closed',mission:'m'},held], [opened,{...held, mission:'other'}],
+    [{...opened,mission:'other'},held],[opened,{...held, decision:'other'}]]) {
+    assert.equal(decisionAt(events,events.length,request),null);
+  }
+});

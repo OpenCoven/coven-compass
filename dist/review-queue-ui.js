@@ -1,11 +1,12 @@
 // The native dialog keeps the filtered list and its scroll position across a Psyche decision.
-window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, inspectOpening, html, plural, icons}) {
+window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, watchDecision, inspectEvent, html, plural, icons}) {
   const $ = id => document.getElementById(id);
-  let queueSelection = null, queueDecision = '', queueKeys = [], queueScroll = 0, queueSignature = '', queueDetailSignature = '';
-  let displayedRequest, scope;
+  let queueSelection = null, submittedFromQueue = false, queueKeys = [], queueScroll = 0, queueSignature = '', queueDetailSignature = '';
+  let displayedRequest, scope, readDecision, lastReview;
   function closeReviewQueue() {
-    queueSelection = null; queueDecision = ''; displayedRequest = null;
+    queueSelection = null; submittedFromQueue = false; displayedRequest = null;
     $('queueDetail').replaceChildren(); $('queueList').replaceChildren(); queueKeys = [];
+    readDecision = lastReview = null;
     $('reviewQueue').close();
     if (scope) {
       const origin = scope; scope = null;
@@ -35,7 +36,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
   }
   function returnToQueue(message) {
     const {key} = queueSelection, index = Math.max(0, queueKeys.indexOf(key));
-    queueSelection = null; queueDecision = ''; queueSignature = ''; displayedRequest = null;
+    queueSelection = null; submittedFromQueue = false; queueSignature = ''; displayedRequest = null;
     $('queueDetail').replaceChildren();
     syncReviewQueue();
     if (message) $('queueStatus').textContent = message + ' ' + $('queueStatus').textContent;
@@ -45,13 +46,20 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
   function syncReviewQueue() {
     const rows = getRows(scope);
     const detail = $('queueDetail'), list = $('queueList');
+    if (queueSelection) $('queueOutcome').hidden = true;
     detail.hidden = !queueSelection; list.hidden = $('queueTools').hidden = !!queueSelection;
     if (queueSelection) {
       const row = rows.find(r => r.key === queueSelection.key);
       if (!row) {
-        const message = queueDecision === 'held' ? 'Request held.' : queueDecision === 'allowed_once' ? 'Request allowed.' : 'This request is no longer pending at this replay position.';
+        const evidence = readDecision?.();
+        if (scope?.kind === 'project' && readDecision) lastReview = {row: queueSelection, read: readDecision};
+        let message = 'This request is no longer pending at this replay position.';
+        if (submittedFromQueue && evidence?.position) {
+          message = scope?.kind === 'project' ? '' : evidence.decision === 'held' ? 'Request held.' : 'Request allowed.';
+        }
         return returnToQueue(message);
       }
+      readDecision ??= watchDecision(row);
       const {request, state} = read(row);
       const signature = JSON.stringify([row, state]);
       if (request === displayedRequest && signature === queueDetailSignature) return;
@@ -69,7 +77,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
         inspect.addEventListener('click', () => {
           $('reviewQueue').close();
           if (!scope) $('needBtn').setAttribute('aria-pressed', 'false');
-          inspectOpening(opening, () => {
+          inspectEvent(opening, () => {
             $('reviewQueue').showModal();
             if (!scope) $('needBtn').setAttribute('aria-pressed', 'true');
             const stillPending = getRows(scope).some(candidate => candidate.key === row.key);
@@ -88,9 +96,20 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     const query = $('queueFilter').value.trim().toLowerCase();
     const category = row => row.isLimit ? 'Resource limit' : 'Permission';
     const matches = rows.filter(r => [r.project, r.mission, r.familiar || 'Requester not recorded', r.title, category(r)].join(' ').toLowerCase().includes(query));
-    const signature = JSON.stringify([rows.length, matches, query]);
+    const evidence = lastReview?.read();
+    const outcome = $('queueOutcome'), action = $('queueViewDecision');
+    const lostFocus = document.activeElement === action && !evidence?.position;
+    outcome.hidden = !evidence;
+    action.hidden = !evidence?.position;
+    const signature = JSON.stringify([rows.length, matches, query, evidence?.position, evidence?.unavailable, evidence?.decision]);
     if (signature === queueSignature) return;
     queueSignature = signature;
+    if (evidence) {
+      $('queueOutcomeText').textContent = evidence.unavailable
+        ? 'A matching decision event could not be verified for ' + lastReview.row.title + '.'
+        : (evidence.decision === 'held' ? 'Held' : 'Allowed once') + ' · ' + lastReview.row.title;
+    }
+    if (lostFocus) $('queueFilter').focus({preventScroll: true});
     const focused = document.activeElement.dataset.key, index = Math.max(0, queueKeys.indexOf(focused)), scroll = list.scrollTop;
     queueKeys = matches.map(r => r.key);
     $('queueHeading').textContent = scope ? scope.name : 'Needs review';
@@ -123,7 +142,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
       const meta = html('span', 'queue-meta', [(!scope || scope.kind === 'project') && row.mission, requester, kind].filter(Boolean).join(' · '));
       button.append(mark, html('b', '', row.title), meta);
       button.addEventListener('click', () => {
-        queueScroll = list.scrollTop; queueSelection = row; queueDetailSignature = '';
+        queueScroll = list.scrollTop; readDecision = null; queueSelection = row; queueDetailSignature = '';
         syncReviewQueue(); $('queueHeading').focus();
       });
       list.appendChild(button);
@@ -132,7 +151,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     if (focused) queueListFocus(focused, index);
   }
   function open(origin = null) {
-    scope = origin;
+    scope = origin; readDecision = lastReview = null;
     $('queueScope').textContent = scope?.kind === 'project' ? 'Project inbox' : scope ? 'Mission inbox · ' + scope.project : 'Coven inbox';
     const fromMap = scope?.kind === 'project';
     const close = $('queueClose');
@@ -141,7 +160,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     close.classList.toggle('x', !fromMap);
     $('queueSource').textContent = scope?.source || '';
     $('queueSource').hidden = !scope;
-    queueSelection = null; queueDecision = ''; displayedRequest = null;
+    queueSelection = null; submittedFromQueue = false; displayedRequest = null;
     queueSignature = ''; $('queueFilter').value = ''; $('reviewQueue').showModal();
     syncReviewQueue(); $('queueList').scrollTop = queueScroll = 0;
     const rows = scope && getRows(scope);
@@ -151,6 +170,19 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     } else $('queueFilter').focus();
     if (!scope) $('needBtn').setAttribute('aria-pressed', 'true');
   }
+  $('queueViewDecision').addEventListener('click', () => {
+    const evidence = lastReview?.read();
+    if (!evidence?.position) return syncReviewQueue();
+    const scroll = $('queueList').scrollTop;
+    $('reviewQueue').close();
+    inspectEvent(evidence, () => {
+      $('reviewQueue').showModal();
+      syncReviewQueue();
+      const action = $('queueViewDecision');
+      (action.hidden ? $('queueFilter') : action).focus({preventScroll: true});
+      $('queueList').scrollTop = scroll;
+    }, scope);
+  });
   $('queueFilter').addEventListener('input', syncReviewQueue);
   $('queueClose').addEventListener('click', closeReviewQueue);
   $('reviewQueue').addEventListener('keydown', ev => {
@@ -165,7 +197,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, in
     if (queueSelection) returnToQueue(); else closeReviewQueue();
   });
 
-  return {open, close: closeReviewQueue, sync: syncReviewQueue, deciding(project, id, decision) {
-    if (queueSelection?.project === project && queueSelection.id === id) queueDecision = decision;
+  return {open, close: closeReviewQueue, sync: syncReviewQueue, deciding(project, id) {
+    if (queueSelection?.project === project && queueSelection.id === id) submittedFromQueue = true;
   }};
 };
