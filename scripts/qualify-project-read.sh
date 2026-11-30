@@ -13,8 +13,17 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if
 if [[ -n $(git -C "$root" status --porcelain --untracked-files=normal) ]]; then
   echo 'Working tree has changes; this run does not qualify the named Compass revision.' >&2
 fi
-scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
+if [[ $# == 0 ]]; then
+  scratch=$(mktemp -d)
+  trap 'rm -rf "$scratch"' EXIT
+elif [[ $# == 2 && $1 == --prepare-live && -n $2 ]]; then
+  # Keep the pinned builds for qualify.mjs. Refuse to reuse or overwrite an existing pilot.
+  mkdir -m 700 -- "$2"
+  scratch=$(cd -- "$2" && pwd -P)
+else
+  echo "Usage: bash scripts/qualify-project-read.sh [--prepare-live NEW_DIRECTORY]" >&2
+  exit 2
+fi
 consumer="$scratch/consumer"
 mkdir "$consumer"
 stage='fetch pinned SDK'
@@ -51,3 +60,17 @@ npm install --ignore-scripts --no-audit --no-fund
 stage='exercise synthetic Project reads'
 cp "$root/scripts/project-read/check.mjs" .
 node check.mjs "$root"
+
+if [[ $# == 2 ]]; then
+  stage='fetch pinned Cave producer'
+  cave=0648070e505ef3e778efaf751a5c56b715b87202
+  git init -q "$scratch/cave"
+  cd "$scratch/cave"
+  git fetch -q --depth=1 https://github.com/OpenCoven/coven-cave.git "$cave"
+  git checkout -q --detach FETCH_HEAD
+  test "$(git rev-parse HEAD)" = "$cave"
+  stage='build the Cave producer'
+  CI=true pnpm install --frozen-lockfile
+  pnpm run build
+  printf 'Live builds ready in %s (Cave %s, SDK %s)\n' "$scratch" "$cave" "$sdk"
+fi
