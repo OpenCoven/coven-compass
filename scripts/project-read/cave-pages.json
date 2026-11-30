@@ -1,0 +1,107 @@
+[
+  {
+    "apiVersion": "1.0",
+    "minimumClientVersion": "0.0.1",
+    "capabilities": [
+      "health",
+      "pairing",
+      "credentials",
+      "familiars",
+      "familiar-contract",
+      "familiar-analytics",
+      "projects",
+      "conversations",
+      "conversation-messages",
+      "cursors"
+    ],
+    "operations": [
+      "health.read",
+      "pairing.create",
+      "pairing.poll",
+      "pairing.exchange",
+      "pairing.admin.list",
+      "pairing.admin.decide",
+      "credentials.admin.list",
+      "credentials.admin.revoke",
+      "status.admin.read",
+      "familiars.list",
+      "familiars.contract.read",
+      "familiars.analytics.read",
+      "projects.list",
+      "conversations.list",
+      "conversations.read",
+      "messages.list"
+    ],
+    "cursor": {
+      "next": "eyJ2IjoyLCJzIjoiMjAyNi0wOC0wM1QwMDowMDowMC4wMDBaIiwiaSI6ImJyYXZvIn0",
+      "hasMore": true
+    },
+    "data": {
+      "projects": [
+        {
+          "id": "delta",
+          "name": "Project delta",
+          "root": "/fixture/delta",
+          "createdAt": "2026-08-03T00:00:00.000Z",
+          "updatedAt": "2026-08-20T00:00:00.000Z"
+        },
+        {
+          "id": "bravo",
+          "name": "Project bravo",
+          "root": "/fixture/bravo",
+          "createdAt": "2026-08-03T00:00:00.000Z",
+          "updatedAt": "2026-08-20T00:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "1.0",
+    "minimumClientVersion": "0.0.1",
+    "capabilities": [
+      "health",
+      "pairing",
+      "credentials",
+      "familiars",
+      "familiar-contract",
+      "familiar-analytics",
+      "projects",
+      "conversations",
+      "conversation-messages",
+      "cursors"
+    ],
+    "operations": [
+      "health.read",
+      "pairing.create",
+      "pairing.poll",
+      "pairing.exchange",
+      "pairing.admin.list",
+      "pairing.admin.decide",
+      "credentials.admin.list",
+      "credentials.admin.revoke",
+      "status.admin.read",
+      "familiars.list",
+      "familiars.contract.read",
+      "familiars.analytics.read",
+      "projects.list",
+      "conversations.list",
+      "conversations.read",
+      "messages.list"
+    ],
+    "cursor": {
+      "current": "eyJ2IjoyLCJzIjoiMjAyNi0wOC0wM1QwMDowMDowMC4wMDBaIiwiaSI6ImJyYXZvIn0",
+      "hasMore": false
+    },
+    "data": {
+      "projects": [
+        {
+          "id": "alpha",
+          "name": "Project alpha",
+          "root": "/fixture/alpha",
+          "createdAt": "2026-08-01T00:00:00.000Z",
+          "updatedAt": "2026-08-30T00:00:00.000Z"
+        }
+      ]
+    }
+  }
+]
