@@ -1988,3 +1988,20 @@ body.atlas-enhanced .inspect .mission-path .mission-word { display: inline; whit
   width: auto; justify-self: start; padding-inline: 8px; color: var(--primary-hi); font-size: 13px;
 }
 .mission-identity.search-return .mission-path { grid-column: 1 / -1; grid-row: 2; }
+
+/* The observation reader is shared by the map dialog and the standalone file view. */
+.atlas-project-tools { flex-wrap: wrap; }
+#atlasSidebar #atlasOpenCapture { flex-basis: 100%; justify-content: flex-start; color: var(--foreground); }
+.capture-view { box-sizing: border-box; width: min(32rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: 14px/1.5 var(--f-body, system-ui); }
+dialog.capture-view { margin: auto; }
+.capture-view::backdrop { background: rgb(0 0 0 / .64); }
+.capture-standalone { margin: min(6vh, 2rem) auto 0; max-height: calc(100dvh - min(6vh, 2rem) - 8px); }
+.capture-view :is(h1,h2) { margin: 0; font-size: 1.3rem; }
+.capture-view p { margin: .75rem 0; color: var(--muted-foreground); }
+.capture-view label { display: grid; gap: .4rem; font-weight: 600; }
+.capture-view input { max-width: 100%; font: inherit; }
+.capture-view :is(button,a) { color: inherit; }
+.capture-result { margin-top: 1rem; padding: .8rem; border-radius: 8px; background: var(--background); overflow-wrap: anywhere; }
+.capture-result dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .4rem .85rem; margin: .7rem 0 0; }
+.capture-result dt { color: var(--muted-foreground); }
+.capture-result dd { margin: 0; font-family: var(--f-mono, monospace); }

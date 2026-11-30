@@ -30,6 +30,12 @@ Open [the local map](http://127.0.0.1:8000/). If the port is occupied, choose a 
 
 Mission templates are available under **Missions → New mission → Customize → Template**. [Compare the team workflows and their research sources](docs/mission-team-templates.md).
 
+## Open a Project capture
+
+From the map, choose **Projects → Open Project capture**. Choose the [redacted example](examples/project-capture.json) from your checkout. Look for **example-project**, **Recorded at**, and **Complete registry read**. The Cave and SDK revisions describe the producer reported by the file. Mission, attempt and Castle details are unavailable from this historical read.
+
+Choose **Return to map** or use browser Back to resume your selection. On a small screen, **Show card** brings the map controls back while keeping the mission selected. A Project capture is one JSON object. For a mission replay in JSON Lines format, use **Trace → Import**. [Operator guide](docs/project-read-qualification.md)
+
 ## Contribute a change
 
 Start with the [contributor guide](START_HERE.md) to choose an issue and find its editable source and focused checks. Install the [clone-local secret hooks](SECURITY.md#before-contributing) before editing. Work on a topic branch, run `node scripts/verify-all.mjs` before committing, and include any regenerated `tests/evidence/current.json` with your changes. Run `node scripts/verify-all.mjs --check` to confirm the evidence matches the checkout. If you have read-only access, push the branch to your fork and open a pull request against `OpenCoven/coven-compass` on `main`. See the [focused checks by file](AGENTS.md#where-to-make-a-change) and the [checks required for merge](SECURITY.md#public-repository-protections).

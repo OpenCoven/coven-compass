@@ -1642,7 +1642,7 @@ body.atlas-enhanced #missionEditor > #empty {
                 </section>
                 <section class="trace-page" id="traceLoad" aria-label="Import recording" hidden>
                   <h3>Import recording</h3>
-                  <p class="trace-hint">Replace this project’s timeline with a local JSON Lines file, up to 5 MB.</p>
+                  <p class="trace-hint">Replace this project’s timeline with a local JSON Lines file, up to 5 MB. For a Project capture (.json), use Projects → Open Project capture.</p>
                   <label class="drop file" id="traceDrop"><span data-i="upload"></span><strong>Choose file</strong><span>or drop it here</span><input class="sr" id="traceFile" aria-label="Choose recording file" type="file" accept=".jsonl,.ndjson,.json,.txt"></label>
                   <p class="small err" id="traceErr" role="alert" hidden></p>
                   <div class="trace-caption"><h3>File format</h3><button class="btn sm" type="button" id="traceCopy">Copy example</button></div>
@@ -7481,7 +7481,7 @@ if (window.CovenAtlas) {
     const item = ev.target.closest('.ghostfort, .atlas-decision');
     if (ev.pointerType === 'mouse' && item && !item.contains(ev.relatedTarget)) syncOverviewCaption(item.dataset.project);
   });
-  window.CovenAtlas.mount({setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: covHl, legend: () => $('keyBtn').click()});
+  window.CovenAtlas.mount({focusMapSelection: () => atlasFocusSelection(false), setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: covHl, legend: () => $('keyBtn').click()});
   $('plan').setAttribute('role', 'group');
   atlasRestoreRoute(true);
 }

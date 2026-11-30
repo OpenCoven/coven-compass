@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   var api, lastSignature = '', projectNodes = new Map(), searchMissionNodes = new Map(), familiarNodes = new Map(), missionNodes = new Map();
+  var browseOrigin;
   var missionBrowserUsed = false, missionQuery = '', missionProject = '', missionState = '', missionScroll = 0, sheetScroll = 0, projectQuery = '';
   var $ = function (id) { return document.getElementById(id); };
   function node(tag, cls, text) {
@@ -37,6 +38,50 @@
       else if (at >= 0 && ev.key !== 'Home') next = (at + (ev.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
       rows[next].focus();
     });
+  }
+  function bindProjectCapture() {
+    var dialog = node('dialog', 'capture-view');
+    dialog.setAttribute('aria-labelledby', 'capture-title');
+    var heading = node('h2', '', 'Project capture');
+    heading.id = 'capture-title';
+    var content = node('div');
+    var returning = false;
+    function leave() {
+      if (!returning && dialog.open) {
+        returning = true;
+        history.back();
+      }
+    }
+    dialog.append(heading, content, button('', 'Return to map', leave));
+    shield(dialog);
+    dialog.addEventListener('cancel', function (ev) { ev.preventDefault(); leave(); });
+    document.body.append(dialog);
+    function sync() {
+      if (history.state && history.state.projectCapture) {
+        if (dialog.open) return;
+        closeBrowse(false);
+        window.CovenProjection.renderObservationPicker(document, content);
+        dialog.showModal();
+      } else if (dialog.open) {
+        dialog.close();
+        content.replaceChildren();
+        if (window.CovenMobileUI) window.CovenMobileUI.sync();
+        if (browseOrigin && browseOrigin.isConnected && browseOrigin !== document.body && !browseOrigin.closest('[hidden],[inert]') && browseOrigin.getClientRects().length) {
+          browseOrigin.focus({preventScroll: true});
+        } else {
+          api.focusMapSelection();
+        }
+      }
+      returning = false;
+    }
+    window.addEventListener('popstate', sync);
+    if (history.state && history.state.projectCapture) requestAnimationFrame(sync);
+    var opener = button('atlasOpenCapture', 'Open Project capture', function () {
+      history.pushState(Object.assign({}, history.state, {projectCapture: true}), '');
+      sync();
+    });
+    opener.setAttribute('aria-haspopup', 'dialog');
+    return opener;
   }
   function closeBrowse(restoreFocus) {
     var drawer = $('atlasSidebar');
@@ -368,6 +413,10 @@
       if ($('atlasSidebar').hidden) openBrowse(); else closeBrowse(false);
     }), 'Projects', '<path d="M3 4v13h5v-4a2 2 0 0 1 4 0v4h5V4h-3v3h-3V4H9v3H6V4Z"/>');
     browse.setAttribute('aria-expanded', 'false'); browse.setAttribute('aria-controls', 'atlasSidebar');
+    browse.addEventListener('pointerdown', function () { browseOrigin = document.activeElement; });
+    browse.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') browseOrigin = browse;
+    });
     browse.title = 'Browse Projects'; browse.setAttribute('aria-label', 'Browse Projects');
     var missions = headerAction(button('atlasMissions', '', function () {
       if ($('atlasMissionBrowser').hidden) openMissions(false); else closeMissions(false);
@@ -467,7 +516,7 @@
     results.append(projectEmpty, projects); directory.append(projectSearchLabel, results);
     var identity = node('div', 'atlas-directory-title'); identity.append(title, projectBadge);
     heading.append(layoutBack, identity, newProject, close);
-    tools.append(openLayout, legend);
+    tools.append(bindProjectCapture(), openLayout, legend);
     aside.append(heading, projectCount, directory, simulation, tools);
     bindResultKeys(aside, projectSearch, projects, dismissBrowse);
     shield(aside);
