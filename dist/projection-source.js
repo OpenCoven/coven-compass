@@ -3,7 +3,7 @@
  *
  * Every source implements one interface:
  *
- *   source.kind            'simulation' | 'fixture' (a future live adapter adds its own kind)
+ *   source.kind            'simulation' | 'fixture' | 'observation' (a future live adapter adds its own kind)
  *   source.read()          Promise<Projection>
  *
  *   Projection = {
@@ -21,7 +21,7 @@
  *       Brief success policy case (#35) and its evaluation by CovenBriefPolicy. Never authoritative.
  *   }
  *
- * Rules: the mode is chosen explicitly (?source=simulation | fixture). A source that fails
+ * Rules: the mode is chosen explicitly (?source=simulation | fixture | observation). A source that fails
  * reports 'unavailable' with a reason. It never substitutes another source's data, and no
  * source is authoritative. There is no live transport here: D03 is unresolved.
  */
@@ -34,7 +34,8 @@
   'use strict';
 
   var SCHEMA = 'coven-compass.projection/1';
-  var MODES = ['simulation', 'fixture'];
+  var MODES = ['simulation', 'fixture', 'observation'];
+  var OBSERVATION_SCHEMA = 'coven-compass.project-observation/1';
   var FIXTURE_URL = 'fixtures/cave-projects-list.json';
   var DEFAULT_SCENARIO = 'fresh';
   var SUPPORTED_API_MAJOR = 1;
@@ -45,7 +46,7 @@
   var BRIEF_LABEL = 'Synthetic Brief policy cases (proposal for #35)';
 
   var REASONS = {
-    invalid_mode: 'Unknown projection source. Use ?source=simulation or ?source=fixture.',
+    invalid_mode: 'Unknown projection source. Choose simulation, fixture or observation.',
     unknown_scenario: 'That fixture scenario does not exist.',
     disconnected: 'The projection source is disconnected. No Projects are shown, and no sample data is substituted.',
     unsupported_version: 'The source reports an API version Compass does not support.',
@@ -310,7 +311,7 @@
       source: projection.source.label + ' (not authoritative)',
       complete: projection.complete,
       rows: projection.projects.map(function (p) {
-        return {name: p.name, root: p.root === null ? 'none (simulation)' : p.root, id: p.id,
+        return {name: unknown(p.name), root: p.root === null && projection.source.kind === 'simulation' ? 'none (simulation)' : unknown(p.root), id: p.id,
           missions: unknown(p.missions), agents: unknown(p.agents), needs: unknown(p.needs)};
       }),
     };
@@ -390,6 +391,7 @@
     '.projection-view .pv-status{border:1px solid var(--border-strong,#c9c3b6);border-radius:var(--radius,10px);padding:12px 14px;margin:0 0 16px;background:var(--card,#fff)}',
     '.projection-view .pv-status[data-state=unavailable],.projection-view .pv-status[data-state=stale],.projection-view .pv-status[data-state=reconciling]{border-color:var(--attention,#c2410c)}',
     '.projection-view .pv-badge{display:inline-block;font:500 12px/1 var(--f-mono,ui-monospace,monospace);text-transform:uppercase;letter-spacing:.04em;margin-right:8px}',
+    '.projection-view .pv-status{overflow-wrap:anywhere}',
     '.projection-view .pv-scroll{overflow-x:auto}',
     '.projection-view .pv-table{width:100%;border-collapse:collapse}',
     '.projection-view .pv-table caption{text-align:left;padding:0 0 6px}',
@@ -433,6 +435,82 @@
     })));
   }
 
+  function validPilotReference(reference) {
+    return isRecord(reference) && reference.source === 'cave' && referenceString(reference.ref)
+      && Object.keys(reference).length === 2;
+  }
+
+  function validObservationProvenance(value) {
+    return isRecord(value) && Object.keys(value).length === 2 && ['producerRevision', 'sdkRevision'].every(function (key) {
+      return typeof value[key] === 'string' && value[key].length === 40 && /^[a-f0-9]+$/.test(value[key]);
+    });
+  }
+
+  var observationMessages = {
+    incomplete: 'Incomplete registry read. Capture again from the first page.',
+    denied: 'The source denied the read.',
+    unavailable: 'The source was unavailable or returned an unsupported response.',
+    unsupported_response: 'Unsupported source version or invalid response.',
+    scope_mismatch: 'The registry was outside the approved pilot scope.',
+  };
+
+  function observationText(record) {
+    if (!isRecord(record) || Object.keys(record).length !== 5 || !validObservationProvenance(record.provenance) || record.schema !== OBSERVATION_SCHEMA
+        || typeof record.observedAt !== 'string' || !Number.isFinite(Date.parse(record.observedAt))
+        || new Date(record.observedAt).toISOString() !== record.observedAt) return null;
+    var message;
+    if (record.state === 'complete') {
+      if (record.project === null) message = 'No Projects in the complete registry read.';
+      else if (validPilotReference(record.project)) message = 'Complete registry read. Cave Project reference: ' + record.project.ref;
+      else return null;
+    } else if (typeof record.state === 'string' && hasOwn(observationMessages, record.state) && record.project === null) {
+      message = observationMessages[record.state];
+    } else return null;
+    return message + ' Recorded at ' + record.observedAt + '. Cave ' + record.provenance.producerRevision
+      + ' · SDK ' + record.provenance.sdkRevision + '.';
+  }
+
+  function recordedProjection(record, fallback) {
+    var p = base('observation', 'Operator-selected historical file');
+    var message = record && observationText(record);
+    p.availability = {state: 'unavailable', reason: 'unavailable', message: message || fallback};
+    if (!message) return p;
+    p.complete = record.state === 'complete';
+    p.availability.state = p.complete ? 'stale' : record.state === 'incomplete' ? 'reconciling' : 'unavailable';
+    p.availability.reason = p.complete ? 'historical_file' : record.state;
+    p.freshness.observedAt = record.observedAt;
+    if (record.project) p.projects.push({id: record.project.ref, reference: {...record.project}, name: null,
+      root: null, missions: null, agents: null, needs: null});
+    return p;
+  }
+
+  function renderObservationPicker(doc, view, status) {
+    var picker = element(doc, 'input', {type: 'file', accept: '.json,application/json'});
+    view.insertBefore(element(doc, 'label', {text: 'Project observation file '}, [picker]), status);
+    view.insertBefore(element(doc, 'p', {text: 'Open a redacted capture from the packed Cave client. This historical file is read locally. Its origin and current access cannot be verified here. Mission, attempt and Castle data are unavailable.'}), status);
+    var currentProjection;
+    function update(record, fallback) {
+      currentProjection = recordedProjection(record, fallback);
+      status.setAttribute('data-state', currentProjection.availability.state);
+      status.textContent = currentProjection.availability.message;
+    }
+    var prompt = 'Choose a capture to view the recorded read.';
+    update(null, prompt);
+    register({kind: 'observation', read: function () { return Promise.resolve(currentProjection); }});
+    var selection = 0;
+    picker.addEventListener('change', async function () {
+      var latest = ++selection;
+      var file = picker.files[0];
+      update(null, file ? 'Reading observation…' : prompt);
+      if (!file) return;
+      var record;
+      if (file.size <= 8192) {
+        try { record = JSON.parse(await file.text()); } catch (error) { /* Invalid file. */ }
+      }
+      if (latest === selection) update(record, 'Invalid observation file.');
+    });
+  }
+
   /** Browser only. Replaces the simulation UI with a projection view for a non-simulation mode. */
   function renderStandalone(doc, selection, options) {
     var o = options || {}, win = doc.defaultView;
@@ -449,12 +527,17 @@
       element(doc, 'h1', {id: 'projectionTitle', text: selection.mode === 'fixture' && isBriefScenario(selection.scenario) ? 'Coven Compass · Brief policy case' : 'Coven Compass · Projects'}),
       element(doc, 'p', {'class': 'pv-source', text: 'Projection source: ' + (selection.requested || selection.mode) + '. The simulation is not running in this mode.'}),
       status, briefSlot, scroll,
-      element(doc, 'nav', {'aria-label': 'Projection sources'}, ['simulation', 'fixture&scenario=fresh', 'fixture&scenario=stale',
+      element(doc, 'nav', {'aria-label': 'Projection sources'}, ['simulation', 'observation', 'fixture&scenario=fresh', 'fixture&scenario=stale',
         'fixture&scenario=empty', 'fixture&scenario=partial', 'fixture&scenario=disconnected', 'fixture&scenario=unsupported-version', 'fixture&scenario=brief-rubric-pass'].map(function (q) {
         return element(doc, 'a', {href: '?source=' + q, text: q.replace('fixture&scenario=', 'fixture: ')});
       })),
     ]);
     doc.body.appendChild(view);
+
+    if (selection.mode === 'observation') {
+      renderObservationPicker(doc, view, status);
+      return;
+    }
 
     var source, briefMode = selection.mode === 'fixture' && isBriefScenario(selection.scenario);
     if (briefMode) {
@@ -519,6 +602,7 @@
   }
 
   return Object.freeze({
+    OBSERVATION_SCHEMA: OBSERVATION_SCHEMA, validPilotReference: validPilotReference, validObservationProvenance: validObservationProvenance, observationText: observationText,
     SCHEMA: SCHEMA, MODES: MODES.slice(), FIXTURE_URL: FIXTURE_URL, BRIEF_FIXTURE_URL: BRIEF_FIXTURE_URL, CLIENT_VERSION: CLIENT_VERSION,
     selectMode: selectMode, createSimulationSource: createSimulationSource, createFixtureSource: createFixtureSource,
     fromProjectsList: fromProjectsList, isBriefScenario: isBriefScenario, fromBriefCases: fromBriefCases,

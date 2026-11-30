@@ -1,0 +1,72 @@
+{
+  "provenance": {
+    "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+    "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+  },
+  "packageDigests": {
+    "@opencoven/cave-client/chunk-7RGRHPHE.js": "f63d8c71fe3fda5b1a9d576976d8c76cb14c1fd84411bc8a092bb3669b482994",
+    "@opencoven/cave-client/index.js": "d4419889cd989f4b9013aea7b0e313ce54b1ff515053c059b7dc6209d5fc0110",
+    "@opencoven/cave-client/managed.js": "2f652e87836fd1372ef812c236971e481684189efb8f7beb031cb8e1e0d6a5f5",
+    "@opencoven/sdk-core/browser.js": "e460e1a667677c7ab61fe8c41e09ae44897ebe513cf5c88eeca4fb4bdb5189ce",
+    "@opencoven/sdk-core/chunk-W53BD4UZ.js": "2c30bd9afd203a2d0a89eb31afad30d890745ec1cf1a728deefb8796a961b34a",
+    "@opencoven/sdk-core/index.js": "d2c4ecc7b0b3d2c3a7f1542c877748411cea123a68e69b599143b75550b88627"
+  },
+  "authorityMode": "enforce",
+  "checks": [
+    {
+      "label": "empty",
+      "state": "complete",
+      "projectPresent": false
+    },
+    {
+      "label": "one",
+      "state": "complete",
+      "projectPresent": true
+    },
+    {
+      "label": "different-expected",
+      "state": "scope_mismatch",
+      "projectPresent": false
+    },
+    {
+      "label": "wrong-scope",
+      "state": "denied",
+      "projectPresent": false
+    },
+    {
+      "label": "revoked",
+      "state": "denied",
+      "projectPresent": false
+    },
+    {
+      "label": "repaired",
+      "state": "complete",
+      "projectPresent": true
+    },
+    {
+      "label": "obsolete-cursor",
+      "status": 400,
+      "code": "invalid_request"
+    },
+    {
+      "label": "fresh-after-cursor",
+      "state": "complete",
+      "projectPresent": true
+    },
+    {
+      "label": "disconnected",
+      "state": "unavailable",
+      "projectPresent": false
+    },
+    {
+      "label": "post-restart",
+      "state": "incomplete",
+      "projectPresent": false
+    },
+    {
+      "label": "fresh-after-gap",
+      "state": "complete",
+      "projectPresent": true
+    }
+  ]
+}
