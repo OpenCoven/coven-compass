@@ -1,0 +1,408 @@
+{
+  "issue": 36,
+  "date": "2026-11-30",
+  "scope": "Isolated dedicated Cave registry with one registered Project. Historical file import in a local review snapshot.",
+  "baseline": {
+    "reviewed": "3cb1fbead7917b225eafc9f1c603c9bca57191b1",
+    "merged": "8dc102bdb0e631a93f2162146458b640d23b8a21",
+    "tree": "c64a75b4e5dca75410b0ad13d2fb2b39b5308959",
+    "commands": {
+      "bash scripts/qualify-project-read.sh": 0,
+      "node scripts/verify-all.mjs --check": 0
+    },
+    "alteredFixture": {
+      "change": "First Project ID changed in disposable clone",
+      "exit": 1,
+      "firstFailure": "bounded SDK iterator follows the captured continuation"
+    }
+  },
+  "observationCandidate": {
+    "owner": "Nova",
+    "base": "3cb1fbead7917b225eafc9f1c603c9bca57191b1",
+    "localReviewCommit": "65ea3a207d87a123b97be6fa1a991aff5712982e",
+    "sha256": {
+      "scripts/capture-project-observation.mjs": "bb900c62bec144cb619352c25bfaba73bcb01a79dac5e31ff6c32fad432f615a",
+      "dist/projection-source.js": "46382134623c5e7028d82085bb89b9ee2786f99f938b5f07a16a7252a4ba189a"
+    }
+  },
+  "packedRead": {
+    "producer": "0648070e505ef3e778efaf751a5c56b715b87202",
+    "sdk": "6e816c59d3a288b04362ae40cac7f98279768f7e",
+    "authorityMode": "enforce",
+    "receipts": [
+      {
+        "label": "empty",
+        "state": "complete",
+        "present": false
+      },
+      {
+        "label": "one",
+        "state": "complete",
+        "present": true
+      },
+      {
+        "label": "different-expected",
+        "state": "scope_mismatch",
+        "present": false
+      },
+      {
+        "label": "wrong-principal-http",
+        "status": 403
+      },
+      {
+        "label": "wrong-scope",
+        "state": "denied",
+        "present": false
+      },
+      {
+        "label": "revoked-http",
+        "status": 401
+      },
+      {
+        "label": "revoked",
+        "state": "denied",
+        "present": false
+      },
+      {
+        "label": "repaired",
+        "state": "complete",
+        "present": true
+      },
+      {
+        "label": "obsolete-cursor",
+        "status": 400,
+        "code": "invalid_request"
+      },
+      {
+        "label": "fresh-after-cursor",
+        "state": "complete",
+        "present": true
+      },
+      {
+        "label": "disconnected",
+        "state": "unavailable",
+        "present": false
+      },
+      {
+        "label": "post-restart",
+        "state": "incomplete",
+        "present": false
+      },
+      {
+        "label": "fresh-after-gap",
+        "state": "complete",
+        "present": true
+      }
+    ]
+  },
+  "captureClock": "Client UTC time at the end of capture. No producer observation time is asserted.",
+  "observations": {
+    "empty": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.033Z",
+      "state": "complete",
+      "project": null,
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "one": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.069Z",
+      "state": "complete",
+      "project": {
+        "source": "cave",
+        "ref": "Mpod500j7A"
+      },
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "wrong-scope": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.137Z",
+      "state": "denied",
+      "project": null,
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "revoked": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.171Z",
+      "state": "denied",
+      "project": null,
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "repaired": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.215Z",
+      "state": "complete",
+      "project": {
+        "source": "cave",
+        "ref": "Mpod500j7A"
+      },
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "different-expected": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.082Z",
+      "state": "scope_mismatch",
+      "project": null,
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "fresh-after-cursor": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.240Z",
+      "state": "complete",
+      "project": {
+        "source": "cave",
+        "ref": "Mpod500j7A"
+      },
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "disconnected": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.247Z",
+      "state": "unavailable",
+      "project": null,
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "post-restart": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.534Z",
+      "state": "incomplete",
+      "project": null,
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    },
+    "fresh-after-gap": {
+      "schema": "coven-compass.project-observation/1",
+      "observedAt": "2026-11-30T11:32:42.622Z",
+      "state": "complete",
+      "project": {
+        "source": "cave",
+        "ref": "Mpod500j7A"
+      },
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      }
+    }
+  },
+  "browser": {
+    "route": "/?source=observation",
+    "servedRevisionCheck": {
+      "command": "node scripts/verify-served.mjs <preview-url> <local-review-commit>",
+      "beforeExit": 0,
+      "afterExit": 0,
+      "matchedHttpResponses": 35
+    },
+    "jobs": [
+      {
+        "engine": "chromium",
+        "version": "156.0.8078.4",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      {
+        "engine": "chromium",
+        "version": "156.0.8078.4",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      {
+        "engine": "webkit",
+        "version": "27.2",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      {
+        "engine": "webkit",
+        "version": "27.2",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "transitionsInEveryJob": [
+      {
+        "capture": "empty",
+        "state": "complete",
+        "complete": true,
+        "referenceVisible": false
+      },
+      {
+        "capture": "one",
+        "state": "complete",
+        "complete": true,
+        "referenceVisible": true
+      },
+      {
+        "capture": "wrong-scope",
+        "state": "denied",
+        "complete": false,
+        "referenceVisible": false
+      },
+      {
+        "capture": "one",
+        "state": "complete",
+        "complete": true,
+        "referenceVisible": true
+      },
+      {
+        "capture": "revoked",
+        "state": "denied",
+        "complete": false,
+        "referenceVisible": false
+      },
+      {
+        "capture": "repaired",
+        "state": "complete",
+        "complete": true,
+        "referenceVisible": true
+      },
+      {
+        "capture": "different-expected",
+        "state": "scope_mismatch",
+        "complete": false,
+        "referenceVisible": false
+      },
+      {
+        "capture": "fresh-after-cursor",
+        "state": "complete",
+        "complete": true,
+        "referenceVisible": true
+      },
+      {
+        "capture": "disconnected",
+        "state": "unavailable",
+        "complete": false,
+        "referenceVisible": false
+      },
+      {
+        "capture": "post-restart",
+        "state": "incomplete",
+        "complete": false,
+        "referenceVisible": false
+      },
+      {
+        "capture": "fresh-after-gap",
+        "state": "complete",
+        "complete": true,
+        "referenceVisible": true
+      }
+    ],
+    "exit": 0
+  },
+  "candidateQualification": {
+    "command": "node scripts/project-observation/qualify.mjs <built-cave> <built-sdk> <packed-consumer> <new-evidence-dir>",
+    "runnerSha256": "ab90c530645f818908996db49d6d978622597dbd1e552c3c514bc20d3a7d0e99",
+    "exit": 0,
+    "receipt": {
+      "provenance": {
+        "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+        "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+      },
+      "packageDigests": {
+        "@opencoven/cave-client/chunk-7RGRHPHE.js": "f63d8c71fe3fda5b1a9d576976d8c76cb14c1fd84411bc8a092bb3669b482994",
+        "@opencoven/cave-client/index.js": "d4419889cd989f4b9013aea7b0e313ce54b1ff515053c059b7dc6209d5fc0110",
+        "@opencoven/cave-client/managed.js": "2f652e87836fd1372ef812c236971e481684189efb8f7beb031cb8e1e0d6a5f5",
+        "@opencoven/sdk-core/browser.js": "e460e1a667677c7ab61fe8c41e09ae44897ebe513cf5c88eeca4fb4bdb5189ce",
+        "@opencoven/sdk-core/chunk-W53BD4UZ.js": "2c30bd9afd203a2d0a89eb31afad30d890745ec1cf1a728deefb8796a961b34a",
+        "@opencoven/sdk-core/index.js": "d2c4ecc7b0b3d2c3a7f1542c877748411cea123a68e69b599143b75550b88627"
+      },
+      "authorityMode": "enforce",
+      "checks": [
+        {
+          "label": "empty",
+          "state": "complete",
+          "projectPresent": false
+        },
+        {
+          "label": "one",
+          "state": "complete",
+          "projectPresent": true
+        },
+        {
+          "label": "different-expected",
+          "state": "scope_mismatch",
+          "projectPresent": false
+        },
+        {
+          "label": "wrong-scope",
+          "state": "denied",
+          "projectPresent": false
+        },
+        {
+          "label": "revoked",
+          "state": "denied",
+          "projectPresent": false
+        },
+        {
+          "label": "repaired",
+          "state": "complete",
+          "projectPresent": true
+        },
+        {
+          "label": "obsolete-cursor",
+          "status": 400,
+          "code": "invalid_request"
+        },
+        {
+          "label": "fresh-after-cursor",
+          "state": "complete",
+          "projectPresent": true
+        },
+        {
+          "label": "disconnected",
+          "state": "unavailable",
+          "projectPresent": false
+        },
+        {
+          "label": "post-restart",
+          "state": "incomplete",
+          "projectPresent": false
+        },
+        {
+          "label": "fresh-after-gap",
+          "state": "complete",
+          "projectPresent": true
+        }
+      ]
+    }
+  },
+  "open": [
+    "SDK owner confirmation of supported pair and snapshot recovery operation",
+    "Live mid-pagination interruption requires a separately authorized control registry",
+    "Publication and review against the final observation candidate",
+    "Owner acceptance for #36"
+  ]
+}
