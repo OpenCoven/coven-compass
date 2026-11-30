@@ -19,7 +19,28 @@
     }
     return result;
   }
-  const api = {pending, rows};
+  // Positions count applied events. Refuse a link if the request's history is not unique.
+  function decisionAt(trace, applied, request) {
+    if (!request?.mission || request.status === 'open') return null;
+    let opened = false, result = null;
+    for (let i = 0; i < applied; i++) {
+      const event = trace[i];
+      if (opened && !result && event.type === 'mission.closed' && event.mission === request.mission) return null;
+      if (event.ask !== request.id) continue;
+      if (event.type === 'gate.requested') {
+        if (opened || event.mission !== request.mission) return null;
+        opened = true;
+      } else if (event.type === 'gate.resolved') {
+        if (!opened || result || (event.mission != null && event.mission !== request.mission)) return null;
+        const decision = event.decision;
+        if (decision !== 'held' && decision !== 'allowed_once' && decision !== 'allowed') return null;
+        if (request.status !== (decision === 'held' ? 'held' : 'allowed')) return null;
+        result = {position: i + 1, decision};
+      }
+    }
+    return result;
+  }
+  const api = {pending, rows, decisionAt};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.CovenReviewQueue = api;
 })(globalThis);

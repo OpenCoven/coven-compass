@@ -2,7 +2,7 @@
 
 ## Current work and acceptance
 
-The [Project directory](https://github.com/OpenCoven/coven-compass/pull/141) supports mission search and restores the originating result on return. The [Project request queue](https://github.com/OpenCoven/coven-compass/pull/142) opens on the selected Project and returns focus to its map tile. Both journeys operate on the local simulation.
+The [Project directory](https://github.com/OpenCoven/coven-compass/pull/141) supports mission search and restores the originating result on return. The [Project request queue](https://github.com/OpenCoven/coven-compass/pull/142) opens on the selected Project and returns focus to its map tile. In the local simulation, View decision opens the exact applied resolution and restores the Project queue on return. Missing or ambiguous evidence leaves the link unavailable.
 
 At the November 23 closeout, Compass main `5201943` serves a local simulation with typed map geometry and replay, explicit simulation and fixture projection sources, and a Trace panel for inspecting and editing local recordings. Contributors can exercise Project selection, mission history and approvals from a local checkout. The site palette landed in [#114](https://github.com/OpenCoven/coven-compass/pull/114). See [#39](https://github.com/OpenCoven/coven-compass/issues/39) for the physical test boundary. The first production integration proposed below is an authenticated Project read. Its prerequisites are tracked in [#2](https://github.com/OpenCoven/coven-compass/issues/2) and [#36](https://github.com/OpenCoven/coven-compass/issues/36).
 

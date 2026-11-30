@@ -1462,6 +1462,9 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 #queueTools::after { content: ''; position: absolute; left: 22px; top: calc(50% + 4px); width: 5px; height: 1.5px; background: var(--muted-foreground); transform: rotate(45deg); pointer-events: none; }
 #queueFilter { box-sizing: border-box; width: 100%; min-height: 38px; padding: 7px 10px 7px 35px; background: var(--well); border: 1px solid var(--border-strong); border-radius: 7px; color: var(--foreground); font: inherit; }
 #queueStatus { margin: 0; padding: 10px 18px; color: var(--muted-foreground); font-size: 12px; line-height: 1.45; }
+#queueOutcome:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 16px 12px; padding: 8px 10px; background: var(--card-raised); border-inline-start: 2px solid var(--primary); }
+#queueOutcomeText { flex: 1 1 150px; overflow-wrap: anywhere; }
+#queueViewDecision { min-height: 36px; }
 #queueList, #queueDetail { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
 #queueList:empty { padding: 0; }
 #queueList h3 { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--primary); margin: 12px 0 6px; }
