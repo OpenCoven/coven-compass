@@ -33,7 +33,9 @@ async function run(input) {
       assert.ok(await launcher.evaluate(el => el === document.activeElement));
       await page.keyboard.press('Enter');
       await row.waitFor();
-      assert.ok(await row.evaluate(el => el === document.activeElement), 'opening the drawer focuses the active Project');
+      assert.ok(await page.locator('#atlasProjectSearch').evaluate(el => el === document.activeElement), 'keyboard opening starts in search');
+      await page.keyboard.press('ArrowDown');
+      assert.ok(await row.evaluate(el => el === document.activeElement), 'ArrowDown reaches the first Project');
     }
     await page.evaluate(() => {
       const drawer = document.getElementById('atlasSidebar');
