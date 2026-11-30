@@ -35,7 +35,7 @@ Choose an issue from the [contributor entry point](START_HERE.md#next-contributo
 | Mobile controls and focus | `dist/mobile-ui.js`, `dist/mobile-interactions.js`, `dist/atlas.css` | `node --test tests/mobile-*.test.cjs` |
 | Map keyboard focus (one Tab stop, arrow keys inside) | `dist/map-focus.js`, `atlasFocusable` in `dist/index.html` | `node --test tests/map-focus.test.cjs`, then Tab through the map in a browser |
 | Simulation fold (what an event does to the world) | `src/simulation-model.ts` | `node --test tests/simulation-model.test.cjs tests/replay-*.test.cjs tests/approval-replay.test.cjs` |
-| Projection sources (`?source=`) | `dist/projection-source.js`, `dist/fixtures/`, the guard at the top of the inline script in `dist/index.html` | `node --test tests/projection-source.test.cjs` |
+| Projection sources (`?source=`) | `dist/projection-source.js`, `dist/fixtures/`, the guard at the top of the inline script in `dist/index.html` | `node --test tests/projection-source.test.cjs tests/castle-join.test.cjs` |
 | Brief success policy (proposal, #35) | `dist/brief-policy.js` (model), `dist/brief-policy-view.js` and `dist/brief-policy.css` (panel in the inspector's Brief tab and in `?source=fixture&scenario=brief-…`), `dist/brief-policy-editor.js` (success criteria in New mission and Edit brief), `dist/fixtures/brief-policy-cases.json`, [chapter 16](docs/handoff/16-brief-success-profile.md) | `node --test tests/brief-policy.test.cjs tests/brief-fixtures.test.cjs tests/brief-policy-view.test.cjs tests/brief-policy-editor.test.cjs` |
 
 Keep `tests/fixtures/` (the pinned baseline) and the dated audits in `tests/evidence/` as historical evidence.
