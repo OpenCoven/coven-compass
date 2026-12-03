@@ -1,0 +1,13 @@
+{
+  "schema": "coven-compass.project-observation/1",
+  "observedAt": "2026-11-30T11:32:42.069Z",
+  "state": "complete",
+  "project": {
+    "source": "cave",
+    "ref": "example-project"
+  },
+  "provenance": {
+    "producerRevision": "0648070e505ef3e778efaf751a5c56b715b87202",
+    "sdkRevision": "6e816c59d3a288b04362ae40cac7f98279768f7e"
+  }
+}

@@ -85,9 +85,10 @@ function mountAtlas() {
   const tools = new Element(document, 'details'); tools.id = 'workspaceTools'; bar.append(tools);
   tools.append(new Element(document, 'summary'));
   const stage = new Element(document, 'div'); stage.id = 'stage'; document.body.append(stage);
-  const window = {matchMedia: () => ({matches: false})};
+  const window = new EventTarget();
+  Object.assign(window, {matchMedia: () => ({matches: false})});
   const context = vm.createContext({
-    window, document,
+    window, document, history: {state: null},
     setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, {fn, ms}); return id; },
     clearTimeout: id => { timers.delete(id); },
   });

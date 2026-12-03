@@ -484,31 +484,50 @@
     return p;
   }
 
-  function renderObservationPicker(doc, view, status) {
+  function renderObservationPicker(doc, view) {
     var picker = element(doc, 'input', {type: 'file', accept: '.json,application/json'});
-    view.insertBefore(element(doc, 'label', {text: 'Project observation file '}, [picker]), status);
-    view.insertBefore(element(doc, 'p', {text: 'Open a redacted capture from the packed Cave client. This historical file is read locally. Its origin and current access cannot be verified here. Mission, attempt and Castle data are unavailable.'}), status);
+    var status = element(doc, 'div', {role: 'status', 'class': 'capture-result', 'aria-live': 'polite', 'aria-atomic': 'true'});
+    view.append(
+      element(doc, 'p', {text: 'Choose a Project capture (.json). To replay a mission timeline (.jsonl), use Trace → Import.'}),
+      element(doc, 'label', {text: 'Project observation file '}, [picker]),
+      status,
+      element(doc, 'p', {text: 'This historical file is read locally. Its provenance is operator-supplied. Mission, attempt and Castle data are unavailable.'})
+    );
     var currentProjection;
     function update(record, fallback) {
       currentProjection = recordedProjection(record, fallback);
-      status.setAttribute('data-state', currentProjection.availability.state);
-      status.textContent = currentProjection.availability.message;
+      status.replaceChildren();
+      if (!currentProjection.freshness.observedAt) {
+        status.textContent = fallback;
+        return;
+      }
+      var project = currentProjection.projects[0];
+      var summary = record.state === 'complete' ? (project ? 'Complete registry read.' : 'No Projects in the complete registry read.') : observationMessages[record.state];
+      status.appendChild(element(doc, 'strong', {text: summary}));
+      var fields = element(doc, 'dl');
+      function field(label, value) {
+        fields.append(element(doc, 'dt', {text: label}), element(doc, 'dd', {text: value}));
+      }
+      if (project) field('Cave Project', project.reference.ref);
+      field('Recorded at', record.observedAt);
+      field('Cave revision', record.provenance.producerRevision);
+      field('SDK revision', record.provenance.sdkRevision);
+      status.appendChild(fields);
     }
-    var prompt = 'Choose a capture to view the recorded read.';
-    update(null, prompt);
-    register({kind: 'observation', read: function () { return Promise.resolve(currentProjection); }});
+    update(null, 'Choose a capture to view the recorded read.');
     var selection = 0;
     picker.addEventListener('change', async function () {
-      var latest = ++selection;
       var file = picker.files[0];
-      update(null, file ? 'Reading observation…' : prompt);
       if (!file) return;
+      var latest = ++selection;
+      update(null, 'Reading observation…');
       var record;
       if (file.size <= 8192) {
         try { record = JSON.parse(await file.text()); } catch (error) { /* Invalid file. */ }
       }
-      if (latest === selection) update(record, 'Invalid observation file.');
+      if (latest === selection) update(record, 'Invalid observation file. Choose a supported Project capture (up to 8 KiB).');
     });
+    return {kind: 'observation', read: function () { return Promise.resolve(currentProjection); }};
   }
 
   /** Browser only. Replaces the simulation UI with a projection view for a non-simulation mode. */
@@ -518,6 +537,15 @@
     var app = doc.getElementById('app');
     if (app) app.hidden = true;
     doc.head.appendChild(element(doc, 'style', {text: STYLE}));
+    if (selection.mode === 'observation') {
+      var capture = element(doc, 'main', {'class': 'capture-view capture-standalone', 'aria-labelledby': 'projectionTitle'}, [
+        element(doc, 'h1', {id: 'projectionTitle', text: 'Project capture'})
+      ]);
+      register(renderObservationPicker(doc, capture));
+      capture.appendChild(element(doc, 'a', {href: '?source=simulation', text: 'Return to simulation'}));
+      doc.body.appendChild(capture);
+      return;
+    }
     var status = element(doc, 'div', {'class': 'pv-status', role: 'status', 'aria-live': 'polite', 'data-state': 'unavailable'},
       [element(doc, 'span', {'class': 'pv-badge', text: 'Loading'})]);
     var table = element(doc, 'table', {'class': 'pv-table', hidden: ''});
@@ -534,10 +562,6 @@
     ]);
     doc.body.appendChild(view);
 
-    if (selection.mode === 'observation') {
-      renderObservationPicker(doc, view, status);
-      return;
-    }
 
     var source, briefMode = selection.mode === 'fixture' && isBriefScenario(selection.scenario);
     if (briefMode) {
@@ -607,6 +631,6 @@
     selectMode: selectMode, createSimulationSource: createSimulationSource, createFixtureSource: createFixtureSource,
     fromProjectsList: fromProjectsList, isBriefScenario: isBriefScenario, fromBriefCases: fromBriefCases,
     createBriefFixtureSource: createBriefFixtureSource, describe: describe, register: register, current: current,
-    renderStandalone: renderStandalone, joinCastles: joinCastles, REFERENCE_MAX_BYTES: REFERENCE_MAX_BYTES,
+    renderObservationPicker: renderObservationPicker, renderStandalone: renderStandalone, joinCastles: joinCastles, REFERENCE_MAX_BYTES: REFERENCE_MAX_BYTES,
   });
 }));
