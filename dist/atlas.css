@@ -1926,7 +1926,7 @@ body.atlas-enhanced .mission-header .i-view button {
 body.atlas-enhanced .mission-header .i-view button[aria-selected="true"]::after {
   content: ''; position: absolute; inset: auto 20% -1px; height: 2px; background: var(--primary); border-radius: 2px;
 }
-body.atlas-enhanced .mission-path .mission-title:focus-visible { outline: none; text-decoration: underline; text-decoration-color: var(--primary); text-underline-offset: .15em; }
+body.atlas-enhanced .mission-path .mission-title:focus-visible { outline: 1px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
 @media (min-width: 1101px) and (pointer: fine) {
   body.atlas-enhanced .mission-header .mission-stepper button { min-height: 26px; }
 }
