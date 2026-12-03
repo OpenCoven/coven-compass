@@ -6613,8 +6613,10 @@ function mountInspectorResize() {
   }
   layout();
   if (window.ResizeObserver) {
-    const observer = new ResizeObserver(layout);
-    observer.observe(pane); observer.observe(toolbar);
+    // Apply geometry after observer delivery; changing the rail width can reflow the toolbar.
+    const observer = new ResizeObserver(() => requestAnimationFrame(layout));
+    observer.observe(pane);
+    observer.observe(toolbar);
   } else window.addEventListener('resize', layout);
   grip.addEventListener('pointerdown', ev => {
     if (ev.button !== 0 || !ev.isPrimary || drag) return;
