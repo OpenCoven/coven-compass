@@ -12,6 +12,14 @@ window.mountPriorityApproval = function ({html, next, current, confirmation, dec
     }
     return facts;
   }
+  function isTabStop(el) {
+    if (el.tabIndex < 0 || el.closest('[hidden],[inert]') || !el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') return false;
+    // WebKit can report layout boxes for controls in a collapsed disclosure.
+    for (let closed = el.closest('details:not([open])'); closed; closed = closed.parentElement?.closest('details:not([open])')) {
+      if (!closed.querySelector(':scope > summary')?.contains(el)) return false;
+    }
+    return true;
+  }
   function close() {
     inspected = null;
     dialog.close();
@@ -84,7 +92,7 @@ window.mountPriorityApproval = function ({html, next, current, confirmation, dec
     } else if (event.key === 'Tab') {
       // Cycle the native controls explicitly; WebKit's keyboard preference can otherwise skip buttons.
       const controls = Array.from(dialog.querySelectorAll('button:enabled,a[href],input:enabled,select:enabled,textarea:enabled,summary'))
-        .filter(el => el.getClientRects().length && !el.closest('[hidden],[inert]'));
+        .filter(isTabStop);
       if (!controls.length) return;
       event.preventDefault();
       const index = controls.indexOf(document.activeElement);

@@ -2612,6 +2612,8 @@ function buildCovenLayer(layout) {
   sc.world = svgEl('g', {class: 'atlas-overview'});
   // Every project has the same overview representation. Position expresses containment and coordination.
   const cv = sc.cov = {links: []};
+  const defs = svgEl('defs', {}, sc.world);
+  cv.projectMarker = svgEl('path', {id: 'atlas-project-marker', d: 'M0 -1L1 0 0 1 -1 0Z'}, defs);
   cv.roadG = svgEl('g', {class: 'atlas-roads'}, sc.world); cv.laneG = svgEl('g', {class: 'atlas-lanes'}, sc.world);
   cv.g = svgEl('g', {class: 'hub'}, sc.world);
   cv.marker = coordinationMarker(cv.g);
@@ -2630,7 +2632,7 @@ function buildCovenLayer(layout) {
         ev.preventDefault(); ev.stopPropagation(); openProjectReview(k);
       }
     });
-    rec.aggregate = svgEl('text', {class: 'atlas-aggregate', 'aria-hidden': 'true'}, g);
+    rec.aggregate = svgEl('use', {class: 'atlas-aggregate', href: '#atlas-project-marker', 'aria-hidden': 'true'}, g);
     rec.title = svgEl('title', {}, g);
     g.addEventListener('click', ev => { ev.stopPropagation(); atlasOpenProject(k); });
     atlasFocusable(g, k + ', Project', () => {
@@ -2676,7 +2678,9 @@ function positionCovenLayer(layout) {
     const at = run => run.map(([px, py]) => (x + px).toFixed(1) + ',' + (y + py).toFixed(1)).join(' ');
     ghost.floor.setAttribute('points', at(outline));
     ghost.wall.setAttribute('d', boundary.map(run => 'M' + at(run)).join(' '));
-    for (const text of [ghost.name, ghost.sub, ghost.aggregate]) text.setAttribute('x', x.toFixed(1));
+    for (const text of [ghost.name, ghost.sub]) text.setAttribute('x', x.toFixed(1));
+    ghost.aggregate.setAttribute('x', x.toFixed(1));
+    ghost.aggregate.setAttribute('y', y.toFixed(1));
     ghost.preview?.group.setAttribute('transform', `translate(${x} ${y})`);
   });
   sc.layoutSignature = layout.signature;
@@ -3214,7 +3218,12 @@ function project() {
   const overviewChanged = cv.scale !== screenScale || cv.fontSize !== fsz || cv.narrow !== narrow.matches;
   if (far && overviewChanged) {
     cv.scale = screenScale; cv.fontSize = fsz; cv.narrow = narrow.matches;
-    sc.ghosts.forEach(gh => atlasProjectGhost(gh, P, f, screenScale));
+    // All overview tiles use the same screen-size marker; only their positions differ.
+    const pixels = 560 * screenScale;
+    const radius = .4 * clamp(pixels * .28, 8, 16) / screenScale;
+    const markerY = pixels >= 20 ? 280 + 6 / screenScale : 0;
+    cv.projectMarker.setAttribute('transform', `translate(0 ${f(markerY)}) scale(${f(radius)})`);
+    sc.ghosts.forEach(gh => atlasProjectGhost(gh, screenScale));
     syncOverviewCaption();
     const set = (t, q, dy) => { t.setAttribute('x', f(q[0])); t.setAttribute('y', f(q[1] + dy)); };
     cv.links.forEach((L, i) => {
@@ -7242,7 +7251,7 @@ function openProjectReview(key) {
       (tile?.g || $('stage')).focus({preventScroll: true});
     }});
 }
-function atlasProjectGhost(gh, P, f, scale) {
+function atlasProjectGhost(gh, scale) {
   const w = projects[gh.k].world;
   const pixels = 560 * scale;
   gh.named = detailVisible(gh.named, pixels, 50, 44);
@@ -7257,11 +7266,6 @@ function atlasProjectGhost(gh, P, f, scale) {
   const label = [gh.k, evidence.health, evidence.blocker].filter(Boolean).join(', ') +
     (pending ? ', ' + plural(pending, 'pending decision') + '. Press R to review requests' : '') + '. Open project';
   if (gh.g.getAttribute('aria-label') !== label) gh.g.setAttribute('aria-label', label);
-  const center = P(gh.ox, gh.oy);
-  if (!gh.aggregate.textContent) gh.aggregate.textContent = '◆';
-  const underPreview = pixels >= 20 && !gh.named;
-  gh.aggregate.setAttribute('y', f(center[1] + (underPreview ? 280 + 10 / scale : 4 / scale)));
-  gh.aggregate.style.fontSize = f(clamp(pixels * .28, 8, 16) / scale) + 'px';
 }
 function atlasOpenProject(k) {
   if (readerState && !atlasRestoringRoute) readerState.domain = null;

@@ -156,12 +156,7 @@ body.atlas-enhanced #plan .road.dormant { stroke-opacity: 1; }
 /* Overview detail follows available pixels; counts and drill-down remain exact. */
 body.atlas-enhanced #plan .atlas-aggregate {
   fill: #b9b0cf;
-  font-family: var(--f-body);
-  font-size: 110px;
-  font-weight: 500;
-  text-anchor: middle;
   pointer-events: none;
-  font-variant-numeric: tabular-nums;
 }
 body.atlas-enhanced #plan .ghostfort[data-density="tiny"] .gsub { display: none; }
 body.atlas-enhanced #plan .ghostfort[data-density="tiny"] .gname { visibility: hidden; }

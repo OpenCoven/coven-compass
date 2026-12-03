@@ -41,12 +41,13 @@ function load(names, globals = {}, prelude = '') {
 
 class Element {
   constructor(tag = 'g') {
-    this.tag = tag; this.attributes = {}; this.children = []; this.parent = null;
+    this.tag = tag; this.attributes = {}; this.dataset = {}; this.children = []; this.parent = null;
     this.listeners = {}; this.style = {setProperty(key, value) { this[key] = value; }}; this.hidden = false; this._text = '';
   }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key] ?? null; }
   appendChild(child) { child.remove(); this.children.push(child); child.parent = this; return child; }
+  append(...children) { children.forEach(child => this.appendChild(child)); }
   insertBefore(child, next) {
     if (!next) return this.appendChild(child);
     child.remove();
@@ -148,23 +149,29 @@ test('actual snapshot and hash writer keep explicit scope at extreme and mismatc
 
 test('overview keeps a compact Project marker and accessible health across preview densities', () => {
   const world = {missions: new Map(), agents: new Map()};
-  const gh = {k: 'demo', g: svgEl('g'), ox: 0, oy: 0};
-  const aggregate = gh.aggregate = svgEl('text', {}, gh.g);
-  const context = load(['atlasProjectGhost'], {
+  const sc = {}, plan = svgEl('svg');
+  const context = load(['buildCovenLayer', 'atlasProjectGhost'], {
+    sc, plan, svgEl, coordinationMarker() {}, atlasFocusable() {}, positionCovenLayer() {},
     projects: {demo: {key: 'demo', world}}, window: {CovenProjectEvidence: require('../dist/project-evidence.js')},
     ZPL: 14, ZT: 0, clamp, openAsks: () => [],
     detailVisible: require('../dist/atlas-presentation.js').detailVisible,
     plural: (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's'),
   });
-  const project = scale => context.atlasProjectGhost(gh, (x, y) => [x, y], n => n.toFixed(2), scale);
+  context.buildCovenLayer({key: 'demo', nodes: [{key:'demo'}]});
+  const gh = sc.ghosts[0], aggregate = gh.aggregate;
+  assert.equal(sc.cov.projectMarker.tag, 'path');
+  assert.equal(sc.cov.projectMarker.getAttribute('d'), 'M0 -1L1 0 0 1 -1 0Z');
+  assert.equal(aggregate.tag, 'use');
+  assert.equal(aggregate.getAttribute('href'), '#' + sc.cov.projectMarker.getAttribute('id'));
+  const project = scale => context.atlasProjectGhost(gh, scale);
   for (const count of [...Array.from({length: 129}, (_, i) => i), 2, 0, 128]) {
     world.missions = new Map(Array.from({length: count}, (_, i) => [i, {}]));
     for (const [scale, density] of [[1, 'full'], [0.04, 'tiny']]) {
       project(scale);
       assert.equal(gh.density, density);
-      assert.equal(aggregate.textContent, '◆');
+      assert.equal(aggregate.getAttribute('aria-hidden'), 'true');
       assert.equal(gh.g.getAttribute('aria-label'), 'demo, Health unknown. Open project');
-      assert.deepEqual(gh.g.children, [aggregate], 'density changes reuse the single Project marker');
+      assert.deepEqual(gh.g.children.filter(child => child.tag === 'use'), [aggregate], 'density changes reuse the single Project marker');
     }
   }
 });

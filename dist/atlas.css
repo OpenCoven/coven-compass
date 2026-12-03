@@ -1004,6 +1004,7 @@ body.atlas-enhanced #misName { overflow-x: auto; }
   font: 400 13px/1.5 var(--f-body);
   color: var(--foreground);
 }
+body.atlas-adaptive-mobile .mission-caption[data-tasks="true"] { min-width: 44px; min-height: 44px; }
 .mission-caption b { color: var(--primary); font-variant-numeric: tabular-nums; }
 
 body.atlas-enhanced.atlas-adaptive-mobile:not([data-mobile-layout="landscape"]) .app:has(.mission-captions:not([hidden])) .stage {
