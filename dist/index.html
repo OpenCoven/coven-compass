@@ -2929,7 +2929,7 @@ function sync() {
       s.seal = {g: svgEl('g', {}, s.face)};
       s.title = svgEl('title', {}, s.node);
       s.node.addEventListener('click', ev => { ev.stopPropagation(); select(id, null, null, {mapItem: s.node}); });
-      atlasFocusable(s.node, M.name + ', mission. Show its agents and tasks', () => select(id));
+      atlasFocusable(s.node, M.name + (c.ownerMission ? ', mission. Open mission details' : ', mission. Show its agents and tasks'), () => select(id));
       s.name = svgEl('text', {class: 'lead-name', 'aria-hidden': 'true'}, s.face);
       s.referenceMark = svgEl('text', {class: 'seal-reference', 'aria-hidden': 'true', y: 4}, s.face);
       s.stateLabel = svgEl('text', {class: 'atlas-mission-state', 'aria-hidden': 'true'}, s.g);
@@ -2995,7 +2995,7 @@ function sync() {
     ms.stateText.textContent = d.state === 'active' ? 'In progress' : stateName;
     ms.resourceText.textContent = resource ? ' · ' + resource : '';
     ms.title.textContent = M2.name + ', ' + stateName;
-    ms.node.setAttribute('aria-label', M2.name + ', ' + stateName + (resource ? ', ' + resource : '') + '. Show its agents and tasks');
+    ms.node.setAttribute('aria-label', M2.name + ', ' + stateName + (resource ? ', ' + resource : '') + (c.ownerMission ? '. Open mission details' : '. Show its agents and tasks'));
     if (council !== se.council) { se.council = council; buildSeal(se, d); }
     drawSeal(se, d);
     ms.thread.classList.toggle('ask', d.state === 'needsYou');
@@ -3906,13 +3906,14 @@ function drawProjects() {
   box.appendChild(hd('Projects', plural(keys.length, 'project'), null, 'fort'));
   const list = html('div', 'opts');
   keys.forEach(k => {
-    const w = projects[k].world, n = w.agents.size, need = openAsks(w).length, b = optRow(n ? '' : 'off', k === active);
+    const {world: w, ownerMission} = projects[k], n = w.agents.size, need = openAsks(w).length, b = optRow(n || ownerMission ? '' : 'off', k === active);
     const identity = html('span', 'project-identity');
-    identity.append(html('strong', '', k), html('small', '', w.missions.size || n ? plural(w.missions.size, 'mission') + ' · ' + plural(n, 'agent') : 'Dormant'));
+    const observed = ownerMission ? plural(w.missions.size, 'mission') : null;
+    identity.append(html('strong', '', k), html('small', '', observed ?? (w.missions.size || n ? plural(w.missions.size, 'mission') + ' · ' + plural(n, 'agent') : 'Dormant')));
     b.append(identity);
     if (need) b.appendChild(html('span', 'project-pending', need + ' pending'));
     optEnd(b, '', 0, k === active);
-    b.setAttribute('aria-label', `${k}, ${n ? `${plural(w.missions.size, 'mission')}, ${n} agents` : 'dormant'}${need ? `, ${need} waiting on you` : ''}`);
+    b.setAttribute('aria-label', `${k}, ${observed ?? (n ? `${plural(w.missions.size, 'mission')}, ${n} agents` : 'dormant')}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('proj').open = false; atlasOpenProject(k); });
     const km = metaOf(projects[k]); if (km) b.title = `${km.repo}\n${km.root}`;
     list.appendChild(b);
@@ -3933,13 +3934,13 @@ function drawMissions() {
   const c = cur(), w = c.world, box = $('misBody'), ms = [...w.missions.values()]; box.textContent = '';
   box.appendChild(hd('Missions', `${ms.length} in ${active}`, null, 'flag'));
   const list = html('div', 'opts'), all = optRow('', !c.sel);
-  all.append(html('span', 'opt-dots'), html('span', 'opt-n', 'All missions')); optEnd(all, String(w.agents.size), 0, !c.sel);
+  all.append(html('span', 'opt-dots'), html('span', 'opt-n', 'All missions')); optEnd(all, c.ownerMission ? '' : String(w.agents.size), 0, !c.sel);
   all.addEventListener('click', () => { $('mis').open = false; select(null); }); list.appendChild(all);
   ms.forEach(M => {
     const on = c.sel === M.id, b = optRow('', on), dots = html('span', 'opt-dots'), need = openAsks(w).filter(q => q.mission === M.id).length, n = countOf(w, a => a.mission === M.id);
     { const d = sealOf(w, M); dots.className = 'opt-seal'; dots.innerHTML = sealSvg(d, 20); dots.title = sealLabel(d, M); }
-    b.append(dots, setMissionName(html('span', 'opt-n'), M.name)); optEnd(b, String(n), need, on);
-    b.setAttribute('aria-label', `${M.name}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(n, 'agent')}${need ? `, ${need} waiting on you` : ''}`);
+    b.append(dots, setMissionName(html('span', 'opt-n'), M.name)); optEnd(b, c.ownerMission ? '' : String(n), need, on);
+    b.setAttribute('aria-label', c.ownerMission ? `${M.name}. ${M.ownerState}.` : `${M.name}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(n, 'agent')}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('mis').open = false; select(M.id); });
     list.appendChild(b);
   });
@@ -4107,8 +4108,10 @@ function syncLeads() {
     if (state.textContent !== stateName) state.textContent = stateName;
     const tot = countOf(w, a => a.mission === id), wk = countOf(w, a => a.mission === id && a.state === 'work'), g = countOf(w, a => a.mission === id && a.state === 'gate');
     b.setAttribute('aria-pressed', String(c.sel === id));
-    b.setAttribute('aria-label', `${M.name}. ${stateName}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(tot, 'agent')}, ${wk} working` + (g ? `, ${g} at gate` : ''));
-    const n = b.querySelector('.n'), totalLabel = plural(tot, 'agent');
+    const roster = c.ownerMission ? '' : ` Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(tot, 'agent')}, ${wk} working` + (g ? `, ${g} at gate` : '');
+    b.setAttribute('aria-label', `${M.name}. ${stateName}.${roster}`);
+    const n = b.querySelector('.n'), totalLabel = c.ownerMission ? '' : plural(tot, 'agent');
+    n.hidden = !!c.ownerMission;
     if (n.textContent !== totalLabel) n.textContent = totalLabel;
     b.querySelectorAll('.bar b').forEach(sg => {
       const assigned = countOf(w, a => a.seat === sg.dataset.seat);
@@ -4566,7 +4569,7 @@ function syncInspect(force) {
     const seg = html('div', 'seg i-view'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Mission sections');
     [['brief', 'Brief'], ['council', c.fam ? 'Councils' : 'Council'], ['tasks', 'Tasks'], ['agents', 'Agents']].forEach(([v, label]) => {
       const b = html('button', null, label); b.type = 'button'; b.id = 'mission-tab-' + v; b.dataset.focus = b.id;
-      if (v === 'council') {
+      if (v === 'council' && !c.ownerMission) {
         const n = c.fam ? seats.length : M.seats.length;
         b.appendChild(html('span', 'council-count', String(n)));
         b.title = c.fam ? fam(c.fam).role + ' · ' + plural(n, 'council') : 'Council of ' + n;
@@ -4725,6 +4728,9 @@ function syncInspect(force) {
       if (editable) addAction('edit-brief', st ? 'Edit brief' : 'Set brief', ICON.doc, 'Deliverables and limits', () => {
         openNew(M.id); nm.fromInspector = true;
       });
+    } else if (c.ownerMission) {
+      const unavailableRoster = {council: 'Council membership unavailable.', tasks: 'Task details unavailable.', agents: 'Agent details unavailable.'};
+      sec.appendChild(html('p', 'small', unavailableRoster[panelView]));
     } else if (panelView === 'council') {
       seats.forEach(x => group(fam(x.k).hue, seatLink(x), all.filter(a => a.seat === seatId(x.m.id, x.k))));
       const lent = all.filter(a => !order.has(a.seat)); if (lent.length) group('var(--subtle)', html('span', 'tname', 'Shared, in another squad'), lent);
@@ -7636,30 +7642,32 @@ function newMissionFromBrowser(key, onCancel) {
 }
 function atlasSnapshot(includeMissions) {
   window.CovenFamiliarRelationships?.update();
-  const ps = [], missionItems = [], fs = new Map(Object.keys(FAM).map(k => [k, {key: k, name: fam(k).name, color: fam(k).hue, avatar: avatar(k), projects: 0, agents: 0}]));
+  const c = cur();
+  const ps = [], missionItems = [], fs = new Map((c.ownerMission ? [] : Object.keys(FAM)).map(k => [k, {key: k, name: fam(k).name, color: fam(k).hue, avatar: avatar(k), projects: 0, agents: 0}]));
   const missionBrowser = $('atlasMissionBrowser');
   const showMissions = includeMissions || (missionBrowser && !missionBrowser.hidden);
   let missions = 0, agents = 0, needs = 0;
   Object.keys(projects).forEach(k => {
-    const w = projects[k].world, requests = openAsks(w), q = requests.length, by = window.CovenFamiliarRelationships.participants(projects[k]);
+    const project = projects[k];
+    const w = project.world, requests = openAsks(w), q = requests.length, by = window.CovenFamiliarRelationships.participants(project);
     const previewNames = [];
     for (const mission of w.missions.values()) {
       previewNames.push(mission.name);
       if (previewNames.length === 2) break;
     }
-    ps.push({key: k, layoutDemo: !!projects[k].layoutDemo, missions: w.missions.size, agents: w.agents.size, needs: q, previewNames});
+    ps.push({key: k, layoutDemo: !!project.layoutDemo, missions: w.missions.size, agents: project.ownerMission ? null : w.agents.size, needs: project.ownerMission ? null : q, previewNames});
     if (showMissions) w.missions.forEach(M => {
       const seal = sealOf(w, M);
       const pending = requests.filter(q => q.mission === M.id);
       const first = pending[0];
       const requestPreview = first?.title ? (first.fam ? fam(first.fam).name + ' · ' : '') + first.title : '';
-      missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: M.ownerState ?? SEAL_STATE[seal.state][0], agents: countOf(w, a => a.mission === M.id), needs: pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
+      missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: M.ownerState ?? SEAL_STATE[seal.state][0], agents: project.ownerMission ? null : countOf(w, a => a.mission === M.id), needs: project.ownerMission ? null : pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
     });
     missions += w.missions.size; agents += w.agents.size; needs += q;
     by.forEach((n, f) => { if (!fs.has(f)) fs.set(f, {key: f, name: fam(f).name, color: fam(f).hue, avatar: avatar(f), projects: 0, agents: 0}); const item = fs.get(f); item.projects++; item.agents += n; });
   });
-  const c = cur(), M = c.sel && c.world.missions.get(c.sel), scope = atlasScope === 'coven' ? 'coven' : M ? 'mission' : 'project';
-  return {active, scope, projects: ps, familiars: [...fs.values()], missions, missionItems, agents, needs, highlight: sc.hl || null, mission: M ? M.name : null, missionId: M ? M.id : null, detail: c.detail, view: panelView, camera: {locked: cam.locked, formation: missionFormation}};
+  const M = c.sel && c.world.missions.get(c.sel), scope = atlasScope === 'coven' ? 'coven' : M ? 'mission' : 'project';
+  return {active, scope, projects: ps, familiars: [...fs.values()], missions, missionItems, agents: c.ownerMission ? null : agents, needs: c.ownerMission ? null : needs, highlight: sc.hl || null, mission: M ? M.name : null, missionId: M ? M.id : null, detail: c.detail, view: panelView, camera: {locked: cam.locked, formation: missionFormation}};
 }
 // The reader shares the folded worlds, inspector and clock with the map.
 const readerEvents = new WeakMap();

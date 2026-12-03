@@ -2124,7 +2124,7 @@ body.atlas-enhanced.atlas-adaptive-mobile[data-mobile-layout="landscape"]:has(#p
 .retained-attempts { display: grid; justify-items: start; gap: 8px; padding: 0 0 12px; }
 .retained-attempts p { margin: 0; color: var(--muted); }
 .retained-attempts a { text-decoration: none; }
-.retained-mission-view :is(#timeline, #atlasFamiliars, .mission-header .i-counts),
+body.atlas-enhanced #app.retained-mission-view :is(#timeline, #atlasFamiliars, .mission-header .i-counts),
 .retained-mission-view .inspect-actions:empty { display: none; }
 .retained-mission-error { margin: 24px; }
 .retained-mission-view :is(#traceBox, #atlasOpenLayout) { display: none; }

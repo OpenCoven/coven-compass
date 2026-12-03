@@ -274,14 +274,17 @@
       var preview = row.querySelector('.atlas-request-preview');
       preview.textContent = m.requestPreview || '';
       preview.hidden = !m.requestPreview;
-      row.setAttribute('aria-label', m.name + ', ' + m.project + ', ' + m.stateLabel + ', ' + m.agents + ' agents' + (requests ? ', ' + requests : '') + (m.requestPreview ? '. ' + m.requestPreview : '') + '. Open mission details');
+      var agentLabel = m.agents == null ? '' : m.agents + (m.agents === 1 ? ' agent' : ' agents');
+      row.setAttribute('aria-label', m.name + ', ' + m.project + ', ' + m.stateLabel + (agentLabel ? ', ' + agentLabel : '') + (requests ? ', ' + requests : '') + (m.requestPreview ? '. ' + m.requestPreview : '') + '. Open mission details');
       api.setMissionName(row.querySelector('.atlas-mission-title'), m.name);
       var projectName = row.querySelector('.atlas-mission-project');
       projectName.textContent = m.project; projectName.hidden = !!missionProject;
       var state = row.querySelector('.atlas-mission-meta');
       state.textContent = m.stateLabel;
       state.hidden = m.state === 'needsYou' && m.needs > 0;
-      row.querySelector('.atlas-mission-stats').textContent = m.agents + (m.agents === 1 ? ' agent' : ' agents') + (m.council ? ' · ' + m.council : '');
+      var stats = row.querySelector('.atlas-mission-stats');
+      stats.textContent = [agentLabel, m.council].filter(Boolean).join(' · ');
+      stats.hidden = !stats.textContent;
       var pending = row.querySelector('.atlas-pending');
       pending.hidden = !m.needs;
       pending.textContent = requests;
@@ -685,14 +688,16 @@
           $('atlasProjects').append(b); projectNodes.set(p.key, b);
         }
         b.querySelector('b').textContent = p.key;
-        b.querySelector('.atlas-project-copy > span').textContent = p.missions || p.agents ? p.missions + (p.missions === 1 ? ' mission' : ' missions') + ' · ' + p.agents + (p.agents === 1 ? ' agent' : ' agents') : 'No missions yet';
+        var missionLabel = p.missions + (p.missions === 1 ? ' mission' : ' missions');
+        var agentLabel = p.agents == null ? '' : p.agents + (p.agents === 1 ? ' agent' : ' agents');
+        b.querySelector('.atlas-project-copy > span').textContent = p.missions || p.agents ? [missionLabel, agentLabel].filter(Boolean).join(' · ') : 'No missions yet';
         var state = b.querySelector('.atlas-project-state');
         state.textContent = p.needs ? p.needs + (p.needs === 1 ? ' request' : ' requests') : p.agents || p.missions ? '' : 'Dormant';
         state.hidden = !state.textContent;
         state.dataset.state = p.needs ? 'attention' : p.agents || p.missions ? 'active' : 'dormant';
         b.dataset.active = String(p.key === s.active);
         b.setAttribute('aria-current', p.key === s.active ? 'true' : 'false');
-        var projectLabel = p.key + ', ' + p.missions + (p.missions === 1 ? ' mission' : ' missions') + ', ' + p.agents + (p.agents === 1 ? ' agent' : ' agents') + (p.needs ? ', ' + p.needs + (p.needs === 1 ? ' request needs you' : ' requests need you') : '');
+        var projectLabel = [p.key, missionLabel, agentLabel].filter(Boolean).join(', ') + (p.needs ? ', ' + p.needs + (p.needs === 1 ? ' request needs you' : ' requests need you') : '');
         var names = p.previewNames || [], remaining = p.missions - names.length;
         var preview = b.querySelector('.atlas-project-preview-names');
         preview.dataset.summary = names.join(' · ') + (names.length && remaining > 0 ? ' · +' + remaining : '');
