@@ -2068,3 +2068,10 @@ dialog.capture-view { margin: auto; }
 .capture-result dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .4rem .85rem; margin: .7rem 0 0; }
 .capture-result dt { color: var(--muted-foreground); }
 .capture-result dd { margin: 0; font-family: var(--f-mono, monospace); }
+
+.retained-attempts { display: grid; justify-items: start; gap: 8px; padding: 0 0 12px; }
+.retained-attempts p { margin: 0; color: var(--muted); }
+.retained-attempts a { text-decoration: none; }
+.retained-mission-view :is(#timeline, #atlasFamiliars, .mission-header .i-counts),
+.retained-mission-view .inspect-actions:empty { display: none; }
+.retained-mission-error { margin: 24px; }

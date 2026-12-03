@@ -1923,11 +1923,38 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="brief-policy-editor.js"></script>
 <script src="projection-source.js"></script>
 <script>
-(() => {
-// Projection mode is explicit (?source=). Any mode other than the simulation stops here,
-// before the simulation boots, so sample data can never stand in for another source.
+(async () => {
+// Select the projection before booting the renderer, so samples cannot stand in for another source.
 const requestedSource = new URLSearchParams(location.search).get('source');
-if (requestedSource !== null && requestedSource.trim().toLowerCase() !== 'simulation') {
+let retainedMission = null;
+const retainedProject = 'Retained missions';
+if (requestedSource === 'retained') {
+  const app = document.getElementById('app');
+  app.hidden = true;
+  const local = ['127.0.0.1', '[::1]', 'localhost'].includes(location.hostname);
+  try {
+    if (!local) throw Error('Local reader required');
+    retainedMission = await window.CovenProjection.readRetainedMission(window.fetch.bind(window));
+  } catch {
+    const alert = document.createElement('p');
+    alert.setAttribute('role', 'alert');
+    alert.className = 'retained-mission-error';
+    alert.textContent = 'Retained mission unavailable.';
+    document.body.appendChild(alert);
+    return;
+  }
+  window.addEventListener('pagehide', () => { app.hidden = true; });
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) app.hidden = true;
+    else location.reload();
+  });
+  app.classList.add('retained-mission-view');
+  app.hidden = document.hidden;
+  if (!location.hash) history.replaceState(null, '', window.CovenMissionNavigation.format({
+    scope: 'mission', project: retainedProject, mission: retainedMission.missionId, detail: 'side', view: 'brief',
+  }));
+} else if (requestedSource !== null && requestedSource.trim().toLowerCase() !== 'simulation') {
   if (window.CovenProjection) window.CovenProjection.renderStandalone(document, window.CovenProjection.selectMode(location.search));
   else {
     document.getElementById('app').hidden = true;
@@ -2349,6 +2376,10 @@ function makeProject(key, trace, recorded) {
 let atlasNavigationReady = false, atlasRestoringRoute = false, atlasLastRoute = '';
 function seek(c, t, quiet, through) {
   const {changed, reset, fresh} = SimModel.advance(c, t, through);
+  if (c.ownerMission) {
+    const mission = c.world.missions.get(c.ownerMission.missionId);
+    if (mission) mission.ownerState = c.ownerMission.state[0].toUpperCase() + c.ownerMission.state.slice(1);
+  }
   if (window.CovenMissionNavigation) {
     const cameraBack = c.camBack, result = window.CovenMissionNavigation.normalizeSelection(c);
     if (result.missionRemoved || result.familiarRemoved || result.agentRemoved) {
@@ -2363,7 +2394,17 @@ function seek(c, t, quiet, through) {
   return changed;
 }
 const projects = {};
-Object.keys(SAMPLES).forEach(k => { projects[k] = makeProject(k, sampleTrace(k, Date.now()), false); projects[k].sample = true; seek(projects[k], Date.now(), true); });
+if (retainedMission) {
+  const submittedAt = Date.parse(retainedMission.submittedAt);
+  const project = makeProject(retainedProject, [{
+    t: submittedAt, type: 'mission.opened', mission: retainedMission.missionId, name: retainedMission.statement,
+  }], true);
+  project.ownerMission = retainedMission;
+  projects[retainedProject] = project;
+  seek(project, submittedAt, true);
+} else {
+  Object.keys(SAMPLES).forEach(k => { projects[k] = makeProject(k, sampleTrace(k, Date.now()), false); projects[k].sample = true; seek(projects[k], Date.now(), true); });
+}
 // Keep the original trace timestamps so reloading an authored Brief can replay its revisions.
 const briefSessionKey = 'coven-compass-brief-session-v1';
 function showBriefStorageError(message) {
@@ -2381,7 +2422,7 @@ function saveBriefSession() {
     if (entries.length) showBriefStorageError('This tab could not save your latest Brief for reload.');
   }
 }
-try {
+if (!retainedMission) try {
   const raw = sessionStorage.getItem(briefSessionKey);
   if (raw) {
     const entries = JSON.parse(raw);
@@ -2399,9 +2440,9 @@ try {
 } catch {
   showBriefStorageError('Saved Brief history is unavailable in this tab.');
 }
-window.addEventListener('pagehide', saveBriefSession);
+if (!retainedMission) window.addEventListener('pagehide', saveBriefSession);
 const fromHash = () => { const route = window.CovenMissionNavigation && window.CovenMissionNavigation.parse(location.hash); return route && projects[route.project] ? route.project : null; };
-let active = fromHash() || 'psyche-build';
+let active = fromHash() || (retainedMission ? retainedProject : 'psyche-build');
 const cur = () => projects[active];
 
 // time
@@ -2869,7 +2910,7 @@ function sync() {
       if (seat.title.textContent !== label) { seat.title.textContent = label; seat.badge.setAttribute('aria-label', label); }
     }
     const council = d.wedges.map(x => x.k).join('+');
-    const stateName = SEAL_STATE[d.state][0];
+    const stateName = M2.ownerState ?? SEAL_STATE[d.state][0];
     ms.ln.classList.toggle('working', d.wedges.some(wedge => wedge.live));
     const resource = d.warn && d.tight ? d.tight.label + ' ' + Math.round(d.tight.frac * 100) + '%' : d.warn ? 'Limit reached' : '';
     ms.stateText.textContent = d.state === 'active' ? 'In progress' : stateName;
@@ -3808,7 +3849,7 @@ function drawMissions() {
   all.addEventListener('click', () => { $('mis').open = false; select(null); }); list.appendChild(all);
   ms.forEach(M => {
     const on = c.sel === M.id, b = optRow('', on), dots = html('span', 'opt-dots'), need = openAsks(w).filter(q => q.mission === M.id).length, n = countOf(w, a => a.mission === M.id);
-    { const d = sealOf(w, M); dots.className = 'opt-seal'; dots.innerHTML = sealSvg(d, 20); dots.title = sealLabel(d); }
+    { const d = sealOf(w, M); dots.className = 'opt-seal'; dots.innerHTML = sealSvg(d, 20); dots.title = sealLabel(d, M); }
     b.append(dots, setMissionName(html('span', 'opt-n'), M.name)); optEnd(b, String(n), need, on);
     b.setAttribute('aria-label', `${M.name}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(n, 'agent')}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('mis').open = false; select(M.id); });
@@ -3904,7 +3945,7 @@ function sealOf(w, M) {
   return {state, burn, warn: burn >= WARN_AT || state === 'broken', tight, wedges: wd,
     sig: state + '|' + Math.round(burn * 50) + '|' + wd.map(x => [x.k, Math.round(x.share * 90), Math.round(x.progress * 40), x.live ? 1 : 0, x.live, x.blocked ? 1 : 0, x.asking ? 1 : 0].join('.')).join('/')};
 }
-const sealLabel = d => SEAL_STATE[d.state][0] + (d.state === 'stalled' && d.tight && d.burn >= WARN_AT ? ` · ${d.tight.label.toLowerCase()} at ${Math.round(d.tight.frac * 100)}%` : '');
+const sealLabel = (d, mission) => (mission?.ownerState ?? SEAL_STATE[d.state][0]) + (d.state === 'stalled' && d.tight && d.burn >= WARN_AT ? ` · ${d.tight.label.toLowerCase()} at ${Math.round(d.tight.frac * 100)}%` : '');
 // Share and progress use the same clockwise scale on the map, in lists and in the lab.
 function sealSvg(d, px) {
   const svg = svgEl('svg', {class: 'seal2', viewBox: '-47 -47 94 94', width: px, height: px, 'aria-hidden': 'true'});
@@ -3975,10 +4016,10 @@ function syncLeads() {
     if (sl.dataset.sig !== d.sig) {
       sl.dataset.sig = d.sig;
       sl.innerHTML = sealSvg(d, 22);
-      sl.title = sealLabel(d);
+      sl.title = sealLabel(d, M);
     }
     b.dataset.state = d.state;
-    const stateName = SEAL_STATE[d.state][0], state = b.querySelector('.lc-state');
+    const stateName = M.ownerState ?? SEAL_STATE[d.state][0], state = b.querySelector('.lc-state');
     if (state.textContent !== stateName) state.textContent = stateName;
     const tot = countOf(w, a => a.mission === id), wk = countOf(w, a => a.mission === id && a.state === 'work'), g = countOf(w, a => a.mission === id && a.state === 'gate');
     b.setAttribute('aria-pressed', String(c.sel === id));
@@ -4092,7 +4133,7 @@ function fillHudBrief() {
   box.textContent = '';
   if (!st) return row('doc', 'Brief', 'Not set', '');
   const done = st.deliver.filter(x => x.state === 'delivered').length, fm = st.floors.filter(x => x.met).length, w0 = st.worst;
-  { const sd = sealOf(c.world, M); row('gate', 'State', sealLabel(sd), sd.state === 'needsYou' ? 'q' : sd.state === 'sealed' ? 'ok' : sd.warn ? 'warn' : ''); }
+  { const sd = sealOf(c.world, M); row('gate', 'State', sealLabel(sd, M), sd.state === 'needsYou' ? 'q' : sd.state === 'sealed' ? 'ok' : sd.warn ? 'warn' : ''); }
   if (M.tpl) row('layers', 'Template', M.tpl, '');
   row('doc', 'Deliver', st.deliver.length ? st.deliver.map(x => x.label).join(', ') + ' · ' + (st.deliver.length > 1 ? `${done} of ${st.deliver.length} delivered` : ART[st.deliver[0].state].toLowerCase()) : 'Nothing named', done && done === st.deliver.length ? 'ok' : '');
   row('floor', 'At least', st.floors.length ? `${fm} of ${st.floors.length} met` : 'Nothing required', st.floors.length && fm === st.floors.length ? 'ok' : '');
@@ -4327,7 +4368,7 @@ const missionHistory = window.CovenHistoryView({
     if (group === 'mission') return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor"/><path d="M10 4a6 6 0 1 1-5.2 9L10 10Z" fill="currentColor"/></svg>';
     return ({gate: ICON.ward, project: ICON.folder, agent: ICON.gate, artifact: ICON.file, psyche: ICON.speak, you: ICON.speak})[group] || ICON.pulse;
   },
-  readSeal: (w, m) => SEAL_STATE[sealOf(w, m).state][0],
+  readSeal: (w, m) => m.ownerState ?? SEAL_STATE[sealOf(w, m).state][0],
   async importRecording(file) {
     if (await loadTrace(file, $('historyError'))) window.CovenAtlas.openMissionsForProject(active);
   },
@@ -4465,6 +4506,20 @@ function syncInspect(force) {
     if (missionOrder.length > 1) activity.appendChild(stepper);
     header.append(head, activity, seg);
     box.appendChild(header);
+    if (retainedMission?.missionId === M.id && c.key === retainedProject && !c.fam) {
+      const attempts = html('section', 'retained-attempts');
+      attempts.setAttribute('aria-label', 'Retained mission attempts');
+      attempts.appendChild(html('p', '', 'Owner-local mission · Read-only'));
+      for (const [index, attemptId] of retainedMission.attempts.entries()) {
+        const link = html('a', 'btn', retainedMission.attempts.length === 1 ? 'Inspect retained attempt' : 'Inspect retained attempt ' + (index + 1));
+        link.dataset.focus = 'inspect-retained-attempt-' + index;
+        link.href = '/attempt.html#' + new URLSearchParams({
+          principalId: retainedMission.principalId, missionId: M.id, attemptId,
+        });
+        attempts.appendChild(link);
+      }
+      box.appendChild(attempts);
+    }
     if (request) box.appendChild(missionRequestButton(c, M, request, pending.length, false));
     const sec = html('section'); sec.id = 'mission-section'; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'mission-tab-' + panelView); sec.tabIndex = 0; sec.dataset.focus = 'mission-section';
     const dotBtn = a => { const b = html('button', 'dot'), co = coLead(w, a); b.type = 'button'; b.dataset.focus = 'agent-' + a.id; b.setAttribute('aria-pressed', 'false'); b.appendChild(html('i')); if (co) b.style.setProperty('--hue2', fam(co).hue); b.addEventListener('click', () => pick(a.id, 'panel')); insp.dots.set(a.id, {dot: b, btn: b, co: !!co}); return b; };
@@ -4543,8 +4598,8 @@ function syncInspect(force) {
         }
         g.appendChild(row);
       };
-      if (!st) sec.appendChild(html('p', 'small', 'Set a brief to define this mission’s deliverables, targets and limits.'));
-      else {
+      if (!st && !M.ownerState) sec.appendChild(html('p', 'small', 'Set a brief to define this mission’s deliverables, targets and limits.'));
+      else if (st) {
         const done = st.deliver.filter(x => x.state === 'delivered').length, met = st.floors.filter(x => x.met).length;
         const goals = section('Mission goals', 'doc', (M.tpl || 'Custom') + ' brief');
         let g = group(goals, 'Deliverables', st.deliver.length ? done + ' of ' + st.deliver.length + ' delivered' : '');
@@ -4614,8 +4669,8 @@ function syncInspect(force) {
       [['Allowed without asking', f.may], ['Requires approval', f.must]].forEach(([k, v]) => { const r = html('div', 'kv'); r.append(html('dt', null, k), html('dd', null, v)); dl.appendChild(r); });
       wd.append(sm, dl); box.appendChild(wd);
     }
-    addAction('mission-history', 'History', ICON.pulse, 'Compare recorded changes', () => missionHistory.open(c, M.id, M.name));
-    addAction('ask-psyche', editable ? 'Ask Psyche' : 'View chat',
+    if (!M.ownerState) addAction('mission-history', 'History', ICON.pulse, 'Compare recorded changes', () => missionHistory.open(c, M.id, M.name));
+    if (!M.ownerState) addAction('ask-psyche', editable ? 'Ask Psyche' : 'View chat',
       '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10v7H7l-3.5 2.5v-2.5H3z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>',
       editable ? 'Progress and blockers' : 'Replay conversation', () => {
         openPsyche(); setTab('chat', false);
@@ -4641,9 +4696,9 @@ function syncInspect(force) {
   }
   const stateLabel = box.querySelector('.mission-header-state');
   if (stateLabel) {
-    const state = sealOf(w, M).state;
-    stateLabel.dataset.state = state;
-    stateLabel.textContent = SEAL_STATE[state][0];
+    const seal = sealOf(w, M);
+    stateLabel.dataset.state = seal.state;
+    stateLabel.textContent = M.ownerState ?? SEAL_STATE[seal.state][0];
   }
   ['work', 'idle', 'gate'].forEach(st => { const v = all.filter(a => a.state === st).length; insp.nums[st].textContent = v; insp.nums[st].parentElement.classList.toggle('zero', v === 0); });
   all.forEach(a => {
@@ -6176,7 +6231,7 @@ function drawProject() {
   const mb = sec('flag', 'Missions', ms.length ? '' : 'None yet', ms.length);
   ms.forEach(M => { const row = html('button', 'cs-m'), dots = html('span', 'opt-dots'), n = countOf(w, a => a.mission === M.id), wk = countOf(w, a => a.mission === M.id && a.state === 'work'), q = open.filter(x => x.mission === M.id).length, tx = html('span', 'cs-mt');
     const sd = sealOf(w, M); row.type = 'button'; row.dataset.id = 'cs-m-' + M.id; dots.className = 'opt-seal'; dots.innerHTML = sealSvg(sd, 24);
-    tx.append(setMissionName(html('b'), M.name), html('span', null, sealLabel(sd) + ' · ' + wk + ' of ' + n + ' working' + (M.paused === 'you' ? ' · paused by you' : '')));
+    tx.append(setMissionName(html('b'), M.name), html('span', null, sealLabel(sd, M) + ' · ' + wk + ' of ' + n + ' working' + (M.paused === 'you' ? ' · paused by you' : '')));
     row.append(dots, tx); if (q) row.appendChild(html('span', 'opt-q', q + ' waiting')); row.title = M.tpl || 'Custom brief'; row.insertAdjacentHTML('beforeend', CHEV);
     row.addEventListener('click', () => select(M.id)); mb.appendChild(row); });
   { const add = html('button', 'cs-m add', '+ New mission'); add.type = 'button'; add.dataset.id = 'cs-new'; add.disabled = !canAct(); add.addEventListener('click', () => openNew()); mb.appendChild(add); }
@@ -6391,6 +6446,7 @@ function drawProjectForm() {
     $('czRmSure').hidden = !cz.rm; $('czRmText').textContent = `Remove ${ed}? Its missions and trace go. The folder is not touched.`; }
 }
 function openProjectForm(editKey) {
+  if (cur().ownerMission) return;
   document.querySelectorAll('details.pill[open]').forEach(d => d.open = false);
   const c = cur(); if (c.composing) closeNew(); if (c.sel) select(null); if (atlasScope === 'coven') setView();
   const m = editKey ? metaOf(projects[editKey]) || {} : {};
@@ -7428,7 +7484,7 @@ function atlasSnapshot(includeMissions) {
       const pending = requests.filter(q => q.mission === M.id);
       const first = pending[0];
       const requestPreview = first?.title ? (first.fam ? fam(first.fam).name + ' · ' : '') + first.title : '';
-      missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: SEAL_STATE[seal.state][0], agents: countOf(w, a => a.mission === M.id), needs: pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
+      missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: M.ownerState ?? SEAL_STATE[seal.state][0], agents: countOf(w, a => a.mission === M.id), needs: pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
     });
     missions += w.missions.size; agents += w.agents.size; needs += q;
     w.agents.forEach(a => by.set(a.fam, (by.get(a.fam) || 0) + 1));
@@ -7485,7 +7541,7 @@ $('leaveRecording').onclick = () => {
 };
 recordingPrompt.oncancel = event => { event.preventDefault(); $('leaveRecording').click(); };
 recordingPrompt.addEventListener('keydown', event => event.stopPropagation());
-if (window.CovenProjection) window.CovenProjection.register(window.CovenProjection.createSimulationSource({worlds: () => Object.keys(projects).map(k => [k, projects[k].world]), summarize: SimModel.summarize}));
+if (window.CovenProjection && !retainedMission) window.CovenProjection.register(window.CovenProjection.createSimulationSource({worlds: () => Object.keys(projects).map(k => [k, projects[k].world]), summarize: SimModel.summarize}));
 if (window.CovenAtlas) {
   $('overviewProjectCaption').querySelector('button').addEventListener('click', () => openProjectReview($('overviewProjectCaption').dataset.project));
   plan.addEventListener('focusin', ev => {
