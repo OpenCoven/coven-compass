@@ -244,7 +244,11 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     await el('#historyClose').click();
     await trigger.waitFor();
     await settle(page);
-    if (filteredJourney) assert.equal(await el('#readerSearch').inputValue(),'Publication review');
+    if (filteredJourney) {
+      assert.equal(await el('#readerSearch').inputValue(),'Publication review');
+      const eventBox=await trigger.boundingBox(), frameBox=await frame.boundingBox();
+      assert.ok(eventBox.y >= frameBox.y && eventBox.y + eventBox.height <= frameBox.y + frameBox.height,'restored event is in view');
+    }
     assert.ok(await readFocus(trigger),'restored exact Timeline event');
     const restoredOffset=await scroll(frame);
     assert.ok(Math.abs(restoredOffset-eventOffset)<=1,'restored Timeline scroll position: '+eventOffset+' -> '+restoredOffset);

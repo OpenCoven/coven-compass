@@ -1007,7 +1007,7 @@ body.atlas-enhanced #misName { overflow-x: auto; }
 body.atlas-adaptive-mobile .mission-caption[data-tasks="true"] { min-width: 44px; min-height: 44px; }
 .mission-caption b { color: var(--primary); font-variant-numeric: tabular-nums; }
 
-body.atlas-enhanced.atlas-adaptive-mobile:not([data-mobile-layout="landscape"]) .app:has(.mission-captions:not([hidden])) .stage {
+body.atlas-enhanced.atlas-adaptive-mobile:not([data-mobile-layout="landscape"])[data-reader-display="map"] .app:has(.mission-captions:not([hidden])) .stage {
   height: max(120px, calc(var(--mobile-stage-height) - min(18vh, 80px)));
   min-height: 120px;
 }
@@ -1015,7 +1015,7 @@ body.atlas-enhanced.atlas-adaptive-mobile .mission-captions:not([hidden]) {
   max-height: min(18vh, 80px);
 }
 
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(> .mission-captions:not([hidden])) {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> .mission-captions:not([hidden])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(150px, 24%);
 }
@@ -2092,23 +2092,23 @@ body.atlas-adaptive-mobile[data-mobile-overlay="psyche"]:has(#plan.atlas-group-s
 }
 
 /* Keep both status strips above the map in the same landscape row. */
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]),
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > #projectHealthSummary {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]),
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > #projectHealthSummary {
   grid-column: span 2;
 }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > .plan-body {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > .plan-body {
   grid-column: span 3;
 }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]) {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]) {
   display: grid; grid-template-columns: 20px minmax(0,max-content) minmax(0,1fr); grid-template-rows: auto auto;
   align-content: center; gap: 1px 5px; padding: 3px 6px;
 }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-lock { grid-row: 1 / span 2; }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority #approvalPriorityStatus { max-width: none; }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-identity { grid-column: 2 / -1; margin: 0; }
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-lock { grid-row: 1 / span 2; }
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority #approvalPriorityStatus { max-width: none; }
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-identity { grid-column: 2 / -1; margin: 0; }
 
 @media (max-height: 510px) {
   body.atlas-adaptive-mobile[data-reader-display="map"][data-mobile-layout="landscape"] #projectHealthSummary {
