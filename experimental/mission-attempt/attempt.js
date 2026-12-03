@@ -1,0 +1,64 @@
+'use strict';
+
+function createInspection(read, render) {
+  let generation = 0;
+  function clear() {
+    generation++;
+    render('Execution verification unavailable.', null);
+  }
+  async function open(selection) {
+    clear();
+    const current = generation;
+    if (!selection) return;
+    try {
+      const result = await read(selection);
+      if (generation !== current || !result ||
+          result.principalId !== selection.principalId ||
+          result.missionId !== selection.missionId ||
+          result.attemptId !== selection.attemptId) return;
+      if (result.verdict === 'unresolved') {
+        render('Acknowledgment unresolved.', null);
+      } else if (result.verdict === 'verified' &&
+          /^sha256:[0-9a-f]{64}$/.test(result.receiptDigest) &&
+          typeof result.report === 'string') {
+        render('Execution receipt verified.', result);
+      }
+    } catch {
+      // The view was cleared before the read.
+    }
+  }
+  return {clear, open};
+}
+
+if (typeof module !== 'undefined') module.exports = {createInspection};
+if (typeof window !== 'undefined') {
+  const element = id => document.getElementById(id);
+  const inspector = createInspection(async selection => {
+    const response = await fetch('/api/mission-attempt?' + new URLSearchParams(selection), {
+      method: 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+      headers: {Accept: 'application/json'}
+    });
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) return null;
+    return response.json();
+  }, (status, result) => {
+    element('status').textContent = status;
+    element('mission').textContent = result?.missionId ?? '';
+    element('attempt').textContent = result?.attemptId ?? '';
+    element('digest').textContent = result?.receiptDigest ?? '';
+    element('report').textContent = result?.report ?? '';
+    element('details').hidden = !result;
+  });
+  function refresh() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const keys = ['principalId', 'missionId', 'attemptId'];
+    const local = ['127.0.0.1', '[::1]', 'localhost'].includes(location.hostname);
+    const valid = keys.every(key => params.getAll(key).length === 1 &&
+      /^[!-~]{1,255}$/.test(params.get(key)));
+    if (!local || document.hidden || !valid) return inspector.clear();
+    return inspector.open(Object.fromEntries(keys.map(key => [key, params.get(key)])));
+  }
+  addEventListener('pagehide', inspector.clear);
+  addEventListener('pageshow', refresh);
+  addEventListener('hashchange', refresh);
+  document.addEventListener('visibilitychange', refresh);
+}
