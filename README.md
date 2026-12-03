@@ -38,7 +38,7 @@ To reproduce this walkthrough in Chromium and WebKit, follow the [clean-checkout
 
 ### Create a local mission and inspect its rule
 
-Open **Missions → New mission**, name the mission, and choose **Customize**. In **Template**, choose **Documentation**. Open **Deliverables** and select **HTML**. The mission preview lists the selected formats and resource limits. Expand **Completion rule** to read what the mission requires before choosing **Create mission**.
+Open **Missions → New mission**, name the mission, and choose **Customize**. In **Template**, choose **Create documentation**. Open **Deliverables** and select **HTML**. The mission preview lists the selected formats and resource limits. Expand **Completion rule** to read what the mission requires before choosing **Create mission**.
 
 In the new mission’s **Brief**, expand **Policy details**. Compare **Policy wording** with the rule you saw before creation. An optional rubric lists each score alongside its example. **Close details** returns focus to **Open details** on the mission card. [Compare team templates](docs/mission-team-templates.md)
 
