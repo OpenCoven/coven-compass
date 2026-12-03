@@ -1998,10 +1998,16 @@ if (requestedSource === 'retained') {
     try {
       const fresh = await read();
       if (generation !== readGeneration) return;
-      if (JSON.stringify(fresh) !== JSON.stringify(retainedMission)) {
-        history.replaceState(null, '', location.pathname + location.search + '#access=' + retainedAccess);
-        location.reload();
+      if (['missionId', 'principalId', 'statement', 'submittedAt'].some(key => fresh[key] !== retainedMission[key])) {
+        unavailable();
         return;
+      }
+      if (fresh.state !== retainedMission.state || JSON.stringify(fresh.attempts) !== JSON.stringify(retainedMission.attempts)) {
+        const project = projects[retainedProject];
+        retainedMission = project.ownerMission = fresh;
+        seek(project, tEnd(project), true);
+        syncInspect(true);
+        refresh();
       }
       document.getElementById('retainedMissionError')?.remove();
       app.hidden = false;

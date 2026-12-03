@@ -52,7 +52,7 @@ if (typeof window !== 'undefined') {
   });
   function refresh() {
     const params = new URLSearchParams(location.hash.slice(1));
-    if (location.hostname !== '127.0.0.1' || document.hidden) return inspector.clear();
+    if (location.hostname !== '127.0.0.1') return inspector.clear();
     if (params.has('access')) {
       const supplied = params.getAll('access');
       access = supplied.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(supplied[0]) ? supplied[0] : null;
@@ -61,6 +61,7 @@ if (typeof window !== 'undefined') {
       clean.hash = params.toString();
       history.replaceState(history.state, '', clean);
     }
+    if (document.hidden) return inspector.clear();
     const keys = ['principalId', 'missionId', 'attemptId'];
     const valid = keys.every(key => params.getAll(key).length === 1 &&
       /^[!-~]{1,255}$/.test(params.get(key)));
