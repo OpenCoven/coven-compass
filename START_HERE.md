@@ -54,6 +54,12 @@ node scripts/verify-all.mjs --check
 
 Migrate one module with its callers. The navigation codec in `src/mission-navigation.ts` follows this pattern. Its route and replay behavior is covered by `tests/navigation.test.cjs`. Place a `// @generated from src/<module>.ts` comment immediately before the first emitted statement so verification can detect orphaned scripts. Type the inputs, outputs and existing browser globals, preserve CommonJS exports used in tests, and commit the generated script beside the source change. For the inline application, extract one responsibility at a time behind a typed API and verify its browser interaction before moving the next one. Serving a checkout requires only the files in `dist/`.
 
+## Verify New Mission and the inspector
+
+Use the [clean-checkout browser setup](#verify-a-clean-checkout). Run the browser matrix with `--only mission-journey-qa,team-templates-qa,project-preview-qa,browser-qa,atlas-discovery-qa,project-capture-qa`. The jobs cover mission creation, templates, inspector geometry, visible heading focus, search and historical capture return. Omit the filter for the complete matrix.
+
+For the joined workflow, [create a local mission](README.md#create-a-local-mission-and-inspect-its-rule), change a deliverable format, and compare the displayed completion rule with **Brief → Policy details → Policy wording**. On desktop, resize the rail with the keyboard and check replay beside it. In portrait, rotate with Brief open and check the selected mission, tab and return focus. Record physical input and Safari observations separately in [#39](https://github.com/OpenCoven/coven-compass/issues/39).
+
 ## Verify Project capture and return
 
 With the [external Playwright installation](scripts/browser-qa-matrix.mjs) and the local preview on port 8000, run the following from a clean checkout. The capture jobs read the checked-in redacted example, open a mission from Projects search, replace a capture, and return to the original result and its keyboard focus.

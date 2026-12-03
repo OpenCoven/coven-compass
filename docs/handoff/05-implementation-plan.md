@@ -10,6 +10,8 @@ The browser matrix checks capture replacement and return to the original mission
 
 Mission navigation in [PR #115](https://github.com/OpenCoven/coven-compass/pull/115) has Linux Chromium and WebKit keyboard evidence for desktop, portrait and landscape. The [contributor entry point](../../START_HERE.md#next-contributor-task) links the results and the remaining physical-device work.
 
+The [mission inspector](https://github.com/OpenCoven/coven-compass/pull/157) keeps the active mission and tab visible in a full-height rail. The [New Mission workflow](https://github.com/OpenCoven/coven-compass/pull/158) presents the local rule before creation and exposes its rubric and limits in the saved Brief. The [contributor walkthrough](../../START_HERE.md#verify-new-mission-and-the-inspector) covers the two views and focus return. The authoritative evaluator and acceptance decisions remain with the owners identified under #35.
+
 ### Delivered foundations
 
 | Milestone | Merged revision | Acceptance and subsequent changes |

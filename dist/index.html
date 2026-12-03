@@ -1719,7 +1719,7 @@ body.atlas-enhanced #missionEditor > #empty {
                 <details id="nmPermissions"><summary><span id="nmWardIcon" aria-hidden="true"></span>Lead permissions</summary><ul class="nm-terms" id="nmTerms"></ul></details>
                 <section class="nm-overview" aria-labelledby="nmOverviewTitle"><h3 id="nmOverviewTitle">Mission preview</h3><b id="nmOverviewTemplate"></b><dl id="nmOverviewFacts"></dl></section>
               </div>
-              <div class="nm-sec nm-settings"><div class="nm-section-head"><span class="nm-l">Mission brief</span><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
+              <div class="nm-sec nm-settings"><div class="nm-section-head"><h3 class="nm-l">Mission brief</h3><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
               </div>
               <div class="em-act"><span class="nm-foot" id="nmFoot" role="status"></span><button class="btn pri" aria-describedby="nmFoot" id="raise" type="submit">Create mission</button></div>
             </form>
@@ -5767,7 +5767,7 @@ function drawBriefForm(focusId) {
     group.append(html('h3', null, title), section);
     box.appendChild(group);
   };
-  group('Mission outputs');
+  group('Outputs');
   const row = (key, icon, tone, label, value, body) => {
     const d = dr(key, label, value, body, {icon, tone, open: nm.open === key});
     d.querySelector('summary').addEventListener('click', () => {
@@ -5897,8 +5897,17 @@ function drawBriefForm(focusId) {
   $('nmOverviewTemplate').textContent = template;
   const facts = $('nmOverviewFacts'), count = CovenTeamTemplates.find(b.teamWorkflow)?.tasks.length || 1;
   facts.replaceChildren();
-  for (const [label, value] of [['Output', output], ['Starts with', plural(count, 'task') + ' · ' + plural(startingAgentCount(b), 'agent')], ['Resource limits', Object.keys(CAP).filter(k => b.atMost[k]).map(k => capText(k, b.atMost[k])).join(' · ')]]) {
-    if (value) facts.append(html('dt', null, label), html('dd', null, value));
+  const outputs = b.deliver.map(artText);
+  const resourceLimits = Object.keys(CAP).filter(k => b.atMost[k]).map(k => capText(k, b.atMost[k]));
+  for (const [label, values] of [['Output', outputs.length ? outputs : [output]], ['Starts with', [plural(count, 'task'), plural(startingAgentCount(b), 'agent')]], ['Resource limits', resourceLimits]]) {
+    if (!values.length) continue;
+    const entry = html('div'), value = html('dd');
+    values.forEach((text, index) => {
+      if (index) value.append(' ');
+      value.appendChild(html('span', null, text));
+    });
+    entry.append(html('dt', null, label), value);
+    facts.appendChild(entry);
   }
   if (window.CovenBriefPolicyEditor) section.appendChild(window.CovenBriefPolicyEditor.render(document, b, () => {
     nm.briefTouched = true; nm.tplEdited = true;
@@ -5912,7 +5921,7 @@ function drawBriefForm(focusId) {
     const rule = html('details', 'nm-completion'), summary = html('summary');
     const status = html('span'); status.id = 'nmRuleStatus';
     summary.append(html('b', null, 'Completion rule'), status);
-    const done = html('p', 'bp-form-summary'); done.id = 'nmDone';
+    const done = html('ul', 'bp-form-summary'); done.id = 'nmDone';
     rule.open = !!nm.ruleOpen;
     rule.addEventListener('toggle', () => { if (box.contains(rule)) nm.ruleOpen = rule.open; });
     rule.append(summary, done); section.appendChild(rule); drawDone();
@@ -5933,7 +5942,7 @@ function drawDone() {
   }
   const policy = BP.fromBrief(nm.brief, {deliver: artText, floor: floorText});
   $('nmRuleStatus').textContent = policy ? [plural(policy.required.length, 'condition'), policy.rubric && 'quality rubric', policy.targets.length && 'outcome target'].filter(Boolean).join(' · ') : 'Criteria need attention';
-  done.textContent = BP.summarize(policy);
+  done.replaceChildren(...BP.summaryClauses(policy).map(clause => html('li', null, clause)));
 }
 // Criteria the editor can't validate block Save, Open mission and Save as template.
 function successOk(b) { return !b || b.success === undefined || !window.CovenBriefPolicy || window.CovenBriefPolicy.normalizeSuccess(b.success).ok; }
