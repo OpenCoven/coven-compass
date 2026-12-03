@@ -405,6 +405,17 @@ test('mission inspector keeps identity, activity and tabs in three rows', async 
       assert.ok(bounds.height <= (width > 1100 ? 120 : 155));
       const rail = await page.locator('#inspect').boundingBox();
       assert.ok(rail.x <= 32, 'mission details open on the left');
+      const mobile = await page.locator('body').evaluate(el => el.classList.contains('atlas-adaptive-mobile'));
+      const toolbar = await page.locator('.plan-head').boundingBox();
+      const workspace = await page.locator('.left').boundingBox();
+      assert.ok(Math.abs(rail.y - (mobile ? 0 : toolbar.y + toolbar.height)) <= 1, 'rail meets toolbar or viewport top');
+      assert.ok(Math.abs(rail.y + rail.height - (mobile ? height : workspace.y + workspace.height)) <= 1, 'rail fills available height');
+      if (!mobile) {
+        const replay = await page.locator('#timeline').boundingBox();
+        assert.ok(replay.x >= rail.x + rail.width - 1, 'rail leaves replay controls accessible');
+      }
+      assert.equal(await header.locator('.i-counts .gate').isVisible(), false);
+      assert.equal(await header.locator('.i-counts .work').isVisible(), true);
       let previousBottom = bounds.y;
       for (const row of rows) {
         const rect = await row.boundingBox();
