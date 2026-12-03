@@ -104,7 +104,9 @@ for (const [entry, width, height] of [['map',1440,900], ['strip',1440,900], ['br
       if(shots && input==='pointer') await page.screenshot({path:shots+'/'+engine+'-'+entry+'-'+width+'.png'});
       await activate(review);
       assert.equal(await el('#queueHeading').innerText(),'Release proof');
-      assert.match(await el('#queueStatus').innerText(),/Proof review · Cody/);
+      assert.deepEqual(await el('.queue-facts dt').allTextContents(), ['Project','Mission','Requester']);
+      assert.deepEqual(await el('.queue-facts dd').allTextContents(), ['psyche-build','Proof review','Cody']);
+      assert.equal(await el('.queue-kind').innerText(), 'Permission');
       assert.equal(await queue.getByRole('button',{name:/Hold|Allow once|Raise to/}).count(),0);
       await inspect(8);
       assert.equal(await list.locator('button').count(),1);
