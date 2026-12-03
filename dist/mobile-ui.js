@@ -178,6 +178,8 @@
       chromeObserver = new window.ResizeObserver(scheduleViewport);
       var head = document.querySelector('.plan-head');
       if (head) chromeObserver.observe(head);
+      var priority = document.getElementById('approvalPriority');
+      if (priority) chromeObserver.observe(priority);
       chromeObserver.observe(chrome);
     }
   }
@@ -213,7 +215,9 @@
     var timelineHeight = timeline && timeline.getBoundingClientRect ? timeline.getBoundingClientRect().height : 0;
     var chromeHeight = chrome.getBoundingClientRect ? chrome.getBoundingClientRect().height : 0;
     chromeHeight = chromeHeight || Math.max(52, timelineHeight) + 56;
-    var stageHeight = Math.max(160, Math.floor(geometry.height - headHeight - chromeHeight - 24));
+    var priority = document.getElementById('approvalPriority');
+    var priorityHeight = priority && !priority.hidden ? priority.getBoundingClientRect().height : 0;
+    var stageHeight = Math.max(160, Math.floor(geometry.height - headHeight - chromeHeight - priorityHeight - 24));
     document.documentElement.style.setProperty('--mobile-chrome-height', chromeHeight + 'px');
     document.documentElement.style.setProperty('--mobile-stage-height', stageHeight + 'px');
     return stageHeight;

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {read, write} = require('../dist/reader-navigation.js');
+const {read, write, sources} = require('../dist/reader-navigation.js');
 
 test('a reader URL round-trips a tied event, filter and order without changing the inspector fragment or projection source', () => {
   const url = new URL('https://example.test/?source=simulation#/project/p/mission/m?view=tasks');
@@ -24,4 +24,18 @@ test('an explicit link wins over a preference; absent, zero and invalid position
   assert.deepEqual(read(url).moment, ['p', 0, -500]);
   write(url, {...read(url), moment: null});
   assert.equal(url.searchParams.has('at'), false);
+});
+
+test('source recovery accepts exact Project digests and rejects ambiguous or invalid declarations', () => {
+  const url = new URL('https://example.test/');
+  const digest = 'a'.repeat(64);
+  assert.deepEqual(sources(url), []);
+  url.searchParams.set('file', digest);
+  assert.deepEqual(sources(url, ['a', 1, 0]), [['a', digest]]);
+  url.searchParams.set('files', JSON.stringify([['a', digest], ['b', digest]]));
+  assert.deepEqual(sources(url), [['a', digest], ['b', digest]]);
+  for (const entries of [[['a', digest], ['a', digest]], [['a', 'short']], [['__proto__', digest]]]) {
+    url.searchParams.set('files', JSON.stringify(entries));
+    assert.equal(sources(url), null);
+  }
 });

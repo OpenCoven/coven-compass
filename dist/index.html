@@ -1579,10 +1579,13 @@ body.atlas-enhanced #missionEditor > #empty {
 </style>
 <link rel="stylesheet" href="familiar-relationships.css">
 <link rel="stylesheet" href="reader-views.css">
+<link rel="stylesheet" href="priority-approval.css">
+<link rel="stylesheet" href="project-evidence.css">
 <link rel="stylesheet" href="atlas.css?v=ui-polish-2">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
+<link rel="stylesheet" href="modal-surfaces.css">
 </head><body>
 <p id="briefStorageWarning" class="brief-storage-warning" role="alert" hidden></p>
 
@@ -1598,7 +1601,7 @@ body.atlas-enhanced #missionEditor > #empty {
             <div class="ctl stop-ctl"><button class="stopb" type="button" id="stopBtn" aria-expanded="false" aria-controls="stopPop" hidden><i></i><span id="stopTxt">Stop</span></button></div>
           </div>
           <details class="workspace-tools" id="workspaceTools">
-            <summary title="Project tools" aria-label="Project tools">•••</summary>
+            <summary title="Project tools" aria-label="Project tools">Tools</summary>
             <div class="workspace-utilities">
           <div class="ctl crumb">
           <details class="pill" id="proj">
@@ -1613,13 +1616,13 @@ body.atlas-enhanced #missionEditor > #empty {
           </div>
           <div class="ctl" id="wardCtl">
           <details class="pill" id="ward">
-            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2l4 1.5v3.2c0 2.4-1.6 4.3-4 5.3-2.4-1-4-2.9-4-5.3V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span class="sr">Ward</span><span class="m q" id="wardN"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2l4 1.5v3.2c0 2.4-1.6 4.3-4 5.3-2.4-1-4-2.9-4-5.3V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Ward</span><span class="m q" id="wardN"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
             <div class="pill-body glass" id="wardBody"></div>
           </details>
           </div>
           <div class="ctl">
           <details class="pill" id="traceBox">
-            <summary class="btn"><span class="spark" id="traceSpark" aria-hidden="true"></span><span class="sr">Trace</span><span class="m" id="traceKind"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><span class="spark" id="traceSpark" aria-hidden="true"></span><span>Trace</span><span class="m" id="traceKind"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
             <div class="pill-body glass" id="traceBody" popover="manual">
               <div class="trace-heading"><span data-i="pulse"></span><h2>Trace</h2><span id="traceChip"></span><button type="button" id="traceClose" aria-label="Close trace" title="Close trace">×</button></div>
               <div class="trace-nav" role="group" aria-label="Trace view">
@@ -1667,7 +1670,6 @@ body.atlas-enhanced #missionEditor > #empty {
             </div>
             <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="keyModal" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
             <div class="ctl"><button type="button" id="lock" aria-pressed="false" aria-label="Lock the view"></button></div>
-            <span class="summary sr" id="summary"></span>
             <div class="ctl"><button type="button" id="footBtn" aria-pressed="true" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span id="footClock" hidden></span></button></div>
           </div>
             </div>
@@ -1678,7 +1680,17 @@ body.atlas-enhanced #missionEditor > #empty {
       <div class="cf-f"><span></span><button class="btn sm" type="button" id="stopNo">Cancel</button><button class="btn pri sm" type="button" id="stopYes">Stop project</button></div>
     </section>
         </div>
+        <button type="button" id="approvalPriority" aria-haspopup="dialog" aria-controls="approvalDialog" hidden>
+          <svg class="approval-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2"/><rect x="4" y="8" width="12" height="9.5" rx="2"/><path d="M10 12v2"/></svg>
+          <strong id="approvalPriorityStatus">Awaiting approval<span id="approvalPriorityApprover"></span></strong><span id="approvalPriorityTitle"></span>
+          <span class="approval-identity"><span id="approvalPriorityUser"></span><span id="approvalPriorityDevice"></span></span>
+        </button>
+        <section id="projectHealthSummary" aria-label="Project summary">
+          <strong id="projectHealthName"></strong>
+          <span id="summary"><span id="projectHealthStatus"></span><span id="projectHealthBlocker" hidden></span></span>
+          <button id="viewProjectEvidence" class="btn sm" type="button" aria-haspopup="dialog" aria-controls="projectEvidence">View evidence</button>
         <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
+        </section>
         <div class="plan-body">
           <div class="stage" id="stage" tabindex="0" aria-label="Project view. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom. Press zero to fit.">
             <svg id="plan" tabindex="-1" viewBox="-392 -392 784 784" role="group" aria-label="Coven map. Arrow keys move between items. Home and End go to the first and last."></svg>
@@ -1718,7 +1730,7 @@ body.atlas-enhanced #missionEditor > #empty {
               <div class="nm-sec" id="nmLeadSec">
                 <span class="nm-l" id="nmLeadL">Mission lead</span>
                 <div class="nm-leads" id="nmLeads" role="radiogroup" aria-labelledby="nmLeadL"></div>
-                <details id="nmPermissions"><summary><span id="nmWardIcon" aria-hidden="true"></span>Lead permissions</summary><ul class="nm-terms" id="nmTerms"></ul></details>
+                <details id="nmPermissions"><summary><span id="nmWardIcon" aria-hidden="true"></span>Lead permissions<small class="disclosure-preview" id="nmLeadScope"></small></summary><ul class="nm-terms" id="nmTerms"></ul></details>
                 <section class="nm-overview" aria-labelledby="nmOverviewTitle"><h3 id="nmOverviewTitle">Mission preview</h3><b id="nmOverviewTemplate"></b><dl id="nmOverviewFacts"></dl></section>
               </div>
               <div class="nm-sec nm-settings"><div class="nm-section-head"><h3 class="nm-l">Mission brief</h3><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
@@ -1786,13 +1798,23 @@ body.atlas-enhanced #missionEditor > #empty {
   </main>
 </div>
 
+<dialog id="projectEvidence" aria-labelledby="projectEvidenceTitle">
+  <header><h2 id="projectEvidenceTitle"></h2><button type="button" class="btn sm" id="closeProjectEvidence">Close</button></header>
+  <div class="project-evidence-body">
+    <dl id="projectEvidenceCounts"><div><dt>Missions</dt><dd id="projectEvidenceMissions"></dd></div><div><dt>Delegated agents</dt><dd id="projectEvidenceAgents"></dd></div></dl>
+    <p id="projectEvidenceSource"></p>
+    <section><h3>Blockers</h3><ul id="projectEvidenceBlockers"></ul></section>
+    <section><h3>Agent marks</h3><p id="projectEvidenceNoMarks">No agent marks in the available records.</p><div id="projectEvidenceMarks"></div></section>
+  </div>
+</dialog>
+
 <dialog id="missionHistory" aria-labelledby="historyLabel historyTitle" aria-describedby="historySource">
   <header class="history-heading">
     <div><span id="historyLabel">Mission history</span><h2 id="historyTitle" tabindex="-1"></h2></div>
     <button class="btn" type="button" id="historyClose">Close</button>
   </header>
   <div class="history-content">
-    <div class="history-context"><p id="historySource"></p><details class="history-import"><summary>Source</summary><button class="btn" type="button" id="historyLoad">Load recording</button><input hidden type="file" id="historyFile" accept=".jsonl,.ndjson,.json,.txt"></details></div>
+    <div class="history-context"><p id="historySource"></p><details class="history-import"><summary>Recording source<small class="disclosure-preview">Change recording</small></summary><button class="btn" type="button" id="historyLoad">Load recording</button><input hidden type="file" id="historyFile" accept=".jsonl,.ndjson,.json,.txt"></details></div>
     <p id="historyWarning" hidden></p><p id="historyError" role="alert" hidden></p>
     <div class="history-toolbar"><p id="historyCount" role="status"></p><button class="btn" id="historyRangeToggle" aria-expanded="false" aria-controls="historyRange">Edit range</button></div>
     <section id="historyRange" hidden aria-label="Comparison range">
@@ -1817,6 +1839,11 @@ body.atlas-enhanced #missionEditor > #empty {
   <p id="recordingPromptError" role="alert" hidden></p>
   <div class="history-actions"><button class="btn" id="leaveRecording" type="button">Cancel</button><button class="btn pri" id="chooseRecording" type="button" autofocus>Choose recording</button></div>
   <input id="bookmarkFile" type="file" accept=".jsonl,.ndjson,.json,.txt" hidden>
+</dialog>
+<dialog id="approvalDialog" aria-labelledby="approvalHeading" aria-describedby="approvalSource">
+  <header class="queue-head"><span class="approval-label"><svg class="approval-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2"/><rect x="4" y="8" width="12" height="9.5" rx="2"/><path d="M10 12v2"/></svg>Awaiting approval</span><h2 id="approvalHeading" tabindex="-1"></h2><button type="button" class="btn x" id="approvalClose" aria-label="Close approval">×</button></header>
+  <div class="approval-body"><p id="approvalSource"></p><div id="approvalDecision"></div><dl class="queue-facts" id="approvalFacts"></dl></div>
+  <footer><button type="button" id="approvalInbox" class="btn">Open inbox</button></footer>
 </dialog>
 <dialog id="reviewQueue" aria-labelledby="queueHeading">
   <header class="queue-head">
@@ -1845,7 +1872,7 @@ body.atlas-enhanced #missionEditor > #empty {
     <div class="key-reader">
       <section class="key-panel" role="tabpanel" id="key-panel-map" aria-labelledby="key-tab-map" tabindex="0">
         <h3>Map symbols</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="kl" d="M5 3h10l2 2v10l-2 2H5l-2-2V5Z"/><text x="10" y="13" text-anchor="middle" fill="currentColor" font-size="9">3</text></svg></span><div><b>Project</b><p>Open the outline to explore a project. Its number counts the missions inside.</p></div></div>
+        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="kl" d="M5 3h10l2 2v10l-2 2H5l-2-2V5Z"/><path d="m10 7 3 3-3 3-3-3z" fill="currentColor"/></svg></span><div><b>Project</b><p>Open the outline to explore a project. At small scales, a diamond marks its position. Choose View evidence for mission and agent counts.</p></div></div>
 <div class="kz-r"><span class="kz-m"><svg viewBox="-9 -9 18 18" aria-hidden="true" style="color:var(--primary)"><circle r="8" fill="none" stroke="currentColor" stroke-opacity=".45"/><circle r="6.5" fill="none" stroke="currentColor" stroke-dasharray="26 15"/><use href="#crown" x="-5.4" y="-5.1" width="10.8" height="10.2" fill="currentColor"/></svg></span><div><b>Psyche</b><p>Open the crown to chat. The inner band tracks working agents. The outer band tracks missions waiting for you.</p></div></div>
 <div class="kz-r"><span class="kz-m" id="kzSealMark"></span><div><b>Mission</b><p>Select a seal to see its team. The cog button shows the task count and opens the list.</p></div></div>
 <div class="kz-r"><span class="kz-m"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1" fill="none" stroke="var(--attention)"/><path d="M9 6v6" stroke="var(--attention)"/></svg></span><div><b>Decision</b><p>Open the numbered gate to review requests waiting for you.</p></div></div></div>
@@ -1915,6 +1942,8 @@ body.atlas-enhanced #missionEditor > #empty {
 
 <script src="review-queue.js"></script>
 <script src="review-queue-ui.js"></script>
+<script src="priority-approval.js"></script>
+<script src="project-evidence.js"></script>
 <script src="map-focus.js"></script>
 <script src="control-tips.js"></script>
 <script src="simulation-model.js"></script>
@@ -2284,7 +2313,7 @@ function sampleTrace(key, endT) {
       }
       const pool = ids.filter(a => !gateIds.includes(a));
       for (let k = 0; k < sx.idle && pool.length; k++) ev.push({t: at(d.span - 1 - rand() * 4.5), type: 'agent.state', agent: pool.splice(Math.floor(rand() * pool.length), 1)[0], state: 'idle'});
-      if (gateIds.length) ev.push({t: at(sx.ask.at), type: 'gate.requested', ask: 'q-' + (++qn), mission, familiar: sx.fam, gate: sx.ask.gate, agents: gateIds, title: sx.ask.title, detail: sx.ask.detail, reply: sx.ask.reply});
+      if (gateIds.length) ev.push({t: at(sx.ask.at), type: 'gate.requested', ask: 'q-' + (++qn), mission, familiar: sx.fam, gate: sx.ask.gate, agents: gateIds, title: sx.ask.title, detail: sx.ask.detail, reply: sx.ask.reply, user: 'Sample operator', device: 'Sample workstation', approver: 'Sample reviewer'});
     });
   });
   d.script.forEach(([m, e]) => { const o = Object.assign({t: at(m)}, e); if (o.m != null) { o.mission = 'm-' + (o.m + 1); delete o.m; } ev.push(o); });
@@ -2352,6 +2381,7 @@ function layoutOf(trace, formation = 'ring') {
 function makeProject(key, trace, recorded) {
   return {key, trace, recorded: !!recorded, world: newWorld(), applied: 0, layout: layoutOf(trace), sel: null, fam: null, detail: null, pick: null, ackN: 0, expanded: new Set()};
 }
+let projectEvidence = null;
 let reader = null, readerPin = null, readerState = null, readerRestoring = false;
 let atlasNavigationReady = false, atlasRestoringRoute = false, atlasLastRoute = '';
 function seek(c, t, quiet, through) {
@@ -3159,7 +3189,7 @@ function project() {
   const width = stage.clientWidth, height = stage.clientHeight;
   const vw = 784 / cam.zoom, screenScale = Math.max(.001, Math.min(width, height) / vw), kpx = Math.max(.05, screenScale), U = clamp(Math.pow(kpx, .35), .8, 1.2) / kpx;
   // Coven overview summaries never draw below their base size on screen: a Project's
-  // "missions · agents" line and the hub's "need you" count stay legible when the map is far.
+  // request label and the hub’s pending count stay legible when the map is far.
   const overviewU = Math.max(U, 1 / kpx);
   // The root SVG fills the stage with a square, rounded viewBox and uniform scaling.
   // Read its fractional CSS size before the overview writes geometry.
@@ -3174,7 +3204,7 @@ function project() {
   if (atlasScope !== 'coven' && Math.abs(U - (sc.u || 0)) > .002) { sc.u = U; sc.detail.style.setProperty('--u', U.toFixed(4)); }
   plan.setAttribute('viewBox', `${f(cam.px - vw / 2)} ${f(cam.py - vw / 2)} ${f(vw)} ${f(vw)}`);
 
-  if (far !== sc.far) { delete $('overviewProjectCaption').dataset.project; sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
+  if (far !== sc.far) { projectEvidence?.update(); delete $('overviewProjectCaption').dataset.project; sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
   const cv = sc.cov;
   // Panning moves the viewBox. The overview's local geometry changes only
   // with scale, font size, input target size, or a synchronized world update.
@@ -3858,13 +3888,9 @@ document.querySelectorAll('details.pill').forEach(d => d.firstElementChild.addEv
 }));
 function liveTip() { const sum = atlasScope === 'project' ? $('summary').title : '', t = (live ? 'Live simulation' : 'Return to live simulation') + (sum ? ' · ' + sum : ''); $('live').title = t; $('live').setAttribute('aria-label', t); }
 function drawSummary() {
-  const c = cur(), w = c.world, box = $('summary'); box.textContent = '';
-  if (w.agents.size) {
-    const s = html('span'), wk = countOf(w, a => a.state === 'work'); s.append(html('b', null, String(wk)), ' of ', html('b', null, String(w.agents.size)), ' working');
-    box.title = `${plural(w.missions.size, 'mission')} · ${w.agents.size} agents · ${wk} working`; box.appendChild(s);
-  }
-  if (atlasScope !== 'coven') syncReviewEntry(false, openAsks(w).length);
-  if (!w.agents.size) box.title = ''; liveTip();
+  projectEvidence?.update();
+  if (atlasScope !== 'coven') syncReviewEntry(false, openAsks(cur().world).length);
+  liveTip();
 }
 // ------------------------------------------------------------ the mission seal
 // Each segment spans a familiar's share of assigned agents. Its bright arc measures role-owned target progress.
@@ -5046,14 +5072,17 @@ async function loadTrace(file, feedback = $('traceErr'), bookmark = null) {
   if (bookmark && digest !== bookmark.digest) return fail('This recording differs from the bookmarked file. Choose the original, even if it has been renamed.');
   const res = parseTrace(text);
   if (!res.events.length) return fail('No recognized events in that file. Each line needs t and a known type.');
-  const key = bookmark?.reader ? bookmark.moment[0] : bookmark ? nextRecordingKey() : active;
+  const key = bookmark?.reader ? bookmark.key : bookmark ? nextRecordingKey() : active;
   if (key in Object.prototype) return fail('This Project is unavailable.');
   const project = makeProject(key, res.events, true);
   project.recordingDigest = digest;
   project.skippedEvents = res.bad;
   if (bookmark?.reader) {
-    if (bookmark.moment[1] > project.trace.length) return fail('This event is unavailable in the recording.');
-    projects[key] = project;
+    if (bookmark.moment?.[0] === key && bookmark.moment[1] > project.trace.length) return fail('This event is unavailable in the recording.');
+    bookmark.staged.set(key, project);
+    if (requestReaderSources(bookmark.sources, bookmark.moment, bookmark.staged)) return true;
+    // All requested digests matched. Install the complete set before rendering any Project.
+    for (const [projectKey, verified] of bookmark.staged) projects[projectKey] = verified;
     closeRecordingPrompt();
     atlasLastRoute = '';
     enter();
@@ -5123,7 +5152,7 @@ function requestConfirmation(c, q, fromQueue = false) {
     resolve(q.id, decision, c);
   };
   const pop = html('div', 'cf'), lead = html('div', 'cf-l'), refs = html('div', 'cf-r'), foot = html('div', 'cf-f'), kind = kindOf(q.title);
-  pop.id = fromQueue ? 'queueAsk' : 'askPop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Decide: ' + q.title);
+  pop.id = fromQueue === 'priority' ? 'priorityAsk' : fromQueue ? 'queueAsk' : 'askPop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Decide: ' + q.title);
   if (x) {
     const top = html('div', 'cf-n'), mt = html('span', 'meter'), bar = html('i'); bar.style.width = Math.min(100, x.frac * 100) + '%'; mt.appendChild(bar);
     top.append(html('b', null, x.used === null ? 'Usage unknown' : fmtN(x.k, x.used)), ` of ${capText(x.k, x.max)} used`, html('span', null, x.frac === null ? '' : Math.round(x.frac * 100) + '%'));
@@ -5135,8 +5164,8 @@ function requestConfirmation(c, q, fromQueue = false) {
     lead.appendChild(html('p', null, (q.fam && RULE[kind] != null ? `${f.name} may not ${WARD.must[RULE[kind]].toLowerCase()} alone. ` : '') + 'Your answer applies to this request only.'));
   }
   const ref = (k, nodes) => { const sp = html('span'); sp.appendChild(html('i', null, k)); nodes.forEach(n => sp.appendChild(n)); refs.appendChild(sp); };
-  if (q.fam) ref('From', [rf(f.name, () => select(q.mission, q.fam), 'hue')]);
-  if (M) ref('Mission', [setMissionName(rf(M.name, () => select(q.mission)), M.name)]);
+  if (q.fam && !fromQueue) ref('From', [rf(f.name, () => select(q.mission, q.fam), 'hue')]);
+  if (M && !fromQueue) ref('Mission', [setMissionName(rf(M.name, () => select(q.mission)), M.name)]);
   ref('Gate', [rf(cap(GATE_NAME[q.gate]), () => showAgent(q, q.agents[0]))]);
   if (q.agents.length) ref(q.agents.length === 1 ? 'Agent' : 'Agents', q.agents.map(id => rf(id, () => showAgent(q, id), 'mono')));
   if (!x && RULE[kind] != null) ref('Ward', [rf('Requires approval', () => openWard('must'))]);
@@ -5147,34 +5176,50 @@ function requestConfirmation(c, q, fromQueue = false) {
   if (!ok) { side.append(c.recorded ? 'Recorded. Decisions are closed.' : ''); if (!c.recorded) side.appendChild(rf('Go live to decide', goLive)); }
   else if (q.limit) side.appendChild(rf('Edit the brief', () => { setNeeds(false); openNew(q.mission); }));
   foot.append(side, no, yes);
-  pop.append(lead, refs, foot);
+  if (fromQueue === 'priority') {
+    const evidence = html('details', 'approval-evidence');
+    const toggle = html('summary', null, 'Request evidence');
+    toggle.append(html('small', 'disclosure-preview', [cap(GATE_NAME[q.gate]), hm(q.t)].join(' · ')));
+    evidence.append(toggle, refs);
+    pop.append(lead, foot, evidence);
+  } else pop.append(lead, refs, foot);
   if (ok) {
-    const other = html('details', 'request-other');
-    const summary = html('summary', '', 'Other response');
+    const other = html('div', 'request-other');
+    const summary = html('button', 'modal-disclosure', 'Other response');
+    const hint = html('span', 'disclosure-preview'), panel = html('div', 'reply-editor');
+    summary.type = 'button';
+    panel.id = pop.id + '-reply-' + encodeURIComponent(q.id);
+    summary.setAttribute('aria-controls', panel.id);
+    summary.appendChild(hint);
+    const expand = on => { panel.hidden = !on; summary.setAttribute('aria-expanded', String(on)); };
+    summary.addEventListener('click', () => expand(panel.hidden));
     const label = html('label', '', 'Add details');
     const input = html('textarea'); input.rows = 2; input.maxLength = 500;
     const drafts = c.requestReplies || (c.requestReplies = new Map());
     const draft = drafts.get(q.id);
-    other.open = !!draft;
+    expand(false);
     input.value = draft || '';
+    const updateHint = () => { hint.textContent = input.value.trim() ? 'Continue your draft' : 'Reply without deciding'; };
+    updateHint();
     label.appendChild(input);
     const help = html('small', '', 'Adds your reply to the conversation. The request stays pending.');
     const send = html('button', 'btn sm', 'Send reply'); send.type = 'button'; send.disabled = !input.value.trim();
-    input.addEventListener('input', () => { drafts.set(q.id, input.value); send.disabled = !input.value.trim(); });
+    input.addEventListener('input', () => { drafts.set(q.id, input.value); updateHint(); send.disabled = !input.value.trim(); });
     send.addEventListener('click', () => {
       const details = input.value.trim();
       if (!details || !canAct(c) || projects[c.key] !== c || !openAsks(c.world).some(item => item.id === q.id)) return;
       drafts.delete(q.id); input.value = ''; send.disabled = true;
       emit(c, {type: 'you.said', mission: q.mission, familiar: q.fam, text: q.title + ' — ' + details});
-      other.open = false;
+      updateHint(); expand(false); summary.focus({preventScroll: true});
       window.CovenAtlas.announce('Reply added. The request is still pending.');
     });
-    other.append(summary, label, help, send); pop.appendChild(other);
+    panel.append(label, help, send); other.append(summary, panel); pop.appendChild(other);
   }
   if (fromQueue) pop.addEventListener('click', ev => {
     // Reference links open their existing Project destinations in the right world.
     if (ev.target.closest('.rf')) {
-      reviewQueue.close();
+      if (fromQueue === 'priority') priorityApproval.close();
+      else reviewQueue.close();
       atlasOpenProject(c.key);
     }
   }, true);
@@ -5233,7 +5278,7 @@ function setTab(tab, focus, stay) {
 function setNeeds(on, focus, stay) { setTab(on ? 'needs' : 'chat', focus, stay); }
 function syncReviewEntry(coven, count) {
   const btn = $('needBtn');
-  const label = coven ? 'Needs review' : 'Inbox', target = coven ? 'reviewQueue' : 'notif';
+  const label = 'Inbox', target = coven ? 'reviewQueue' : 'notif';
   const name = label + ', ' + plural(count, 'pending request');
   if (btn.getAttribute('aria-label') !== name) {
     btn.setAttribute('aria-label', name); btn.title = name;
@@ -5242,12 +5287,18 @@ function syncReviewEntry(coven, count) {
     if (count || coven) $('needTxt').appendChild(html('b', null, String(count)));
   }
   btn.classList.toggle('none', !count);
-  btn.hidden = !coven && !count && !needsOpen;
+  btn.hidden = count > 0;
+  priorityApproval.sync(coven, count);
   btn.setAttribute('aria-controls', target);
   btn.setAttribute('aria-pressed', String(coven ? $('reviewQueue').open : needsOpen));
 }
 const reviewQueue = window.mountReviewQueue({
   html, plural, icons: ICON,
+  openSubject: (row, familiar) => {
+    const request = projects[row.project]?.world.asks.get(row.id);
+    if (!request) return;
+    reviewQueue.close(); atlasOpenProject(row.project); select(request.mission, familiar ? request.fam : null);
+  },
   getRows: scope => window.CovenReviewQueue.rows(projects, key => fam(key).name, scope),
   read(row) {
     const project = projects[row.project], request = project.world.asks.get(row.id);
@@ -5292,6 +5343,16 @@ const reviewQueue = window.mountReviewQueue({
     const project = projects[row.project];
     return requestConfirmation(project, project.world.asks.get(row.id), true);
   }
+});
+const priorityApproval = window.mountPriorityApproval({
+  html,
+  next: coven => window.CovenReviewQueue.priority(projects, coven ? null : active),
+  current: key => projects[key],
+  confirmation: (project, request) => requestConfirmation(project, request, 'priority'),
+  decisionState: (project, request) => [canAct(project), requestCap(project.world, request)],
+  familiarName: key => fam(key).name,
+  openSubject: (key, mission, familiar) => { priorityApproval.close(); atlasOpenProject(key); select(mission, familiar); },
+  openInbox: () => $('needBtn').click()
 });
 $('needBtn').addEventListener('click', () => {
   if (atlasScope === 'coven') reviewQueue.open();
@@ -5870,7 +5931,9 @@ function drawBriefForm(focusId) {
       x.addEventListener('click', () => { userTpl = userTpl.filter(u => u !== t); saveTpl(); if (nm.tpl === t.id) nm.tpl = null; nm.library = 'saved'; drawBriefForm(); drawNew(); $('tp-tab-saved').focus(); }); return x; });
     if (owns.length) {
       const manage = html('details', 'tp-manage');
-      manage.append(html('summary', null, 'Manage saved briefs'), tgs('Delete', owns));
+      const heading = html('summary', null, 'Manage saved briefs');
+      heading.appendChild(html('small', 'disclosure-preview', plural(owns.length, 'template')));
+      manage.append(heading, tgs('Delete', owns));
       panels.find(item => item.id === 'saved').panel.appendChild(manage);
     }
     const sv = html('div', 'tp-save'), inp = html('input'), sb = html('button', 'btn sm', 'Save as template'); inp.type = 'text'; inp.maxLength = 28; inp.placeholder = 'Name this brief'; inp.setAttribute('aria-label', 'Template name'); inp.dataset.id = 'tp-name'; sb.type = 'button';
@@ -5882,7 +5945,7 @@ function drawBriefForm(focusId) {
       userTpl.push(t); saveTpl(); nm.library = 'saved'; nm.copyName = ''; nm.saveOpen = false; nm.tpl = t.id; nm.tplEdited = false; nm.briefTouched = true; drawBriefForm('tp-' + t.id); drawNew(); });
     const save = html('details', 'tp-save-copy'); save.open = !!nm.saveOpen;
     save.addEventListener('toggle', () => { if (box.contains(save)) nm.saveOpen = save.open; });
-    sv.append(inp, sb); save.append(html('summary', null, 'Save a copy'), sv); body.push(save);
+    sv.append(inp, sb); const copyHeading = html('summary', null, 'Save a copy'); copyHeading.appendChild(html('small', 'disclosure-preview', 'Reusable template')); save.append(copyHeading, sv); body.push(save);
     row('tpl', 'layers', '', 'Template', cur2 ? cur2.name + (nm.tplEdited ? ' · adapted' : '') : 'Custom', body); }
   // deliver: kinds, then for each its formats and, for code, its languages
   const has = kd => b.deliver.find(a => a.kind === kd), flip = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); else if (arr.length > 1 || arr === b.measure) arr.splice(i, 1); };
@@ -5971,7 +6034,7 @@ function setLead(k, focus) {
   $('nmLeads').querySelectorAll('.nm-lead').forEach(b => { const on = b.dataset.k === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
   $('nmName').placeholder = 'e.g. ' + (NM_IDEA[k] || 'Prepare a release brief');
   if (!nm.briefTouched && !nm.edit) { nm.tpl = tplFor(k).id; nm.tplEdited = false; nm.brief = tplBrief(nm.tpl); }
-  const f = fam(k), box = $('nmTerms'); box.textContent = ''; box.style.setProperty('--hue', f.hue);
+  const f = fam(k), box = $('nmTerms'); $('nmLeadScope').textContent = f.name; box.textContent = ''; box.style.setProperty('--hue', f.hue);
   [['ok', ICON.check, 'Can do', f.may], ['q', ICON.gate, 'Ask first', f.must]].forEach(([cls, icon, key, val]) => {
     const li = html('li', cls); li.innerHTML = icon; li.append(html('span', null, key), val); box.appendChild(li); });
   drawBriefForm(); drawNew();
@@ -6166,7 +6229,8 @@ function drawProject() {
   const box = $('castPane'); if (railTab !== 'project') { if (box.firstChild) { box.textContent = ''; castSig = ''; } return; }
   const c = cur(), w = c.world, m = metaOf(c) || {}, ms = [...w.missions.values()], open = openAsks(w), work = countOf(w, a => a.state === 'work'), keys = Object.keys(projects);
   const sum = k => ms.reduce((t, M) => t + (M.prog[k] || 0), 0), capSum = k => ms.reduce((t, M) => t + ((M.brief && M.brief.atMost[k]) || 0), 0);
-  const sig = [active, keys.join(), w.agents.size, work, open.length, ms.map(M => M.id + M.name + (M.paused || '') + (M.tpl || '') + sealOf(w, M).sig).join(), w.stopped, m.repo, m.root, c.recorded, live, sum('tokens'), sum('usd'), capSum('tokens'), capSum('usd'), c.trace.length,
+  const evidence = window.CovenProjectEvidence.summarize(c, window.CovenReviewQueue);
+  const sig = [active, keys.join(), evidence.health, evidence.blocker, w.agents.size, work, open.length, ms.map(M => M.id + M.name + (M.paused || '') + (M.tpl || '') + sealOf(w, M).sig).join(), w.stopped, m.repo, m.root, c.recorded, live, sum('tokens'), sum('usd'), capSum('tokens'), capSum('usd'), c.trace.length,
     keys.map(k => projects[k].world.agents.size + '.' + openAsks(projects[k].world).length).join(), Object.keys(FAM).map(k => FAM[k].color + FAM[k].sym + FAM[k].role).join()].join('|');
   if (sig === castSig) return; castSig = sig;
   const expandedLocation = box.dataset.project === active && !!box.querySelector('.cs-location[open]');
@@ -6177,7 +6241,12 @@ function drawProject() {
   const state = c.recorded ? ['Recorded', 'off'] : w.stopped ? ['Stopped', 'q'] : !w.agents.size ? ['Dormant', 'off'] : live ? ['Live', 'on'] : ['Replaying', 'q'];
   const head = html('div', 'cs-top'), mark = html('span', 'cs-mark'), tt = html('div'), eb = html('button', 'btn sm', 'Edit'); mark.innerHTML = ICON.fort; eb.type = 'button'; eb.dataset.id = 'cs-edit'; eb.disabled = c.recorded; eb.addEventListener('click', () => openProjectForm(active));
   tt.append(html('h2', null, active), html('p', null, m.repo ? repoShort(m.repo) || m.repo : 'No repository set')); head.append(mark, tt, html('span', 'hd-s ' + state[1], state[0]), eb); box.appendChild(head);
-  box.appendChild(html('p', 'cs-summary', plural(w.agents.size, 'agent') + ' · ' + work + ' working'));
+  const status = html('div', 'cs-summary'), inspect = html('button', 'btn sm', 'View evidence');
+  inspect.type = 'button'; inspect.dataset.id = 'cs-evidence'; inspect.setAttribute('aria-haspopup', 'dialog');
+  inspect.setAttribute('aria-controls', 'projectEvidence');
+  inspect.onclick = () => projectEvidence.open(c, inspect);
+  status.append(html('span', null, [evidence.health, evidence.blocker].filter(Boolean).join(' · ')), inspect);
+  box.appendChild(status);
   if (open.length) {
     const review = html('button', 'cs-review');
     review.type = 'button'; review.dataset.id = 'cs-review';
@@ -7132,6 +7201,7 @@ function updateVisibleProjectPreviews(ghosts, camera, scale, width, height, prev
 }
 
 function syncOverviewCaption(preferredProject) {
+  projectEvidence?.update(preferredProject);
   const caption = $('overviewProjectCaption');
   const key = preferredProject || (projects[caption.dataset.project] ? caption.dataset.project : active);
   const dense = atlasScope === 'coven' && sc.ghosts.length && !sc.ghosts[0].named;
@@ -7176,11 +7246,12 @@ function atlasProjectGhost(gh, P, f, scale) {
   gh.g.setAttribute('data-preview-size', pixels >= 90 ? 'detail' : pixels >= 40 ? 'map' : pixels >= 20 ? 'mini' : 'number');
   gh.g.setAttribute('data-preview-names', String(pixels >= 320));
   const pending = openAsks(w).length;
-  const label = gh.k + ', ' + plural(w.missions.size, 'mission') + ', ' + plural(w.agents.size, 'agent') +
+  const evidence = window.CovenProjectEvidence.summarize(projects[gh.k], window.CovenReviewQueue);
+  const label = [gh.k, evidence.health, evidence.blocker].filter(Boolean).join(', ') +
     (pending ? ', ' + plural(pending, 'pending decision') + '. Press R to review requests' : '') + '. Open project';
   if (gh.g.getAttribute('aria-label') !== label) gh.g.setAttribute('aria-label', label);
   const center = P(gh.ox, gh.oy);
-  if (gh.aggregate.textContent !== String(w.missions.size)) gh.aggregate.textContent = String(w.missions.size);
+  if (!gh.aggregate.textContent) gh.aggregate.textContent = '◆';
   const underPreview = pixels >= 20 && !gh.named;
   gh.aggregate.setAttribute('y', f(center[1] + (underPreview ? 280 + 10 / scale : 4 / scale)));
   gh.aggregate.style.fontSize = f(clamp(pixels * .28, 8, 16) / scale) + 'px';
@@ -7563,9 +7634,13 @@ function restoreReaderFocus() {
 function readerURL(hash) {
   readerState.moment = readerMoment();
   const url = window.CovenReaderNavigation.write(new URL(location.href), readerState);
-  const source = readerState.moment && projects[readerState.moment[0]];
-  if (source?.recordingDigest) url.searchParams.set('file', source.recordingDigest);
-  else url.searchParams.delete('file');
+  const sources = readerProjects().filter(p => p.recorded).map(p => [p.key, p.recordingDigest || 'unavailable']);
+  const anchor = readerState.moment && projects[readerState.moment[0]];
+  if (anchor?.recorded && !sources.some(([key]) => key === anchor.key)) sources.push([anchor.key, anchor.recordingDigest || 'unavailable']);
+  sources.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  url.searchParams.delete('file');
+  if (sources.length) url.searchParams.set('files', JSON.stringify(sources));
+  else url.searchParams.delete('files');
   url.hash = hash;
   return url;
 }
@@ -7624,20 +7699,33 @@ function applyReaderMoment(moment) {
   seekTimeline(cursor, true);
   return true;
 }
+function requestReaderSources(sources, moment, staged) {
+  const missing = sources.find(([key, digest]) => staged.get(key)?.recordingDigest !== digest && projects[key]?.recordingDigest !== digest);
+  if (!missing) return false;
+  const [key, digest] = missing;
+  pendingBookmark = {reader: true, key, digest, sources, moment, staged};
+  readerState.unavailable = 'Load the original recording for ' + key + ' to view this evidence.';
+  reader.update();
+  $('recordingPromptTitle').textContent = 'Load recording · ' + key;
+  $('recordingPromptError').hidden = true;
+  if (!recordingPrompt.open) recordingPrompt.showModal();
+  $('chooseRecording').focus();
+  return true;
+}
 function restoreReaderRoute(initial) {
   const url = new URL(location.href), previousMoment = readerState?.moment;
   readerState = window.CovenReaderNavigation.read(url, store.get('coven-compass-reader'));
-  // A recording replaces the active sample only after the original bytes have been verified.
-  const digest = url.searchParams.get('file'), moment = readerState.moment;
-  if (digest && moment && projects[moment[0]]?.recordingDigest !== digest) {
-    closeRecordingPrompt();
-    pendingBookmark = {digest, reader: true, moment};
-    $('recordingPromptTitle').textContent = 'Resume reader view';
-    $('recordingPromptError').hidden = true;
-    if (!recordingPrompt.open) recordingPrompt.showModal();
-    $('chooseRecording').focus();
+  const moment = readerState.moment;
+  if (!initial) missionHistory.reset();
+  if (recordingPrompt.open) closeRecordingPrompt();
+  const sources = window.CovenReaderNavigation.sources(url, moment);
+  if (sources === null) {
+    readerState.unavailable = 'The recording reference is invalid. Open the original reader link or import the recording again.';
+    reader.update();
+    window.CovenAtlas.announce(readerState.unavailable, {visible: true});
     return;
   }
+  if (requestReaderSources(sources, moment, new Map())) return;
   readerRestoring = true;
   try {
     readerState.unavailable = url.searchParams.has('at') && (!moment || !applyReaderMoment(moment)) ? 'This replay position is unavailable in the current recording.' : '';
@@ -7712,7 +7800,7 @@ $('leaveRecording').onclick = () => {
   closeRecordingPrompt();
   if (readerPrompt) {
     const url = new URL(location.href);
-    url.searchParams.delete('at'); url.searchParams.delete('file');
+    url.searchParams.delete('at'); url.searchParams.delete('file'); url.searchParams.delete('files');
     url.hash = '#/coven';
     history.replaceState({}, '', url);
     restoreReaderRoute(true);
@@ -7732,8 +7820,10 @@ if (window.CovenAtlas) {
     if (ev.pointerType === 'mouse' && item && !item.contains(ev.relatedTarget)) syncOverviewCaption(item.dataset.project);
   });
   window.CovenAtlas.mount({focusMapSelection: () => atlasFocusSelection(false), setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: key => { covHl(key); if (reader) writeReader(false); }, legend: () => $('keyBtn').click()});
+  projectEvidence = window.CovenProjectEvidence.mount({getProject: key => projects[key], current: cur, scope: () => atlasScope,
+    queue: window.CovenReviewQueue, familiar: fam});
   $('plan').setAttribute('role', 'group');
-  window.CovenFamiliarRelationships?.mount({stage, projects, current: cur, scope: () => atlasScope, highlighted: () => sc.hl, familiar: fam, clear: () => covHl(null), open: (key, id) => atlasOpenMission(key, id, 'side')});
+  window.CovenFamiliarRelationships?.mount({stage, projects, current: cur, scope: () => atlasScope, highlighted: () => sc.hl, familiar: fam, clear: () => { covHl(null); writeReader(false); }, open: (key, id) => atlasOpenMission(key, id, 'side')});
   mountReader();
   restoreReaderRoute(true);
 }

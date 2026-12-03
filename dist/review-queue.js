@@ -19,6 +19,28 @@
     }
     return result;
   }
+  // The oldest unresolved approval goes first. Opaque IDs provide reproducible ties across Projects.
+  function priority(projects, onlyProject) {
+    let result = null;
+    for (const key of onlyProject == null ? Object.keys(projects) : [onlyProject]) {
+      const project = projects[key];
+      if (!project) continue;
+      for (const request of project.world.asks.values()) {
+        if (request.status !== 'open') continue;
+        const time = Number.isFinite(request.t) ? request.t : Infinity;
+        if (!result || time < result.time || (time === result.time && (key < result.key || (key === result.key && request.id < result.request.id)))) {
+          result = {key, project, request, time};
+        }
+      }
+    }
+    return result;
+  }
+  function attribution(project, request) {
+    const opening = project.trace.find((event, index) => index < project.applied && event.type === 'gate.requested' &&
+      event.ask === request.id && event.mission === request.mission && event.t === request.t);
+    const value = field => typeof opening?.[field] === 'string' && opening[field].trim() ? opening[field].trim() : 'Not recorded';
+    return {user: value('user'), device: value('device'), approver: value('approver')};
+  }
   // Positions count applied events. Refuse a link if the request's history is not unique.
   function decisionAt(trace, applied, request) {
     if (!request?.mission || request.status === 'open') return null;
@@ -40,7 +62,7 @@
     }
     return result;
   }
-  const api = {pending, rows, decisionAt};
+  const api = {pending, rows, decisionAt, priority, attribution};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.CovenReviewQueue = api;
 })(globalThis);

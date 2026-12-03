@@ -1,0 +1,100 @@
+/* Common surface, focus and disclosure treatment for native dialogs and portaled panels. */
+:root {
+  --modal-inset: clamp(12px, 2.4vw, 22px);
+  --modal-outline: color-mix(in srgb, var(--foreground) 15%, var(--card));
+  --modal-scrim: rgb(8 8 11 / 72%);
+}
+:is(dialog, .modal-card, [role="dialog"]) {
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+dialog[id], dialog.csl-dialog, .modal .modal-card {
+  border-color: var(--modal-outline);
+  border-radius: 12px;
+  box-shadow: 0 18px 60px rgb(0 0 0 / 28%);
+}
+dialog[id]::backdrop, dialog.csl-dialog::backdrop, .modal .modal-bg {
+  background: var(--modal-scrim);
+}
+.modal .modal-card > .hd, dialog > :is(.queue-head, .history-heading) {
+  background: var(--card);
+  border-block-end: 1px solid var(--border);
+  box-shadow: none;
+}
+:is(dialog, .modal-card, [role="dialog"]) :where(h2, h3, dd, code) { overflow-wrap: anywhere; }
+:is(dialog, .modal-card, [role="dialog"]) :is(button, summary, a[href], textarea, select, input):focus-visible,
+.modal-disclosure:focus-visible {
+  outline: 2px solid var(--primary-hi, var(--primary));
+  outline-offset: -2px;
+}
+:is(dialog, .modal-card, [role="dialog"]) details > summary,
+#empty :is(#nmPermissions,.tp-save-copy,.tp-manage,.nm-completion) > summary,
+.modal-disclosure {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 36px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card-raised);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 550;
+  text-align: start;
+  cursor: pointer;
+  list-style: none;
+}
+:is(dialog, .modal-card, [role="dialog"]) details > summary::-webkit-details-marker { display: none; }
+:is(dialog, .modal-card, [role="dialog"]) details[open] > summary,
+.modal-disclosure[aria-expanded="true"] { border-color: var(--border-strong); }
+:is(dialog, .modal-card, [role="dialog"]) details > summary:hover,
+.modal-disclosure:hover { background: var(--well); }
+.disclosure-preview {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font-size: .88em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.approval-label { display: inline-flex; align-items: center; gap: 6px; }
+.approval-label .approval-lock { width: 15px; height: 15px; }
+#approvalDialog { width: min(32rem, calc(100% - 2 * var(--modal-inset))); }
+#approvalDialog .queue-head, #approvalDialog footer { padding-inline: var(--modal-inset); }
+#approvalDialog .approval-body { padding: 12px var(--modal-inset) 16px; }
+#approvalSource { font-size: .85em; line-height: 1.4; margin-bottom: 12px; }
+#approvalDecision .cf { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+#approvalDecision .cf-l { padding: 0; }
+#approvalDecision .cf-w { font-size: 1.08em; overflow-wrap: anywhere; }
+#approvalDecision .cf-f { border: 0; padding: 12px 0; flex-wrap: wrap; }
+#approvalDecision .cf-f > .btn { min-height: 34px; }
+#approvalDecision .cf-r { border: 0; padding: 9px 10px; gap: 8px 16px; }
+#approvalDecision .cf-r > span { flex-wrap: wrap; }
+#approvalDecision .request-other { padding: 6px 0 0; border: 0; }
+.request-other .reply-editor { padding: 4px 2px; }
+.request-other .reply-editor[hidden] { display: none; }
+#approvalFacts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: 10px 14px; padding-block-start: 14px; margin: 14px 0 0; border-top: 1px solid var(--border); }
+#approvalFacts > div { display: block; min-width: 0; }
+#approvalFacts dt { font-size: .8em; color: var(--muted-foreground); }
+#approvalFacts dd { margin: 3px 0 0; }
+#approvalFacts .unrecorded dd { color: var(--muted-foreground); }
+.approval-subject { padding: 0; border: 0; background: transparent; font: inherit; text-align: start; color: var(--foreground); cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+#approvalDialog footer { justify-content: flex-end; }
+@media (pointer: coarse), (max-width: 600px) {
+  :is(dialog, .modal-card, [role="dialog"]) :is(summary, button.btn, .modal-disclosure),
+  #approvalDecision .cf-f > .btn { min-height: 44px; }
+}
+@media (forced-colors: active) {
+  .modal-disclosure, :is(dialog, .modal-card, [role="dialog"]) details > summary { border-color: ButtonText; }
+}
+
+.workspace-tools > summary {
+  width: auto; padding-inline: 8px; border: 1px solid var(--border);
+  background: var(--card); font: 550 12px/1 var(--f-body);
+}
+/* Programmatic reading starts at the title. Interactive controls retain a focus ring. */
+:is(dialog[id], [role="dialog"]) :is(h1,h2,h3)[tabindex="-1"]:focus { outline: none; }

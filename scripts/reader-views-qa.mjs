@@ -185,8 +185,19 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     await trigger.focus();
     const eventOffset=await scroll(frame);
     if (source==='recording' && scope==='project') assert.ok(eventOffset>0,'recording exercises a scrolled Timeline');
+    const timelineUrl=page.url();
     await trigger.press('Enter');
     await el('#missionHistory[open]').waitFor();
+    if (scope==='project' && source==='recording') {
+      await page.goBack();
+      await el('#missionHistory').waitFor({state:'hidden'});
+      await trigger.waitFor();
+      assert.equal(page.url(),timelineUrl);
+      assert.ok(await readFocus(trigger),'browser Back closes History and restores its event');
+      assert.ok(Math.abs(await scroll(frame)-eventOffset)<=1);
+      await trigger.press('Enter');
+      await el('#missionHistory[open]').waitFor();
+    }
     assert.equal(Number(await el('.history-event[aria-expanded="true"]').getAttribute('data-position')),position);
     const payload=JSON.parse(await el('#historyDetail pre').textContent());
     assert.deepEqual([payload.type,payload.mission,payload.ask],['gate.requested',mission.id,mission.ask]);
@@ -270,6 +281,79 @@ test('empty Project, explicit view and unavailable source',async()=>withPage(asy
   await page.goto(new URL('?source=live&display=table#/coven',base).href);
   await page.locator('.pv-status[data-state="unavailable"]').waitFor();
   assert.equal(await page.locator('.reader-mission,.reader-event').count(),0);
+}));
+
+test('cleared Map familiar stays clear on reload',async()=>withPage(async page=>{
+  await page.goto(new URL('?display=map&owner=astra#/coven',base).href);
+  const chip=page.locator('#atlasFamiliars [data-familiar="astra"]');
+  const panel=page.locator('#familiarRelationships');
+  await panel.waitFor();
+  assert.equal(await chip.getAttribute('aria-pressed'),'true');
+  await panel.locator('[data-clear]').click();
+  await panel.waitFor({state:'hidden'});
+  assert.equal(await chip.getAttribute('aria-pressed'),'false');
+  assert.equal(new URL(page.url()).searchParams.has('owner'),false);
+  await page.reload();
+  await chip.waitFor();
+  assert.equal(await chip.getAttribute('aria-pressed'),'false');
+  assert.ok(await panel.isHidden());
+  await view(page,'table');
+  assert.equal(await page.locator('.reader-mission').count(),7);
+}));
+
+test('Coven reload verifies both imported Projects before showing comparison values',async()=>withPage(async page=>{
+  const ids=['coven-cave','psyche-build'];
+  const uploads=new Map();
+  // Project-local mission IDs and names deliberately collide, but the underlying recordings and spend differ.
+  for (const [i,key] of ids.entries()) {
+    const recording=[
+      {type:'mission.opened',name:'Shared proof',brief},
+      {type:'mission.progress',usd:i+1}
+    ].map((event,index)=>JSON.stringify({...event,t:clock-2000+index,mission:'local'})).join('\n');
+    uploads.set(key,{name:'duplicate-name.jsonl',mimeType:'text/plain',buffer:Buffer.from(recording)});
+  }
+  await page.goto(new URL('#/project/'+ids[0],base).href);
+  for (const [i,key] of ids.entries()) {
+    if (i) {
+      await page.locator('#atlasBrowse').click();
+      await page.locator('.atlas-project[data-project="'+key+'"]').click();
+      await page.waitForURL(url => url.hash === '#/project/'+encodeURIComponent(key));
+    }
+    await page.locator('#traceFile').setInputFiles(uploads.get(key));
+    await page.locator('#traceKind').filter({hasText:'loaded'}).waitFor({state:'attached'});
+  }
+  await page.locator(width<760?'#atlasMobileMap':'#atlasOverview').click();
+  await view(page,'compare');
+  async function verifySpend() {
+    for (const [i,key] of ids.entries()) {
+      const row=page.locator('.reader-budget'+tuple('local',key));
+      await row.waitFor();
+      assert.equal(await row.locator('.reader-mission').innerText(),'Shared proof');
+      assert.match(await row.locator('.reader-value').innerText(),new RegExp('^\\$'+(i+1)+'\\.00 /'));
+    }
+  }
+  await verifySpend();
+  const url=page.url(), dialog=page.locator('#recordingPrompt');
+  await page.reload();
+  async function pick(file) {
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('#chooseRecording').click()]);
+    await chooser.setFiles(file);
+  }
+  for (const [i,key] of ids.entries()) {
+    await dialog.waitFor();
+    await page.locator('#recordingPromptTitle').filter({hasText:'Load recording · '+key}).waitFor();
+    assert.ok(await dialog.evaluate(el=>el.matches(':modal')));
+    assert.equal(await page.locator('.reader-budget:visible').count(),0,'no sample or partial comparison while a required recording is missing');
+    if (!i) {
+      await pick(uploads.get(ids[1]));
+      await page.locator('#recordingPromptError').filter({hasText:/differs/i}).waitFor();
+      assert.equal(page.url(),url);
+    }
+    await pick(uploads.get(key));
+  }
+  await dialog.waitFor({state:'hidden'});
+  await verifySpend();
+  assert.equal(page.url(),url);
 }));
 
 test('filtered selection names the active filter and can clear it',async()=>withPage(async page=>{

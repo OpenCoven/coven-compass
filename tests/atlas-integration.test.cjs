@@ -146,12 +146,12 @@ test('actual snapshot and hash writer keep explicit scope at extreme and mismatc
   assert.equal(writes.length, n, 'Back/Forward restoration does not push another route');
 });
 
-test('overview keeps an exact accessible mission total across preview densities', () => {
+test('overview keeps a compact Project marker and accessible health across preview densities', () => {
   const world = {missions: new Map(), agents: new Map()};
   const gh = {k: 'demo', g: svgEl('g'), ox: 0, oy: 0};
   const aggregate = gh.aggregate = svgEl('text', {}, gh.g);
   const context = load(['atlasProjectGhost'], {
-    projects: {demo: {world}},
+    projects: {demo: {key: 'demo', world}}, window: {CovenProjectEvidence: require('../dist/project-evidence.js')},
     ZPL: 14, ZT: 0, clamp, openAsks: () => [],
     detailVisible: require('../dist/atlas-presentation.js').detailVisible,
     plural: (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's'),
@@ -162,9 +162,9 @@ test('overview keeps an exact accessible mission total across preview densities'
     for (const [scale, density] of [[1, 'full'], [0.04, 'tiny']]) {
       project(scale);
       assert.equal(gh.density, density);
-      assert.equal(aggregate.textContent, String(count));
-      assert.equal(gh.g.getAttribute('aria-label'), `demo, ${count} mission${count === 1 ? '' : 's'}, 0 agents. Open project`);
-      assert.deepEqual(gh.g.children, [aggregate], 'density changes reuse the single count element');
+      assert.equal(aggregate.textContent, '◆');
+      assert.equal(gh.g.getAttribute('aria-label'), 'demo, Health unknown. Open project');
+      assert.deepEqual(gh.g.children, [aggregate], 'density changes reuse the single Project marker');
     }
   }
 });

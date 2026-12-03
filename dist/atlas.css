@@ -1401,6 +1401,9 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
   .history-feed, #historyDetail { max-height: min(54dvh,36rem); box-sizing: border-box; overflow: auto; }
   #historyDetail { margin: 4px; }
 }
+@media (max-width: 500px) {
+  .history-context { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
 @media (pointer: coarse), (max-width: 500px) {
   #missionHistory :is(.btn,summary) { min-height: 44px; box-sizing: border-box; }
   #missionHistory summary { align-content: center; }

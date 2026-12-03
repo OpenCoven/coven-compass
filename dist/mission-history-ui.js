@@ -189,7 +189,9 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     }
     const source = element('details', null, 'history-source-event');
     const json = element('pre');
-    source.append(element('summary', 'Recorded event'), element('code', entry.type), json);
+    const toggle = element('summary', 'Recorded event');
+    toggle.append(element('small', entry.type, 'disclosure-preview'));
+    source.append(toggle, json);
     const loadSource = () => { if (source.open && !json.textContent) json.textContent = JSON.stringify(event, null, 2); };
     source.addEventListener('toggle', loadSource);
     if (state.project.recordingDigest) {

@@ -32,3 +32,8 @@
   body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] .stage:has(#notes .hud) #atlasFamiliars { display: flex; }
   body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] #notes .hud { bottom: 67px; }
 }
+/* Keep the mission name and actions above the familiar strip on short portrait displays. */
+@media (max-width: 420px) and (max-height: 650px) {
+  body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] #notes .hud { bottom: 62px; gap: 0; padding: 4px; }
+  body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] #notes .hud h2 { font-size: 13px; line-height: 15px; }
+}

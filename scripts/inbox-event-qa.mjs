@@ -63,7 +63,8 @@ for (const width of [1440, 390]) for (const input of ['pointer', 'keyboard']) {
       await opening.click();
       await entry.click();
       await el(mobile ? '#atlasMobileMap' : '#atlasOverview').click();
-      await activate(el('#needBtn'));
+      await activate(el('#approvalPriority'));
+      await activate(el('#approvalInbox'));
       const filter = el('#queueFilter'), list = el('#queueList');
       if (input === 'keyboard') { await tabTo(filter); await page.keyboard.type('Check'); }
       else await filter.fill('Check');

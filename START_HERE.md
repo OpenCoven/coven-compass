@@ -90,3 +90,11 @@ Serve the clean candidate on port 8000 and run this journey with the [external P
 node --test tests/reader-model.test.cjs tests/reader-navigation.test.cjs tests/familiar-relationships.test.cjs
 node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-reader-results --only reader-views-qa
 ```
+
+### Approval dialogs and recording recovery
+
+The lock opens the oldest pending request in scope and keeps that request selected while the dialog is open. User, device and approver come from the opening event. A missing identity reads “Not recorded.” Hold and Allow once decide that request in the simulation. Other response sends a contextual reply while leaving the decision pending. Open inbox shows the full queue.
+
+Use the [shared modal styles](dist/modal-surfaces.css) for dialog surfaces and disclosures. Put the subject in the heading, show the evidence for the immediate action first, and give each optional section a visible button label and a short preview of its contents. Opening or closing a disclosure preserves the draft and keyboard focus. Use the [priority approval journey](scripts/priority-approval-qa.mjs) to check keyboard dismissal, attribution and return focus across screen sizes.
+
+A reader link that depends on multiple imported recordings asks for each original file and checks its digest before restoring the workspace. Canceling recovery returns to the available view.

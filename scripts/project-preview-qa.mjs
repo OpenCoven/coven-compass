@@ -176,7 +176,8 @@ test('mission browsing leaves space for the selected seal and the open Inbox rev
     await page.getByRole('button', {name: 'Inspect opening event'}).waitFor();
     assert.equal(await page.locator('#queueDetail').getByRole('button', {name: 'Allow once'}).count(), 0);
     await page.locator('#queueClose').click();
-    await page.locator('#needBtn').click();
+    await page.locator('#approvalPriority').click();
+    await page.locator('#approvalInbox').click();
     await page.locator('#notif .nrow').filter({hasText: 'Source survey'}).first().click();
     await page.locator('#notif .cf').waitFor();
     assert.equal(await page.getByRole('button', {name: 'Allow once', exact: true}).isVisible(), true);

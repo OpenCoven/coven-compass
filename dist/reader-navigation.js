@@ -37,5 +37,16 @@
     }
     return url;
   }
-  return {read, write};
+  function sources(url, moment) {
+    const p = url.searchParams;
+    if (!p.has('files') && !p.has('file')) return [];
+    try {
+      const records = p.has('files') ? JSON.parse(p.get('files')) : [[moment?.[0], p.get('file')]];
+      if (!Array.isArray(records) || !records.every(pair => Array.isArray(pair) && pair.length === 2 &&
+          typeof pair[0] === 'string' && pair[0].length && !(pair[0] in Object.prototype) &&
+          typeof pair[1] === 'string' && /^[a-f0-9]{64}$/.test(pair[1]))) return null;
+      return new Set(records.map(([key]) => key)).size === records.length ? records : null;
+    } catch { return null; }
+  }
+  return {read, write, sources};
 });
