@@ -4411,7 +4411,7 @@ function syncInspect(force) {
     });
     const toCard = html('button', 'btn x'); toCard.type = 'button'; toCard.innerHTML = ICON.card; toCard.setAttribute('aria-label', 'Show card');
     toCard.title = 'Show card'; toCard.dataset.focus = 'show-card';
-    toCard.addEventListener('click', () => select(c.sel, c.fam, 'card'));
+    toCard.addEventListener('click', () => select(c.sel, c.fam, 'card', {review: c.missionBrowserOrigin}));
     const close = xBtn('Close details', closeMissionDetails); close.dataset.focus = 'close-details';
     close.title = 'Close details';
     head.append(back, path, toCard, close);

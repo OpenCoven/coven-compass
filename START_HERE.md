@@ -47,3 +47,13 @@ node scripts/verify-all.mjs --check
 ```
 
 Migrate one module with its callers. The navigation codec in `src/mission-navigation.ts` follows this pattern. Its route and replay behavior is covered by `tests/navigation.test.cjs`. Place a `// @generated from src/<module>.ts` comment immediately before the first emitted statement so verification can detect orphaned scripts. Type the inputs, outputs and existing browser globals, preserve CommonJS exports used in tests, and commit the generated script beside the source change. For the inline application, extract one responsibility at a time behind a typed API and verify its browser interaction before moving the next one. Serving a checkout requires only the files in `dist/`.
+
+## Verify Project capture and return
+
+With the [external Playwright installation](scripts/browser-qa-matrix.mjs) and the local preview on port 8000, run the following from a clean checkout. The capture jobs read the checked-in redacted example, open a mission from Projects search, replace a capture, and return to the original result and its keyboard focus.
+
+```sh
+node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-capture-results --only project-capture-qa
+```
+
+Add `--engine webkit` or `--engine chromium` to select one engine. For the full matrix, omit both filters. Each capture job in `browser-qa-evidence.json` identifies its engine, viewport dimensions, exit code and log. To reproduce a failure, pass its exact `id` to `--only` and choose a fresh output directory. Use the [operator command](docs/project-read-qualification.md) to qualify private pilot captures against a loopback preview.
