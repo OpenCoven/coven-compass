@@ -86,6 +86,7 @@ function scopeFixture() {
       ['a3', {mission: second.id, fam: 'echo'}],
     ]), asks: [{status: 'open', mission: second.id}, {status: 'closed', mission: second.id}]},
   ];
+  for (const world of worlds) world.tasks = new Map();
   const projects = {
     'a / project': {world: worlds[0], sel: null, fam: null, detail: null},
     other: {world: worlds[1], sel: null, fam: null, detail: null},
@@ -96,7 +97,7 @@ function scopeFixture() {
     writes.push({kind, state, title, hash}); location.hash = hash;
   }]));
   let context;
-  context = load(['atlasSnapshot', 'atlasWriteRoute'], {
+  context = load(['atlasSnapshot', 'currentAtlasHash', 'atlasWriteRoute'], {
     projects, active: 'a / project', cur: () => projects[context.active],
     FAM: families, fam: key => families[key], avatar: key => `<svg data-family="${key}"></svg>`,
     openAsks: world => world.asks.filter(ask => ask.status === 'open'),
@@ -104,8 +105,8 @@ function scopeFixture() {
     sealOf: () => ({state: 'planned'}), SEAL_STATE: {planned: ['Planned']}, sealSvg: () => '<svg></svg>',
     $: () => null, sc: {hl: null, g: 1}, cam: {zoom: 1, locked: false}, camT: {zoom: 1},
     atlasScope: 'coven', missionFormation: 'ring', panelView: 'agents',
-    atlasNavigationReady: true, atlasRestoringRoute: false, atlasLastRoute: null,
-    window: {CovenMissionNavigation: navigation}, history, location,
+    reader: null, readerState: null, atlasNavigationReady: true, atlasRestoringRoute: false, atlasLastRoute: null,
+    window: {CovenFamiliarRelationships: require('../dist/familiar-relationships.js'), CovenMissionNavigation: navigation}, history, location,
   });
   return {context, projects, writes, location};
 }
@@ -492,7 +493,7 @@ test('replay removal restores the pre-selection manual camera and automatic-fit 
     camBack: {zoom: 0.4, px: 17, py: -20, autoFit: false},
   };
   const context = load(['seek'], {
-    newWorld, SimModel: loadSimulationModel(), window: {CovenMissionNavigation: navigation}, atlasNavigationReady: true,
+    newWorld, SimModel: loadSimulationModel(), window: {CovenMissionNavigation: navigation}, reader: null, readerState: null, atlasNavigationReady: true,
     atlasAutoFit: true, cam: {locked: false}, camT: {zoom: 2.3, px: 5, py: 9},
     cur: () => project, projects: {sample: project}, active: 'sample',
   });

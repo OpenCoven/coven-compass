@@ -75,3 +75,18 @@ For example, to repeat the portrait WebKit job on the same served revision, use 
 ```bash
 node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-capture-portrait-rerun --only project-capture-qa-webkit-390x844
 ```
+
+## Work on reader views
+
+Use **View** beside **Coven / Project** to switch between Map, Table, Timeline and Compare. Start in Table and sort by pending requests. Open a mission, follow its familiar in Map, then open a request in Timeline. Back to Timeline returns to the event. Compare shows the resources at that event, including overages. On a phone, open a row’s **Details** for its Project, lead and nearest limit. Each chart also offers a table of exact values.
+
+Define a displayed field once in `fields` in [reader-model.js](dist/reader-model.js). Give it a label, unit, typed sort value and readable text for missing data. The table columns, accessible sort controls, narrow row details and text search consume these definitions. For example, a field for council membership can read the row’s existing `council` value and display “No council seated” when it is empty. Resource measurements use `resourceFields` in the same module. A missing usage observation stays unknown; a missing cap stays unset. Preserve zero as an observed value.
+
+The adapter in [index.html](dist/index.html) reads the same folded Project worlds, open requests and mission states as the inspector. Identify a mission by Project key and mission ID. [Reader navigation](dist/reader-navigation.js) stores the workspace display in the URL query; the fragment’s `view` still selects an inspector tab. A replay uses Project, event ordinal and time offset so two events with the same timestamp stay distinct. Reopening an imported moment requires the original recording and verifies its digest. [Reader views](dist/reader-views.js) renders the shared rows, and [familiar relationships](dist/familiar-relationships.js) maps seats, task leads and assigned agents to their missions.
+
+Serve the clean candidate on port 8000 and run this journey with the [external Playwright install](scripts/browser-qa-matrix.mjs). The output includes screenshots, three-run reader interaction timings at each sample size and both engines’ results. For the existing Map workload, follow the [performance guide](docs/map-performance.md).
+
+```bash
+node --test tests/reader-model.test.cjs tests/reader-navigation.test.cjs tests/familiar-relationships.test.cjs
+node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-reader-results --only reader-views-qa
+```

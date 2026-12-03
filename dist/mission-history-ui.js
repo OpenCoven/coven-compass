@@ -275,7 +275,7 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       state.page = Math.max(0, Math.floor(visible.findIndex(entry => entry.position === state.selected) / pageSize));
     }
     state.name = name;
-    byId('historyClose').textContent = origin ? 'Back to Inbox' : 'Close';
+    byId('historyClose').textContent = origin ? origin.label || 'Back to Inbox' : 'Close';
     dialog.querySelector('.history-import').hidden = !!origin;
     byId('historyError').hidden = true;
     byId('historyTitle').textContent = name;

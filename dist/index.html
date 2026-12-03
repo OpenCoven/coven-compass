@@ -1577,6 +1577,8 @@ body.atlas-enhanced #missionEditor > #empty {
   }
 }
 </style>
+<link rel="stylesheet" href="familiar-relationships.css">
+<link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="atlas.css?v=ui-polish-2">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
@@ -1916,6 +1918,10 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="map-focus.js"></script>
 <script src="control-tips.js"></script>
 <script src="simulation-model.js"></script>
+<script src="familiar-relationships.js"></script>
+<script src="reader-model.js"></script>
+<script src="reader-navigation.js"></script>
+<script src="reader-views.js"></script>
 <script src="mission-history.js"></script>
 <script src="mission-history-ui.js"></script>
 <script src="brief-policy.js"></script>
@@ -2185,15 +2191,15 @@ function briefSentence(b) {
 // where a mission stands against its brief, read from what the trace has recorded
 function briefState(w, M) {
   const b = M.brief; if (!b) return null;
-  const mins = Math.max(0, (w.t - M.t0) / 60000), val = k => k === 'minutes' ? mins : k === 'agents' ? (M.spawned || 0) : (M.prog[k] || 0);
+  const usage = k => window.CovenReaderModel.usage(w, M, k), val = k => usage(k) ?? 0, mins = val('minutes');
   const deliver = b.deliver.map(a => ({a, label: KIND[a.kind][0], state: M.art[a.kind] || 'pending'}));
   const floors = Object.keys(b.atLeast).map(k => ({k, label: FLOOR[k][0], have: val(k), need: b.atLeast[k], met: val(k) >= b.atLeast[k]}));
-  const caps = Object.keys(b.atMost).map(k => ({k, label: CAP[k][0], used: val(k), max: b.atMost[k], frac: val(k) / b.atMost[k]}));
+  const caps = Object.keys(b.atMost).map(k => ({k, label: CAP[k][0], used: usage(k), max: b.atMost[k], frac: usage(k) === null ? null : usage(k) / b.atMost[k]}));
   const total = floors.length + deliver.length, met = floors.filter(x => x.met).length + deliver.filter(x => x.state === 'delivered').length, tok = M.prog.tokens || 0, usd = M.prog.usd || 0;
   const mv = {time: fmtN('minutes', mins) + ' so far', targets: `${met} of ${total}`,
     efficiency: met ? fmtN('tokens', tok / met) + ' per target' : tok ? fmtN('tokens', tok) + ', no target yet' : 'No tokens yet',
     cost: met ? fmtN('usd', Math.round(usd / met * 100) / 100) + ' per target' : usd ? fmtN('usd', usd) + ', no target yet' : 'Nothing spent yet'};
-  return {deliver, floors, caps, measures: b.measure.map(k => ({k, label: MEASURE[k], value: mv[k]})), met, total, mins, worst: caps.slice().sort((x, y) => y.frac - x.frac)[0] || null};
+  return {deliver, floors, caps, measures: b.measure.map(k => ({k, label: MEASURE[k], value: mv[k]})), met, total, mins, worst: caps.filter(x => x.frac !== null).sort((x, y) => y.frac - x.frac)[0] || null};
 }
 const BR = (deliver, atLeast, atMost, measure) => ({deliver: deliver.map(([kind, formats, langs]) => ({kind, formats, langs: langs || []})), atLeast, atMost, measure: measure || ['time', 'targets', 'efficiency']});
 const SAMPLES = {
@@ -2346,6 +2352,7 @@ function layoutOf(trace, formation = 'ring') {
 function makeProject(key, trace, recorded) {
   return {key, trace, recorded: !!recorded, world: newWorld(), applied: 0, layout: layoutOf(trace), sel: null, fam: null, detail: null, pick: null, ackN: 0, expanded: new Set()};
 }
+let reader = null, readerPin = null, readerState = null, readerRestoring = false;
 let atlasNavigationReady = false, atlasRestoringRoute = false, atlasLastRoute = '';
 function seek(c, t, quiet, through) {
   const {changed, reset, fresh} = SimModel.advance(c, t, through);
@@ -2423,7 +2430,8 @@ const canAct = (project = cur()) => live && !project.recorded;
 function seekTimeline(t, quiet, through) {
   let changed = false;
   Object.values(projects).forEach(c => {
-    if (seek(c, c.recorded ? Math.min(t, tEnd(c)) : t, quiet || c !== cur(), c === cur() ? through : undefined)) changed = true;
+    const exact = readerPin?.project === c && readerPin.time === t ? readerPin.position : undefined;
+    if (seek(c, c.recorded ? Math.min(t, tEnd(c)) : t, quiet || c !== cur(), c === cur() && through !== undefined ? through : exact)) changed = true;
   });
   return changed;
 }
@@ -2972,9 +2980,9 @@ function syncCoven() {
   cv.scale = null;
   let agents = 0, need = 0, working = 0, waiting = 0, missions = 0;
   cv.links.forEach(L => {
-    const w2 = projects[L.k].world, by = new Map();
+    const w2 = projects[L.k].world, by = window.CovenFamiliarRelationships.participants(projects[L.k]);
     let busy = 0;
-    w2.agents.forEach(a => { by.set(a.fam, (by.get(a.fam) || 0) + 1); if (a.state === 'work') busy++; });
+    w2.agents.forEach(a => { if (a.state === 'work') busy++; });
     const ks = Object.keys(FAM).filter(k => by.has(k)).concat([...by.keys()].filter(k => !FAM[k])), sig = ks.join('+');
     if (sig !== L.sig) { L.sig = sig; L.lanes.forEach(x => x.el.remove()); L.lanes = ks.map(k => { const el = svgEl('path', {class: 'lane', d: L.path}, cv.laneG); el.style.setProperty('--hue', fam(k).hue); return {k, el}; }); }
     L.road.classList.toggle('dormant', !w2.agents.size);
@@ -2992,14 +3000,14 @@ function syncCoven() {
   window.CovenAtlasCrown.update(cv.marker, 'coordination across all Projects', working, agents, waiting, missions);
   const t = `${agents} agents`, tn = need ? `${need} ${need === 1 ? 'needs' : 'need'} you` : ''; if (cv.sub.textContent !== t) cv.sub.textContent = t; if (cv.need.textContent !== tn) cv.need.textContent = tn;
 }
-function covHl(k) { sc.hl = k; cur().chatTask = null; if (cur().fam) select(cur().sel, null, cur().detail); syncCoven(); applySel(); drawStream(); kick(); if (window.CovenAtlas) window.CovenAtlas.update(); }
+function covHl(k) { sc.hl = k; if (readerState) readerState.familiar = k; window.CovenFamiliarRelationships?.update(); cur().chatTask = null; if (cur().fam) select(cur().sel, null, cur().detail); syncCoven(); applySel(); drawStream(); kick(); if (window.CovenAtlas) window.CovenAtlas.update(); }
 function applySel() {
   const c = cur(), w = c.world;
   plan.classList.toggle('atlas-selected', !!c.sel);
   plan.classList.toggle('atlas-group-selected', !!c.focusGroup);
   plan.querySelectorAll('[data-m]').forEach(e => {
     const m = e.getAttribute('data-m'), k = e.getAttribute('data-fam');
-    const identity = sc.hl || c.fam, lit = (!c.sel || m === c.sel) && (!identity || (k ? k === identity : (w.missions.get(m) || {seats: []}).seats.includes(identity)));
+    const identity = sc.hl || c.fam, lit = (!c.sel || !!sc.hl || m === c.sel) && (!identity || (k ? k === identity : sc.hl ? (w.missions.get(m)?.seats.includes(identity) || window.CovenFamiliarRelationships?.hasMission(active, m)) : w.missions.get(m)?.seats.includes(identity)));
     e.classList.toggle('dim', !lit);
   });
   sc.missions.forEach(s => { s.node.classList.toggle('sel', c.sel === s.id);
@@ -3758,7 +3766,9 @@ function go(k) {
   kick(); atlasWriteRoute();
 }
 addEventListener('hashchange', () => atlasRestoreRoute(false));
-addEventListener('popstate', () => atlasRestoreRoute(false));
+addEventListener('popstate', () => {
+  if (reader) restoreReaderRoute(false); else atlasRestoreRoute(false);
+});
 // the breadcrumb in the toolbar: which project, which mission
 let dotSig = '';
 function drawCrumb() {
@@ -4009,7 +4019,7 @@ function select(m, k, mode, options) {
   c.directMapDetail = !!(m && c.selectionOrigin && (mode === 'side' || (!mode && narrow.matches)) &&
     (options.mapItem || (m !== was && origin === c.selectionOrigin) || (c.directMapDetail && priorMode === 'side')));
   clearPick(); if (m && c.composing) { c.composing = false; drawNew(); }
-  if (k && sc.hl && sc.hl !== k) { sc.hl = null; syncCoven(); }
+  if (k && sc.hl && sc.hl !== k) { sc.hl = null; if (readerState) readerState.familiar = null; syncCoven(); }
   c.detail = m ? (mode || (narrow.matches || c.detail === 'side' ? 'side' : 'card')) : null; c.sel = m || null; c.fam = m ? (k || null) : null;
   if (!cam.locked) {                               // fly in on the mission; fly back out when it is let go
     if (c.sel && c.sel !== was) { if (!c.camBack) c.camBack = {zoom: camT.zoom, px: camT.px, py: camT.py, autoFit: priorAutoFit}; const t = fitTarget(c); if (t) Object.assign(camT, t); }
@@ -4561,7 +4571,7 @@ function syncInspect(force) {
         }
         g = group(limits);
         const caps = breached ? st.caps.slice().sort((a, b) => b.frac - a.frac) : st.caps;
-        caps.forEach(x => line(g, x.label, fmtN(x.k, x.used) + ' / ' + fmtN(x.k, x.max), x.frac, x.frac >= 1 ? 'over' : x.frac >= WARN_AT ? 'near' : ''));
+        caps.forEach(x => line(g, x.label, (x.used === null ? 'Usage unknown' : fmtN(x.k, x.used)) + ' / ' + fmtN(x.k, x.max), x.frac, x.frac >= 1 ? 'over' : x.frac >= WARN_AT ? 'near' : ''));
         if (!st.caps.length) line(g, 'No limits set', '');
         if (st.measures.length) {
           g = group(section('Performance', 'gauge'));
@@ -5036,10 +5046,20 @@ async function loadTrace(file, feedback = $('traceErr'), bookmark = null) {
   if (bookmark && digest !== bookmark.digest) return fail('This recording differs from the bookmarked file. Choose the original, even if it has been renamed.');
   const res = parseTrace(text);
   if (!res.events.length) return fail('No recognized events in that file. Each line needs t and a known type.');
-  const key = bookmark ? nextRecordingKey() : active;
+  const key = bookmark?.reader ? bookmark.moment[0] : bookmark ? nextRecordingKey() : active;
+  if (key in Object.prototype) return fail('This Project is unavailable.');
   const project = makeProject(key, res.events, true);
   project.recordingDigest = digest;
   project.skippedEvents = res.bad;
+  if (bookmark?.reader) {
+    if (bookmark.moment[1] > project.trace.length) return fail('This event is unavailable in the recording.');
+    projects[key] = project;
+    closeRecordingPrompt();
+    atlasLastRoute = '';
+    enter();
+    restoreReaderRoute(true);
+    return true;
+  }
   if (bookmark) {
     // Validate against a private candidate before replacing any visible state.
     const moment = missionHistory.findBookmark(project, bookmark);
@@ -5076,7 +5096,7 @@ function openWard(key) {
   wardSig = ''; drawWard(); placePill(d); d.open = true;
   const r = $('wardBody').querySelector(`.dr[data-k="${key}"]`); if (r) { r.open = true; r.firstElementChild.focus(); }
 }
-function jumpTo(t, through) { const c = cur(); live = false; playing = false; cursor = clamp(t, tStart(c), tEnd(c)); clearPick(); seekTimeline(cursor, false, through); needsSig = ''; refresh(); }
+function jumpTo(t, through) { const c = cur(); readerPin = through === undefined ? null : {project: c, position: through, time: t}; live = false; playing = false; cursor = clamp(t, tStart(c), tEnd(c)); clearPick(); seekTimeline(cursor, false, through); needsSig = ''; refresh(); }
 function showAgent(q, id) { const c = cur(); if (c.sel !== q.mission || c.fam) select(q.mission); if (c.world.agents.has(id)) { c.pick = {id, via: 'plan'}; showPick(); } }
 function linkify(text, into) {
   String(text).split(/(https?:\/\/[^\s]+|\/[\w.\-]+(?:\/[\w.\-]+)*)/g).forEach((part, i) => {
@@ -5106,7 +5126,7 @@ function requestConfirmation(c, q, fromQueue = false) {
   pop.id = fromQueue ? 'queueAsk' : 'askPop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Decide: ' + q.title);
   if (x) {
     const top = html('div', 'cf-n'), mt = html('span', 'meter'), bar = html('i'); bar.style.width = Math.min(100, x.frac * 100) + '%'; mt.appendChild(bar);
-    top.append(html('b', null, fmtN(x.k, x.used)), ` of ${capText(x.k, x.max)} used`, html('span', null, Math.round(x.frac * 100) + '%'));
+    top.append(html('b', null, x.used === null ? 'Usage unknown' : fmtN(x.k, x.used)), ` of ${capText(x.k, x.max)} used`, html('span', null, x.frac === null ? '' : Math.round(x.frac * 100) + '%'));
     const explanation = html('p');
     explanation.append(setMissionName(html('span'), M.name), ` has stopped. Raising lets it carry on, up to ${capText(x.k, nextCap(w, M, x.k))}.`);
     lead.append(top, mt, explanation);
@@ -5960,7 +5980,7 @@ function drawNew() {
   const c = cur(), w = c.world, n = w.missions.size, bare = n === 0 && c.layout.ang.size === 0;
   if (nm.edit && (!c.composing || !w.missions.has(nm.edit))) { nm.edit = null; nm.briefTouched = false; nm.open = null; c.composing = false; return setLead(nm.lead); }
   const EM = nm.edit ? w.missions.get(nm.edit) : null, ok = canAct();
-  const show = atlasScope !== 'coven' && !cz.open && (!!c.composing || (bare && !c.emptyDismissed)); if ($('empty').hidden === show) $('empty').hidden = !show;
+  const show = atlasScope !== 'coven' && !cz.open && (!!c.composing || (bare && !c.emptyDismissed && (!readerState || readerState.display === 'map'))); if ($('empty').hidden === show) $('empty').hidden = !show;
   let prompt = $('emptyProjectPrompt');
   if (!prompt && bare) {
     prompt = html('section', 'empty'); prompt.id = 'emptyProjectPrompt'; prompt.setAttribute('aria-labelledby', 'emptyProjectTitle');
@@ -6794,13 +6814,14 @@ function timelineUI() {
   drawTrace();
   if ($('traceBox').open && !$('traceEvents').hidden) drawEvents();
 }
-function goLive() { const c = cur(); if (c.recorded) return; live = true; playing = false; cursor = Date.now(); seekTimeline(cursor); refresh(); }
+function goLive() { const c = cur(); if (c.recorded) return; readerPin = null; live = true; playing = false; cursor = Date.now(); seekTimeline(cursor); refresh(); if (readerState?.moment) writeReader(true); }
 $('scrub').addEventListener('input', () => {
   const c = cur(), v = +$('scrub').value, t0 = tStart(c), t1 = tEnd(c);
   if (v >= 1000 && !c.recorded) return goLive();
   live = false; playing = false; cursor = t0 + (t1 - t0) * v / 1000; clearPick();
   seekTimeline(cursor); refresh();
 });
+$('scrub').addEventListener('change', () => { if (reader && location.search.includes('display=')) writeReader(true); });
 $('play').addEventListener('click', () => {
   const c = cur(); if (!timelineHasEvents(c)) return;
   if (playing) playing = false;
@@ -6843,6 +6864,7 @@ function refresh() {
   }
   sync(); drawProject(); drawSummary(); drawCrumb(); drawStop(); syncLeads(); drawNeeds(); drawStream(); syncInspect(); drawLeadCard(); drawComposer(); drawWard(); timelineUI(); if (cur().pick) showPick(); kick(); if (window.CovenAtlas) window.CovenAtlas.update();
   if ($('reviewQueue').open) reviewQueue.sync();
+  reader?.update();
   if (atlasNavigationReady && cur().navigationNotice) {
     if (window.CovenAtlas) window.CovenAtlas.announce(cur().navigationNotice);
     cur().navigationNotice = null; atlasWriteRoute(true);
@@ -7090,6 +7112,7 @@ function updateVisibleProjectPreviews(ghosts, camera, scale, width, height, prev
     }
     if (!gh.preview) gh.preview = createProjectPreview(gh);
     syncProjectPreview(gh.preview, projects[gh.k], 560 * detailScale < 40, missionFormation);
+    window.CovenFamiliarRelationships?.markPreview(gh.k, gh.preview);
     if (560 * detailScale >= 320) {
       for (const [id, item] of gh.preview.missions) {
         labels.push({project: gh.k, id, item});
@@ -7163,6 +7186,7 @@ function atlasProjectGhost(gh, P, f, scale) {
   gh.aggregate.style.fontSize = f(clamp(pixels * .28, 8, 16) / scale) + 'px';
 }
 function atlasOpenProject(k) {
+  if (readerState && !atlasRestoringRoute) readerState.domain = null;
   if (!projects[k]) return false;
   const restoring = atlasRestoringRoute, locked = cam.locked; atlasRestoringRoute = true;
   if (locked) setLock(false);
@@ -7177,6 +7201,15 @@ function atlasOpenProject(k) {
   atlasWriteRoute(); return true;
 }
 function closeMissionDetails() {
+  if (reader && readerState.display !== 'map' && history.state?.readerOrigin) {
+    const origin = history.state.readerOrigin;
+    select(cur().sel, null, 'card', {focus: false});
+    restoreReaderDomain();
+    reader.update();
+    rememberReader(origin.key, origin.scroll);
+    reader.restoreFocus(origin.key, origin.scroll);
+    return;
+  }
   const c = cur(), origin = c.missionBrowserOrigin;
   if (c.directMapDetail && !origin) return select(null);
   if (!origin) return select(c.sel, c.fam, 'card');
@@ -7262,6 +7295,7 @@ async function atlasSetProjectCount(requested) {
   return true;
 }
 function atlasOverview() {
+  if (readerState && !atlasRestoringRoute) readerState.domain = null;
   const restoring = atlasRestoringRoute, locked = cam.locked; atlasRestoringRoute = true;
   if (locked) setLock(false);
   document.body.dataset.atlasScope = 'coven'; document.body.classList.remove('atlas-browse-open');
@@ -7312,16 +7346,23 @@ function atlasFocusSelection(preferOpen, previousMission) {
   if (!reachable(target)) target = [$('atlasMobileMissions'), $('atlasMissions'), $('stage')].find(reachable);
   if (target) target.focus({preventScroll: true});
 }
+function currentAtlasHash() {
+  const c = cur(), selected = c.sel && c.world.missions.has(c.sel);
+  const route = {scope: selected && readerState?.domain === 'coven' ? 'mission' : atlasScope === 'coven' ? 'coven' : selected ? 'mission' : 'project', project: active, mission: selected ? c.sel : null, familiar: c.fam, view: panelView, detail: c.detail || 'card'};
+  return window.CovenMissionNavigation.format(route);
+}
 function atlasWriteRoute(replace) {
   if (!atlasNavigationReady || atlasRestoringRoute || !window.CovenMissionNavigation) return;
-  const c = cur(), selected = c.sel && c.world.missions.has(c.sel);
-  const route = {scope: atlasScope === 'coven' ? 'coven' : selected ? 'mission' : 'project', project: active, mission: selected ? c.sel : null, familiar: c.fam, view: panelView, detail: c.detail || 'card'};
-  const hash = window.CovenMissionNavigation.format(route);
+  const hash = currentAtlasHash();
   if (location.hash !== hash) {
-    try { history[replace ? 'replaceState' : 'pushState']({covenNavigation: true}, '', hash); } catch (e) { return; }
+    try {
+      const destination = reader && (location.search.includes('display=') || readerState.display !== 'map') ? readerURL(hash) : hash;
+      history[replace ? 'replaceState' : 'pushState']({...(replace ? history.state : {}), covenNavigation: true}, '', destination);
+    } catch (e) { return; }
   }
   if (atlasLastRoute !== hash && window.CovenAtlas && window.CovenAtlas.dismissNotice) window.CovenAtlas.dismissNotice();
   atlasLastRoute = hash;
+  reader?.update();
 }
 // History entries keep the search position. Mission membership is always read from the current world.
 function restoreSearchResults(origin, mission) {
@@ -7411,12 +7452,13 @@ function newMissionFromBrowser(key, onCancel) {
   });
 }
 function atlasSnapshot(includeMissions) {
+  window.CovenFamiliarRelationships?.update();
   const ps = [], missionItems = [], fs = new Map(Object.keys(FAM).map(k => [k, {key: k, name: fam(k).name, color: fam(k).hue, avatar: avatar(k), projects: 0, agents: 0}]));
   const missionBrowser = $('atlasMissionBrowser');
   const showMissions = includeMissions || (missionBrowser && !missionBrowser.hidden);
   let missions = 0, agents = 0, needs = 0;
   Object.keys(projects).forEach(k => {
-    const w = projects[k].world, requests = openAsks(w), q = requests.length, by = new Map();
+    const w = projects[k].world, requests = openAsks(w), q = requests.length, by = window.CovenFamiliarRelationships.participants(projects[k]);
     const previewNames = [];
     for (const mission of w.missions.values()) {
       previewNames.push(mission.name);
@@ -7431,12 +7473,199 @@ function atlasSnapshot(includeMissions) {
       missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: SEAL_STATE[seal.state][0], agents: countOf(w, a => a.mission === M.id), needs: pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
     });
     missions += w.missions.size; agents += w.agents.size; needs += q;
-    w.agents.forEach(a => by.set(a.fam, (by.get(a.fam) || 0) + 1));
     by.forEach((n, f) => { if (!fs.has(f)) fs.set(f, {key: f, name: fam(f).name, color: fam(f).hue, avatar: avatar(f), projects: 0, agents: 0}); const item = fs.get(f); item.projects++; item.agents += n; });
   });
   const c = cur(), M = c.sel && c.world.missions.get(c.sel), scope = atlasScope === 'coven' ? 'coven' : M ? 'mission' : 'project';
   return {active, scope, projects: ps, familiars: [...fs.values()], missions, missionItems, agents, needs, highlight: sc.hl || null, mission: M ? M.name : null, missionId: M ? M.id : null, detail: c.detail, view: panelView, camera: {locked: cam.locked, formation: missionFormation}};
 }
+// The reader shares the folded worlds, inspector and clock with the map.
+const readerEvents = new WeakMap();
+let previousReaderRows = null, previousTimeline = null;
+// World identity changes on rewind. Applied count and clock distinguish appends and time-only advances.
+function sameReaderWorlds(previous, list, clock) {
+  return previous && previous.sources.length === list.length && list.every((p, i) => {
+    const cached = previous.sources[i];
+    return cached.world === p.world && cached.applied === p.applied && (!clock || cached.time === p.world.t);
+  });
+}
+function readerCache(sources, values) {
+  return {sources: sources.map(p => ({world: p.world, applied: p.applied, time: p.world.t})), values};
+}
+function restoreReaderDomain() {
+  if (readerState.domain !== 'coven' || atlasScope === 'coven') return;
+  atlasScope = 'coven';
+  document.body.dataset.atlasScope = 'coven';
+  atlasFitScene(true);
+  window.CovenAtlas.update();
+}
+function readerDataScope() {
+  return readerState.domain || atlasScope;
+}
+function readerProjects() {
+  return readerDataScope() === 'coven' ? Object.values(projects) : [cur()];
+}
+function readerRows() {
+  const list = readerProjects();
+  if (sameReaderWorlds(previousReaderRows, list, true)) return previousReaderRows.values;
+  const rows = [];
+  for (const project of list) {
+    const w = project.world, requests = new Map(), leads = new Map();
+    for (const request of openAsks(w)) requests.set(request.mission, (requests.get(request.mission) || 0) + 1);
+    for (const task of w.tasks.values()) {
+      if (!leads.has(task.mission)) leads.set(task.mission, new Set());
+      for (const key of task.leads) leads.get(task.mission).add(key);
+    }
+    for (const M of w.missions.values()) {
+      const state = sealOf(w, M).state, lead = M.seats[0] && fam(M.seats[0]);
+      rows.push({project: project.key, id: M.id, name: M.name, state, stateLabel: SEAL_STATE[state][0],
+        needs: requests.get(M.id) || 0, lead: lead?.name || '',
+        owners: [...new Set([...M.seats, ...(leads.get(M.id) || [])])].map(key => fam(key).name),
+        leadColor: lead?.hue, council: M.seats.map(k => fam(k).name).join(', '),
+        resources: window.CovenReaderModel.resources(w, M)});
+    }
+  }
+  previousReaderRows = readerCache(list, rows);
+  return rows;
+}
+function readerTimeline() {
+  const list = readerProjects();
+  if (previousTimeline?.live === live && sameReaderWorlds(previousTimeline, list, false)) return previousTimeline.values;
+  const entries = list.flatMap(project => {
+    let cached = readerEvents.get(project);
+    if (!cached || cached.length !== project.trace.length || cached.last !== project.trace.at(-1)) {
+      const events = window.CovenReaderModel.timeline({...project, applied: project.trace.length}, SimModel).map(event => ({
+        ...event, project: project.key, id: event.mission, time: event.t,
+      }));
+      cached = {length: project.trace.length, last: project.trace.at(-1), events};
+      readerEvents.set(project, cached);
+    }
+    return cached.events.map(event => ({...event, relative: live ? null : event.position > project.applied ? 'later' : event.position === project.applied && (readerPin ? project === readerPin.project : event.time === cursor) ? 'current' : 'earlier'}));
+  }).sort((a, b) => b.time - a.time || a.project.localeCompare(b.project) || b.position - a.position || a.id.localeCompare(b.id));
+  previousTimeline = {...readerCache(list, entries), live};
+  return entries;
+}
+function readerMoment() {
+  if (live) return null;
+  const project = readerPin?.time === cursor ? readerPin.project : cur();
+  if (!project.trace.length) return null;
+  const position = project.applied, event = project.trace[Math.max(0, position - 1)];
+  return [project.key, position, cursor - event.t];
+}
+function rememberReader(key, scroll) {
+  if (!reader || !key) return;
+  const memory = {...history.state?.readerPositions, [readerState.display]: {key, scroll}};
+  history.replaceState({...history.state, readerPositions: memory}, '');
+}
+function restoreReaderFocus() {
+  const position = history.state?.readerPositions?.[readerState.display];
+  if (position && readerState.display !== 'map' && cur().detail !== 'side') reader.restoreFocus(position.key, position.scroll);
+}
+function readerURL(hash) {
+  readerState.moment = readerMoment();
+  const url = window.CovenReaderNavigation.write(new URL(location.href), readerState);
+  const source = readerState.moment && projects[readerState.moment[0]];
+  if (source?.recordingDigest) url.searchParams.set('file', source.recordingDigest);
+  else url.searchParams.delete('file');
+  url.hash = hash;
+  return url;
+}
+function writeReader(replace, extras = {}, hash = location.hash) {
+  if (readerRestoring) return;
+  const url = readerURL(hash);
+  atlasLastRoute = hash;
+  history[replace || url.href === location.href ? 'replaceState' : 'pushState']({...history.state, ...extras}, '', url);
+}
+function changeReader(patch) {
+  if (patch.display && patch.display !== readerState.display) {
+    if (cur().detail === 'side' && cur().sel) select(cur().sel, cur().fam, 'card', {history: false, focus: false});
+    store.set('coven-compass-reader', patch.display);
+  }
+  Object.assign(readerState, patch);
+  if (Object.hasOwn(patch, 'owner') && !patch.owner && sc.hl) covHl(null);
+  drawNew();
+  restoreReaderDomain();
+  // Commit the display and any outgoing inspector change as one browser navigation.
+  writeReader(Object.hasOwn(patch, 'search'), {}, currentAtlasHash());
+  reader.update();
+  if (patch.display) restoreReaderFocus();
+}
+function readerOpen(row, event) {
+  const project = projects[row.project];
+  if (!project) return;
+  const origin = reader.capture(), positions = history.state?.readerPositions;
+  const domain = readerDataScope();
+  const old = atlasRestoringRoute;
+  atlasRestoringRoute = true;
+  try {
+    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key);
+    readerState.domain = domain === 'coven' ? 'coven' : null;
+    if (event) jumpTo(event.time, event.position);
+    if (project.world.missions.has(row.id)) select(row.id, null, event ? 'card' : 'side', {focus: !event});
+    restoreReaderDomain();
+  } finally { atlasRestoringRoute = old; }
+  writeReader(false, {readerOrigin: origin, readerPositions: positions}, currentAtlasHash());
+  reader.update();
+  if (event) missionHistory.open(project, row.id, row.name, {position: event.position, label: 'Back to Timeline', resume() {
+    rememberReader(origin.key, origin.scroll);
+    reader.update();
+    reader.restoreFocus(origin.key, origin.scroll);
+  }});
+}
+function applyReaderMoment(moment) {
+  if (!moment) return;
+  const [key, position, offset] = moment;
+  const project = Object.hasOwn(projects, key) && projects[key];
+  const event = project && project.trace[Math.max(0, position - 1)];
+  if (!event) return false;
+  live = false;
+  playing = false;
+  cursor = event.t + offset;
+  readerPin = {project, position, time: cursor};
+  seekTimeline(cursor, true);
+  return true;
+}
+function restoreReaderRoute(initial) {
+  const url = new URL(location.href), previousMoment = readerState?.moment;
+  readerState = window.CovenReaderNavigation.read(url, store.get('coven-compass-reader'));
+  // A recording replaces the active sample only after the original bytes have been verified.
+  const digest = url.searchParams.get('file'), moment = readerState.moment;
+  if (digest && moment && projects[moment[0]]?.recordingDigest !== digest) {
+    closeRecordingPrompt();
+    pendingBookmark = {digest, reader: true, moment};
+    $('recordingPromptTitle').textContent = 'Resume reader view';
+    $('recordingPromptError').hidden = true;
+    if (!recordingPrompt.open) recordingPrompt.showModal();
+    $('chooseRecording').focus();
+    return;
+  }
+  readerRestoring = true;
+  try {
+    readerState.unavailable = url.searchParams.has('at') && (!moment || !applyReaderMoment(moment)) ? 'This replay position is unavailable in the current recording.' : '';
+    if (!moment && previousMoment) {
+      readerPin = null;
+      playing = false;
+      live = !cur().recorded;
+      cursor = tEnd(cur());
+      seekTimeline(cursor, true);
+    }
+    atlasRestoreRoute(initial);
+    restoreReaderDomain();
+    if (readerState.familiar !== (sc.hl || null)) covHl(readerState.familiar);
+    drawNew();
+    if (moment || previousMoment) refresh();
+  } finally { readerRestoring = false; }
+  reader.update();
+  restoreReaderFocus();
+}
+function mountReader() {
+  readerState = window.CovenReaderNavigation.read(new URL(location.href), store.get('coven-compass-reader'));
+  reader = window.CovenReaderViews.mount({
+    state: () => ({...readerState, owner: sc.hl ? fam(sc.hl).name : '', scope: readerDataScope(), project: active, selected: cur().sel ? {project: active, id: cur().sel} : null}),
+    rows: readerRows, events: readerTimeline, change: changeReader, remember: rememberReader,
+    openMission: row => readerOpen(row), openEvent: event => readerOpen(event, event),
+  });
+}
+
 // A bookmark identifies local bytes and two exact events. Its fragment never contains trace fields.
 const recordingPrompt = $('recordingPrompt');
 let pendingBookmark = null;
@@ -7479,8 +7708,15 @@ $('bookmarkFile').onchange = event => {
   if (file && pendingBookmark) loadTrace(file, $('recordingPromptError'), pendingBookmark);
 };
 $('leaveRecording').onclick = () => {
+  const readerPrompt = pendingBookmark?.reader;
   closeRecordingPrompt();
-  atlasWriteRoute(true);
+  if (readerPrompt) {
+    const url = new URL(location.href);
+    url.searchParams.delete('at'); url.searchParams.delete('file');
+    url.hash = '#/coven';
+    history.replaceState({}, '', url);
+    restoreReaderRoute(true);
+  } else atlasWriteRoute(true);
   atlasFocusSelection(false);
 };
 recordingPrompt.oncancel = event => { event.preventDefault(); $('leaveRecording').click(); };
@@ -7495,9 +7731,11 @@ if (window.CovenAtlas) {
     const item = ev.target.closest('.ghostfort, .atlas-decision');
     if (ev.pointerType === 'mouse' && item && !item.contains(ev.relatedTarget)) syncOverviewCaption(item.dataset.project);
   });
-  window.CovenAtlas.mount({focusMapSelection: () => atlasFocusSelection(false), setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: covHl, legend: () => $('keyBtn').click()});
+  window.CovenAtlas.mount({focusMapSelection: () => atlasFocusSelection(false), setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: key => { covHl(key); if (reader) writeReader(false); }, legend: () => $('keyBtn').click()});
   $('plan').setAttribute('role', 'group');
-  atlasRestoreRoute(true);
+  window.CovenFamiliarRelationships?.mount({stage, projects, current: cur, scope: () => atlasScope, highlighted: () => sc.hl, familiar: fam, clear: () => covHl(null), open: (key, id) => atlasOpenMission(key, id, 'side')});
+  mountReader();
+  restoreReaderRoute(true);
 }
 if (window.CovenSealLab) window.CovenSealLab.mount({svgEl, fam, sigil, buildSeal, drawSeal, buildFamiliarRings, drawFamiliarRings, WARN_AT});
 if (window.CovenMobileUI) window.CovenMobileUI.mount({
