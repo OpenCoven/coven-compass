@@ -7248,8 +7248,10 @@ function atlasProjectGhost(gh, P, f, scale) {
   gh.named = detailVisible(gh.named, pixels, 50, 44);
   gh.density = gh.named ? 'full' : 'tiny';
   if (gh.g.getAttribute('data-density') !== gh.density) gh.g.setAttribute('data-density', gh.density);
-  gh.g.setAttribute('data-preview-size', pixels >= 90 ? 'detail' : pixels >= 40 ? 'map' : pixels >= 20 ? 'mini' : 'number');
-  gh.g.setAttribute('data-preview-names', String(pixels >= 320));
+  const previewSize = pixels >= 90 ? 'detail' : pixels >= 40 ? 'map' : pixels >= 20 ? 'mini' : 'number';
+  const previewNames = String(pixels >= 320);
+  if (gh.g.getAttribute('data-preview-size') !== previewSize) gh.g.setAttribute('data-preview-size', previewSize);
+  if (gh.g.getAttribute('data-preview-names') !== previewNames) gh.g.setAttribute('data-preview-names', previewNames);
   const pending = openAsks(w).length;
   const evidence = window.CovenProjectEvidence.summarize(projects[gh.k], window.CovenReviewQueue);
   const label = [gh.k, evidence.health, evidence.blocker].filter(Boolean).join(', ') +
