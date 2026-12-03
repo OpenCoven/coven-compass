@@ -61,7 +61,7 @@
     if (!$('atlasLayoutPage').hidden) setProjectPage(false, true);
     else closeBrowse(true);
   }
-  function openBrowse() {
+  function openBrowse(focusSearch) {
     closeMissions(false);
     var drawer = $('atlasSidebar');
     setProjectPage(false, false);
@@ -70,8 +70,8 @@
     document.body.classList.add('atlas-browse-open');
     $('atlasBrowse').setAttribute('aria-expanded', 'true');
     filterProjects();
-    var first = drawer.querySelector('.atlas-project[data-active="true"]:not([hidden])') || $('atlasProjectSearch');
-    if (first) first.focus({ preventScroll: true });
+    var first = !focusSearch && drawer.querySelector('.atlas-project[data-active="true"]:not([hidden])');
+    (first || $('atlasProjectSearch')).focus({ preventScroll: true });
   }
   // #atlasNavigationStatus is the only live region. With {visible: true} the same
   // message is also shown in #atlasNavigationNotice, which is deliberately not a
@@ -364,8 +364,8 @@
       button('atlasOverview', 'Coven', function () { closeBrowse(false); closeMissions(false); api.overview(); }),
       button('atlasProject', 'Project', function () { closeBrowse(false); closeMissions(false); api.openProject(api.snapshot().active); })
     );
-    var browse = headerAction(button('atlasBrowse', '', function () {
-      if ($('atlasSidebar').hidden) openBrowse(); else closeBrowse(false);
+    var browse = headerAction(button('atlasBrowse', '', function (event) {
+      if ($('atlasSidebar').hidden) openBrowse(event.detail === 0); else closeBrowse(false);
     }), 'Projects', '<path d="M3 4v13h5v-4a2 2 0 0 1 4 0v4h5V4h-3v3h-3V4H9v3H6V4Z"/>');
     browse.setAttribute('aria-expanded', 'false'); browse.setAttribute('aria-controls', 'atlasSidebar');
     browse.title = 'Browse Projects'; browse.setAttribute('aria-label', 'Browse Projects');
