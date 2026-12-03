@@ -135,7 +135,18 @@
       if (mobileScope && mobileScope.textContent !== 'Coven') {
         mobileScope.textContent = 'Coven';
         mobileScope.setAttribute('aria-label', 'Show Coven scope');
-        document.getElementById('atlasMobileView').textContent = 'Camera';
+        const tools = [
+          ['atlasMobileMissions', 'Missions', 'M4 4h12v12H4zm3 4h6m-6 4h6'],
+          ['atlasMobileActivity', 'Activity', 'M2 10h4l2-6 3 12 2-6h5'],
+          ['atlasMobileView', 'Camera', 'M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4']
+        ];
+        for (const [id, name, path] of tools) {
+          const control = document.getElementById(id);
+          const glyph = node('span', 'reader-mobile-tool-icon');
+          glyph.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + path + '"/></svg>';
+          control.replaceChildren(glyph, node('span', 'reader-mobile-tool-label', name));
+          control.title = name;
+        }
       }
       if (mobileQuery.matches && mobileScope) {
         let project = document.getElementById('readerMobileProject');

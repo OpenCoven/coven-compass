@@ -27,7 +27,7 @@
   border-color: color-mix(in srgb, var(--view-accent) 32%, var(--border));
   background: color-mix(in srgb, var(--view-accent) 12%, var(--card));
 }
-.reader-view-tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.reader-view-tab svg, .reader-mobile-tool-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round; flex: none; }
 .reader-view-tab[aria-selected="false"] .reader-view-label {
   position: absolute; z-index: 22; inset: calc(100% + 6px) auto auto 50%; transform: translateX(-50%);
   visibility: hidden; pointer-events: none; white-space: nowrap; padding: 5px 8px; border-radius: 5px;
@@ -170,8 +170,11 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   .atlas-mobile-views .reader-view-tab[aria-selected="true"] .reader-view-label { font-size: 9px; }
   .atlas-mobile-views .reader-view-tab[aria-selected="false"] .reader-view-label { inset: auto auto calc(100% + 6px) 50%; }
 }
+.reader-mobile-tool-icon { display: none; }
 @media (max-width: 359px) {
   body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > button { font-size: 10px; }
+  .atlas-mobile-views .reader-mobile-tool-icon { display: inline-flex; }
+  .atlas-mobile-views .reader-mobile-tool-label { display: none; }
 }
 @media (forced-colors: active) {
   .reader-bar { border: 1px solid CanvasText; }
@@ -230,3 +233,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
 .reader-event-icon { display: inline-block; margin-inline-end: 6px; vertical-align: -.14em; }
 .reader-event-icon svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
 .reader-event[data-category="limit"] .reader-event-body b { color: var(--warn); }
+
+.reader-event-group > summary::after { content: '+' / ''; flex: none; color: var(--muted-foreground); }
+.reader-event-group[open] > summary::after { content: '−' / ''; }
+.reader-event-group > summary small { margin-inline-start: auto; }
