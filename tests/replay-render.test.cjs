@@ -89,12 +89,12 @@ function fixture(trace = []) {
     gateL: [], ghosts: [], hl: null, layoutSignature: 'replay-render-fixture' };
   const ghost = { k: 'sample', missions: [], g: new Element(), ox: 100, oy: 100,
     runs: [], plinths: [], faces: [] };
-  ghost.aggregate = svgEl('text', {}, ghost.g);
+  ghost.aggregate = svgEl('use', {href:'#atlas-project-marker'}, ghost.g);
   ghost.more = svgEl('g', {}, ghost.g);
   ghost.moreLabel = svgEl('text', {}, ghost.more);
   const elements = new Map();
   const context = vm.createContext({
-    sc, projects: { sample: c }, active: 'sample', cur: () => c, window: {CovenAtlasLayout: atlasLayout},
+    sc, projects: { sample: c }, active: 'sample', cur: () => c, window: {CovenAtlasLayout: atlasLayout, CovenProjectEvidence: require('../dist/project-evidence.js')},
     // Project layout and density are scene boundaries; actual mission packing,
     // folding, synchronization, seal construction and rendering run below.
     atlasWorldLayout: () => ({signature: sc.layoutSignature}),
@@ -122,14 +122,12 @@ function fixture(trace = []) {
   new vm.Script(`${mapSizes}\n${constants}\n${names.map(extract).join('\n')}`, {
     filename: 'actual-replay-render-functions.js',
   }).runInContext(context);
-  const P = (x, y) => [x, y];
-  const f = number => number.toFixed(4);
   function renderActive() {
     context.sync();
     for (const mission of sc.missions.values()) finiteAttributes(mission.seal.g);
   }
   function renderGhost() {
-    context.atlasProjectGhost(ghost, P, f, 700 / 784);
+    context.atlasProjectGhost(ghost, 700 / 784);
     finiteAttributes(ghost.g);
   }
   return { c, sc, ghost, context, renderActive, renderGhost };
@@ -154,15 +152,15 @@ test('a planned mission renders before its first council seat', () => {
   assert.ok(Number(seal.face.attributes.r) > 0, 'The planned mission has a circular face before any assignments');
 });
 
-test('an overview count is available before the mission seats its first familiar', () => {
+test('the overview marks the Project before the mission seats its first familiar', () => {
   const trace = [opened, { t: 73000, type: 'council.seated', mission: 'm1', familiar: 'astra' }];
   const { c, ghost, context, renderGhost } = fixture(trace);
   context.seek(c, 1000, true);
   assert.doesNotThrow(renderGhost);
-  assert.equal(ghost.aggregate.textContent, '1');
+  assert.equal(ghost.aggregate.getAttribute('href'), '#atlas-project-marker');
   context.seek(c, 73000, true);
   assert.doesNotThrow(renderGhost);
-  assert.equal(ghost.aggregate.textContent, '1');
+  assert.equal(ghost.aggregate.getAttribute('href'), '#atlas-project-marker');
 });
 
 test('replay renders through mission opening, sparse events, seating, closure, and backward seek', () => {
@@ -182,10 +180,11 @@ test('replay renders through mission opening, sparse events, seating, closure, a
     assert.equal(c.applied, trace.filter(event => event.t <= time).length);
   }
   assert.equal(sc.missions.size, 0, 'Closed mission leaves the active map');
-  assert.equal(ghost.aggregate.textContent, '0', 'Closed mission leaves the overview');
+  assert.equal(c.world.missions.size, 0, 'Closed mission leaves the Project');
+  assert.equal(ghost.aggregate.getAttribute('href'), '#atlas-project-marker', 'The Project marker remains after closure');
   context.seek(c, 1000, true);
   assert.doesNotThrow(renderActive, 'Backward replay recreates a planned mission');
-  assert.doesNotThrow(renderGhost, 'Backward replay restores its overview count');
+  assert.doesNotThrow(renderGhost, 'Backward replay restores its overview');
   assert.equal(sc.missions.get('m1').seal.wedges.length, 0);
-  assert.equal(ghost.aggregate.textContent, '1');
+  assert.equal(ghost.aggregate.getAttribute('href'), '#atlas-project-marker');
 });

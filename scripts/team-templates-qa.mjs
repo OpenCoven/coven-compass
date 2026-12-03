@@ -20,7 +20,7 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         const loc = selector => page.locator(selector);
         const clickTemplate = title => page.getByRole('button', {name: title, exact: true}).click();
-        const openPicker = () => loc('#nmBrief summary').filter({hasText: 'Template'}).click();
+        const openPicker = () => loc('#nmBrief details[data-k="tpl"] > summary').click();
         await page.goto(new URL('#/project/psyche-build', url).href);
         await loc(width < 500 ? '#atlasMobileMissions' : '#atlasMissions').click();
         await loc('#atlasMissionCreate').click();

@@ -85,7 +85,7 @@ try {
       assert.equal(await loc('#nmName').inputValue(), name);
       assert.equal(await lead.getAttribute('aria-checked'), 'true');
       await activate(loc('#nmCustomize'));
-      await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
+      await activate(loc('#nmBrief [data-k="tpl"] > summary'));
       await activate(btn('Feature build'));
       await activate(loc('#nmBrief summary').filter({hasText:'Minimum targets'}));
       const target = loc('.stp').filter({has: loc('[data-id="fl-tests+"]')});
@@ -113,7 +113,7 @@ try {
       });
       if (width === 1440) assert.ok(labels.beside);
       if (width === 390) assert.ok(labels.stacked);
-      await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
+      await activate(loc('#nmBrief [data-k="tpl"] > summary'));
       const openRows = await page.evaluate(async () => {
         document.querySelector('#nmBrief [data-id="tp-documentation"]').click();
         document.querySelector('#nmBrief [data-k="cap"] summary').click();

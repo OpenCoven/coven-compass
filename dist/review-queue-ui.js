@@ -1,5 +1,5 @@
 // The native dialog keeps the filtered list and its scroll position across a Psyche decision.
-window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, watchDecision, inspectEvent, html, plural, icons}) {
+window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, watchDecision, inspectEvent, openSubject, html, plural, icons}) {
   const $ = id => document.getElementById(id);
   let queueSelection = null, submittedFromQueue = false, queueKeys = [], queueScroll = 0, queueSignature = '', queueDetailSignature = '';
   let displayedRequest, scope, readDecision, lastReview;
@@ -10,11 +10,17 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
     mark.innerHTML = row.isLimit ? icons.cap : icons.ward;
     return mark;
   }
-  function requestFacts(row) {
+  function requestFacts(row, interactive) {
     const facts = html('dl', 'queue-facts');
     for (const [label, value] of [['Project', row.project], ['Mission', row.mission], ['Requester', row.familiar]]) {
       const field = html('div');
-      field.append(html('dt', '', label), html('dd', '', value || 'Not recorded'));
+      const detail = html('dd', '', value || 'Not recorded');
+      if (interactive && value && label !== 'Project') {
+        const link = html('button', 'approval-subject', value); link.type = 'button';
+        link.addEventListener('click', () => openSubject(row, label === 'Requester'));
+        detail.replaceChildren(link);
+      }
+      field.append(html('dt', '', label), detail);
       facts.append(field);
     }
     return facts;
@@ -30,7 +36,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
       origin.close();
     } else {
       $('needBtn').setAttribute('aria-pressed', 'false');
-      $('needBtn').focus();
+      ($('needBtn').hidden ? $('approvalPriority') : $('needBtn')).focus({preventScroll: true});
     }
   }
   function queueListFocus(key, index) {
@@ -90,7 +96,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
       const kind = html('div', 'queue-kind', category(row));
       kind.classList.toggle('queue-limit', row.isLimit);
       kind.prepend(requestMark(row));
-      body.append(kind, requestFacts(row));
+      body.append(kind, requestFacts(row, !inspectOnly));
       if (!inspectOnly) body.append(confirmation(row));
       else if (request.detail && request.detail !== row.title) {
         const isPath = /^(?:\/|[A-Za-z]:[\\/])[^\r\n]*$/.test(request.detail);

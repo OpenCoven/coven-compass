@@ -28,6 +28,7 @@ function fixture() {
     sel: null, pick: null,
   }]));
   const context = vm.createContext({
+    readerPin: null,
     projects, active: 'build', cursor: 1000, live: false, playing: true, speed: 10,
     raf: 0, lastTs: 0, framing: false, sealAnimating: false, packets: [],
     cz: {open: false}, insp: {}, leadSig: '', needsSig: '', streamSig: '', marksSig: '', lcSig: '', wardSig: '', traceSig: '',

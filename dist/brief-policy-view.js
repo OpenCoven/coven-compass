@@ -68,6 +68,7 @@ function render(doc, input) {
 
   const detail = el('details', 'bp-rules');
   const toggle = el('summary', '', 'Policy details');
+  toggle.appendChild(el('small', 'disclosure-preview', 'Rules and evidence'));
   toggle.dataset.focus = 'brief-policy-details';
   detail.appendChild(toggle);
   const body = el('div', 'bp-details-body');
