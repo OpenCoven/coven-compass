@@ -20,6 +20,18 @@ For other changes, use the [source and focused checks](AGENTS.md#where-to-make-a
 
 The default familiar colors live in `FAM_DEF` in `dist/index.html`. The map and key use the same familiar identity, including saved colors. Workspace surface and selection styles live in `dist/atlas.css`, and the Seal lab uses `dist/seal-lab.css`. Run `node --test tests/familiar-map.test.cjs` when changing these colors.
 
+## Work on the Seal lab
+
+[The lab](dist/seal-lab.js) uses `buildSeal`, `drawSeal`, `buildFamiliarRings` and `drawFamiliarRings` from [the map](dist/index.html). It highlights these same SVG marks. A dashed guide locates a mark that the current sample would leave blank, such as a coral arc below the warning threshold.
+
+Each tab holds its own sample adjustments. Choosing a scenario loads that example, and **Reset example** restores its starting values. Use the shared warning threshold and ring states when editing the sample explanations. The sample never writes to the map or the active recording.
+
+Serve the candidate on port 8000 as described below. The focused checks cover keyboard and touch, labeled marks, live transitions, reset, tab switching and focus return across desktop, portrait and short landscape layouts.
+
+```sh
+node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-lab-results --only seal-legend-qa
+```
+
 ## Verify a clean checkout
 
 Use Node 24 and Python 3.10+. From an isolated checkout of the revision under review, install the local secret hooks and pinned compiler, then run the check that leaves the checkout clean.

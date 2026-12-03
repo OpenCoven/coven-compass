@@ -67,6 +67,7 @@ export const SCRIPTS = {
     jobs: (c, e, mode) => [[c.url, e, mode, c.shots(), c.result('timings.json'), c.revision]]},
   'replay-bookmark-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},
   'review-queue-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
+  'seal-legend-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
   'team-templates-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
   'trace-panel-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
 };

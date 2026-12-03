@@ -20,20 +20,21 @@
   };
   const anatomy = {
     mission: [
-      ['Slice', 'Share of assigned agents. Equal slices mean no assignments yet.'],
-      ['Bright arc', 'Progress on each familiar’s targets.'],
-      ['Outline', 'Mission state.'],
-      ['Coral arc', 'Token usage at or above the warning threshold.'],
+      ['slice', 'Slice', 'A familiar’s share of assigned agents. Equal slices mean no assignments yet.'],
+      ['progress', 'Bright arc', 'Progress on the selected familiar’s targets.'],
+      ['outline', 'Outline', 'The mission state determines the pattern and color.'],
+      ['limit', 'Coral arc', 'Token usage at or above the warning threshold.'],
     ],
     familiar: [
-      ['Glyph and color', 'Familiar identity across every state.'],
-      ['Inner arc', 'Target progress, clockwise from the top.'],
-      ['Outer rim', 'Solid when working, dotted when idle, dashed when unassigned.'],
-      ['Attention marks', 'Pale paired marks indicate a request. Coral dashes indicate blocked work.'],
+      ['identity', 'Glyph and color', 'Identify this familiar across every state.'],
+      ['progress', 'Inner arc', 'Target progress, clockwise from the top.'],
+      ['rim', 'Outer rim', 'Solid when working, dotted when idle, dashed when unassigned.'],
+      ['attention', 'Attention marks', 'Paired pale marks show a request. Coral dashes show blocked work.'],
     ],
   };
-  let api, dialog, seal, opener, example, values;
-  let view = 'mission', selected = 0;
+  let api, dialog, seal, opener;
+  const previews = {};
+  let view = 'mission', selected = 0, selectedPart = null;
   const ui = {};
   const members = [];
   const scenarios = {mission: {}, familiar: {}};
@@ -58,14 +59,14 @@
     return {node, summary, value, body};
   }
   function changeText(node, text) {
-    if (node.textContent !== text) node.textContent = text;
+    if (node && node.textContent !== text) node.textContent = text;
   }
 
   function preset(scope, key, member = selected) {
     const base = scope === 'familiar' ? badges[key][1] : key;
     const source = missions[base];
-    example = {scope, key, member};
-    values = {base, progress: source.progress.slice(), working: source.working.slice(), limit: source.limit, request: null};
+    const values = {key, member, selected: member, base, progress: source.progress.slice(), working: source.working.slice(), limit: source.limit, request: null, transition: ''};
+    previews[scope] = values;
     if (base === 'needsYou') {
       values.request = scope === 'familiar' ? member : 2;
       if (values.request !== 2) values.working[2] = missions.active.working[2];
@@ -74,12 +75,13 @@
     if (scope === 'familiar' && key === 'idle') values.working[member] = 0;
   }
   function stateOf() {
-    const {base, progress, working, limit} = values;
+    const {base, progress, working, limit} = previews[view];
     if (['planned', 'sealed', 'broken', 'needsYou'].includes(base)) return base;
     if (progress.every(value => value === 100)) return 'sealed';
     return limit / 100 >= api.WARN_AT || !working.some(Boolean) ? 'stalled' : 'active';
   }
   function specimen() {
+    const values = previews[view];
     const state = stateOf();
     const assigned = state === 'planned' ? 0 : council.reduce((sum, member) => sum + member.agents, 0);
     let angle = -90;
@@ -110,7 +112,7 @@
     if (data.state === 'stalled') return data.warn
       ? 'Token usage crossed the warning threshold. The coral arc shows how much is used.'
       : 'No agents are working. The broken outline marks the pause.';
-    if (data.state === 'needsYou') return api.fam(council[values.request].key).name + ' has a request in the Inbox. The seal gains a double outline.';
+    if (data.state === 'needsYou') return api.fam(council[previews[view].request].key).name + ' has a request in the Inbox. The seal gains a double outline.';
     return {
       planned: 'No agents are assigned yet. The dashed outline marks a planned mission.',
       active: 'The solid outline marks active work.',
@@ -118,7 +120,97 @@
       broken: 'Work stopped at the token limit. Alternating dashes mark the stop.',
     }[data.state];
   }
+  function memberShare(data, member) {
+    return data.assigned ? Math.round(100 * member.agents / data.assigned) + '% share' : 'No assignments';
+  }
+
+  function updateLegend(data, member, identity, rim) {
+    const values = previews[view];
+    const familiar = view === 'familiar', active = ui.legend.node.open ? selectedPart : null;
+    const progress = Math.round(member.progress * 100) + '%';
+    const attention = rim === 'Needs you' || rim === 'Blocked';
+    const label = {
+      slice: memberShare(data, member), progress, outline: missions[data.state].label,
+      limit: values.limit + '% used', identity: identity.name, rim,
+      attention: attention ? rim : 'None',
+    };
+    for (const [key, part] of ui.parts[view]) {
+      part.button.setAttribute('aria-pressed', String(active === key));
+      changeText(part.value, label[key]);
+    }
+
+    const wedge = seal.wedges[selected];
+    const marks = familiar ? [ui.glyph, ui.rings.progress, ui.badgeTrack, ui.rings.rim] :
+      [...seal.wedges.flatMap(item => [item.share, item.progress]), ...ui.outlines, seal.limit];
+    const highlighted = familiar ? {
+      identity: [ui.glyph], progress: [ui.badgeTrack, ui.rings.progress], rim: [ui.rings.rim],
+      attention: [ui.rings.rim],
+    }[active] : {
+      slice: [wedge.share], progress: [wedge.progress], outline: ui.outlines,
+      limit: data.warn ? [seal.limit] : [],
+    }[active];
+    const previous = ui.dimmed;
+    ui.dimmed = highlighted ? new Set(marks.filter(node => !highlighted.includes(node))) : new Set();
+    for (const node of previous) if (!ui.dimmed.has(node)) node.classList.remove('csl-dim');
+    for (const node of ui.dimmed) node.classList.add('csl-dim');
+
+    ui.guide.style.display = 'none';
+    const threshold = Math.round(api.WARN_AT * 100);
+    let context = '';
+    if (active === 'slice') context = data.assigned
+      ? identity.name + ' · ' + member.agents + ' of ' + data.assigned + ' assigned agents.'
+      : 'Equal slices show the planned council before agents are assigned.';
+    if (active === 'progress') {
+      context = identity.name + ' · ' + progress + ' target progress.';
+      if (!familiar && member.progress === 0) {
+        guide(wedge.progress, wedge.share, wedge.g.getAttribute('transform'));
+        context += ' The dashed guide shows where the arc appears.';
+      }
+    }
+    if (active === 'limit' && !data.warn) {
+      guide(seal.limit);
+      context = 'Warning starts at ' + threshold + '%. The dashed guide shows where the coral arc appears.';
+    }
+    if (active === 'attention' && !attention) context = 'Try Needs you or Blocked to see an attention pattern.';
+    const part = ui.parts[view].get(active);
+    changeText(ui.legendDescription, part ? part.description + (context ? ' ' + context : '') : '');
+    changeText(ui.caption, part ? part.name + ' · ' + label[active] : 'Example preview');
+  }
+
+  function guide(mark, span = null, transform = null) {
+    ui.guide.setAttribute('r', mark.getAttribute('r'));
+    ui.guide.setAttribute('pathLength', mark.getAttribute('pathLength'));
+    ui.guide.setAttribute('transform', transform || mark.getAttribute('transform') || '');
+    const limit = span ? parseFloat(span.getAttribute('stroke-dasharray')) : 360;
+    const dashes = [];
+    for (let start = 0; start < limit; start += 8) dashes.push(Math.min(4, limit - start), Math.min(4, Math.max(0, limit - start - 4)));
+    dashes.push(0, 360 - limit);
+    ui.guide.setAttribute('stroke-dasharray', dashes.join(' '));
+    ui.guide.style.display = '';
+  }
+
+  function adjust(field, next) {
+    const values = previews[view];
+    const before = stateOf();
+    const oldWorking = values.working[selected], oldLimit = values.limit;
+    const threshold = api.WARN_AT * 100;
+    if (field === 'progress') values.progress[selected] = next;
+    else if (field === 'working') values.working[selected] = next;
+    else values.limit = next;
+    let note = '';
+    if (field === 'limit' && (oldLimit >= threshold) !== (next >= threshold)) {
+      note = 'Token usage moved from ' + oldLimit + '% to ' + next + '%.';
+    }
+    if (field === 'working' && (oldWorking === 0 || next === 0)) {
+      note = api.fam(council[selected].key).name + ' went from ' + oldWorking + ' to ' + next + ' working agents.';
+    }
+    if (field === 'progress' && before !== stateOf() && stateOf() === 'sealed') note = 'The final target reached 100%.';
+    values.transition = note;
+    refresh();
+  }
+
   function refresh() {
+    const values = previews[view];
     const data = specimen(), member = data.wedges[selected], identity = api.fam(member.k);
     const familiar = view === 'familiar';
     const description = api.drawFamiliarRings(ui.rings, member), rim = ui.rings.state;
@@ -139,6 +231,7 @@
       data.wedges.map(wedge => api.fam(wedge.k).name + ' ' + Math.round(wedge.progress * 100) + '% target progress').join('. ') + '. ' +
       values.limit + '% of token limit used.');
     api.drawSeal(seal, data);
+    updateLegend(data, member, identity, rim);
 
     ui.panel.setAttribute('aria-labelledby', 'csl-tab-' + view);
     ui.tabs.forEach(tab => {
@@ -146,10 +239,11 @@
       tab.setAttribute('aria-selected', String(on));
       tab.tabIndex = on ? 0 : -1;
     });
-    ui.scenario.value.textContent = status;
+    ui.scenario.value.textContent = familiar ? badges[values.key][0] : missions[values.key].label;
     ui.state.dataset.state = familiar ? rim : data.state;
     changeText(ui.state, status);
     changeText(ui.explanation, explain(data, member, rim));
+    changeText(ui.transition, values.transition);
     ui.metricValues[0].textContent = familiar ? member.live + ' / ' + member.agents : working + ' / ' + data.assigned;
     ui.metricLabels[1].textContent = familiar ? 'Target progress' : 'Token limit used';
     ui.metricValues[1].textContent = (familiar ? values.progress[selected] : values.limit) + '%';
@@ -158,7 +252,7 @@
     for (const scope of ['mission', 'familiar']) {
       ui.examples[scope].hidden = scope !== view;
       for (const [key, node] of Object.entries(scenarios[scope])) {
-        node.setAttribute('aria-pressed', String(scope === 'mission' ? key === data.state : badges[key][0] === rim));
+        node.setAttribute('aria-pressed', String(key === previews[scope].key));
       }
       ui.keys[scope].hidden = scope !== view;
     }
@@ -168,7 +262,9 @@
       item.button.style.setProperty('--csl-hue', api.fam(council[i].key).hue);
       item.meter.hidden = familiar;
       item.meter.textContent = values.progress[i] + '%';
+      item.meter.title = 'Target progress';
     });
+    changeText(ui.memberSummary, identity.name + ' · ' + memberShare(data, member) + ' · ' + values.progress[selected] + '% target progress');
     ui.adjust.value.textContent = familiar ? identity.name + ' · Progress and agents' : 'Progress, agents and tokens';
     ui.inputs.style.setProperty('--csl-hue', identity.hue);
     ui.progress.value = values.progress[selected];
@@ -192,13 +288,19 @@
 
   function setView(next) {
     view = next;
+    selected = previews[view].selected;
+    selectedPart = null;
     ui.scenario.node.open = false;
     ui.adjust.node.open = false;
     ui.legend.node.open = false;
+    ui.inspect.scrollTop = 0;
     refresh();
   }
   function choose(scope, key) {
+    const before = ui.state.textContent;
     preset(scope, key);
+    const label = scope === 'mission' ? missions[key].label : badges[key][0];
+    if (before !== label) previews[scope].transition = before + ' → ' + label + ' example.';
     ui.scenario.node.open = false;
     refresh();
     ui.scenario.summary.focus({preventScroll: true});
@@ -237,11 +339,20 @@
     ui.scene = api.svgEl('svg', {class: 'csl-scene', viewBox: '-50 -50 100 100', role: 'img'});
     seal = {g: api.svgEl('g', {}, ui.scene)};
     api.buildSeal(seal, specimen());
+    ui.outlines = [...seal.g.querySelectorAll('.se-status, .se-status-inner')];
+    ui.guide = api.svgEl('circle', {class: 'csl-guide', 'aria-hidden': 'true'}, ui.scene);
+    ui.dimmed = new Set();
     ui.face = api.svgEl('svg', {class: 'csl-scene csl-face', viewBox: '-27 -27 54 54', role: 'img'});
     api.svgEl('circle', {r: 20, class: 'csl-face-base'}, ui.face);
     ui.rings = api.buildFamiliarRings(ui.face);
+    ui.badgeTrack = ui.rings.g.querySelector('.fam-track');
     ui.glyph = api.svgEl('g', {class: 'csl-face-glyph', transform: 'scale(1.25)'}, ui.face);
-    figure.append(ui.scene, ui.face, el('figcaption', '', 'Example preview'));
+    const caption = el('figcaption');
+    ui.caption = el('span', '', 'Example preview');
+    ui.legendDescription = el('p', 'csl-legend-reading');
+    caption.setAttribute('role', 'status');
+    caption.append(ui.caption, ui.legendDescription);
+    figure.append(ui.scene, ui.face, caption);
     return figure;
   }
   function buildScenario() {
@@ -268,7 +379,7 @@
     group.setAttribute('aria-label', 'Familiar');
     council.forEach(({key}, i) => {
       const identity = api.fam(key);
-      const node = button('', '', () => { selected = i; refresh(); });
+      const node = button('', '', () => { selected = i; previews[view].selected = i; previews[view].transition = ''; refresh(); });
       node.style.setProperty('--csl-hue', identity.hue);
       node.setAttribute('aria-label', identity.name);
       const glyph = api.svgEl('svg', {viewBox: '-10 -10 20 20', 'aria-hidden': 'true'}, node);
@@ -288,7 +399,7 @@
     output.setAttribute('for', id);
     const input = el('input', 'csl-range');
     Object.assign(input, {id, type: 'range', min: 0, max: 100, step: 1});
-    input.addEventListener('input', () => { change(input.valueAsNumber); refresh(); });
+    input.addEventListener('input', () => change(input.valueAsNumber));
     heading.append(title, output);
     field.append(heading, input);
     return {field, input, output, title};
@@ -296,12 +407,12 @@
   function buildAdjustment() {
     ui.adjust = disclosure('Adjust preview');
     ui.inputs = el('div', 'csl-inputs');
-    const progress = range('Target progress', 'cslProgress', value => { values.progress[selected] = value; });
+    const progress = range('Target progress', 'cslProgress', value => adjust('progress', value));
     ui.progress = progress.input;
     ui.progressLabel = progress.title;
     ui.progressValue = progress.output;
     const stepper = el('div', 'csl-stepper');
-    const move = delta => { values.working[selected] += delta; refresh(); };
+    const move = delta => adjust('working', previews[view].working[selected] + delta);
     ui.minus = button('', '−', () => move(-1));
     ui.minus.setAttribute('aria-label', 'Fewer working agents');
     ui.plus = button('', '+', () => move(1));
@@ -311,24 +422,44 @@
     const working = el('div');
     working.append(el('span', 'csl-field-label', 'Working'), stepper);
     ui.inputs.append(progress.field, working);
-    const limit = range('Token limit used', 'cslLimit', value => { values.limit = value; });
+    const limit = range('Token limit used', 'cslLimit', value => adjust('limit', value));
     ui.limit = limit.input;
     ui.limitValue = limit.output;
     ui.limitBlock = limit.field;
     ui.note = el('p', 'csl-note');
-    const reset = button('csl-reset', 'Reset example', () => { preset(example.scope, example.key, example.member); refresh(); });
+    const reset = button('csl-reset', 'Reset example', () => {
+      const {key, member} = previews[view];
+      selected = member;
+      preset(view, key, member);
+      refresh();
+    });
     ui.adjust.body.append(ui.inputs, limit.field, ui.note, reset);
     return ui.adjust.node;
   }
   function buildLegend() {
     ui.legend = disclosure('Read the symbol');
     ui.keys = {};
+    ui.parts = {};
     for (const [scope, entries] of Object.entries(anatomy)) {
-      const list = el('dl', 'csl-key');
-      for (const [name, text] of entries) list.append(el('dt', '', name), el('dd', '', text));
+      const list = el('div', 'csl-key');
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', scope === 'mission' ? 'Mission seal marks' : 'Familiar badge marks');
+      const parts = new Map();
+      for (const [key, name, description] of entries) {
+        const control = button('csl-part', name, () => {
+          selectedPart = selectedPart === key ? null : key;
+          refresh();
+        });
+        const value = el('small');
+        control.append(value);
+        list.append(control);
+        parts.set(key, {button: control, description, name, value});
+      }
+      ui.parts[scope] = parts;
       ui.keys[scope] = list;
       ui.legend.body.append(list);
     }
+    ui.legend.node.addEventListener('toggle', refresh);
     return ui.legend.node;
   }
   function build() {
@@ -339,13 +470,14 @@
     ui.panel = el('section', 'csl-panel');
     ui.panel.id = 'cslPanel';
     ui.panel.setAttribute('role', 'tabpanel');
-    const inspect = el('div', 'csl-inspect');
+    const inspect = ui.inspect = el('div', 'csl-inspect');
     const reading = el('div', 'csl-reading');
     reading.setAttribute('aria-live', 'polite');
     reading.setAttribute('aria-atomic', 'true');
     ui.state = el('h3', 'csl-status');
     ui.explanation = el('p', 'csl-explanation');
-    reading.append(ui.state, ui.explanation);
+    ui.transition = el('p', 'csl-transition');
+    reading.append(ui.state, ui.explanation, ui.transition);
     const metrics = el('dl', 'csl-metrics');
     ui.metricLabels = [];
     ui.metricValues = [];
@@ -356,7 +488,8 @@
       ui.metricValues.push(value);
       metrics.append(card);
     }
-    inspect.append(reading, metrics, buildMembers(), buildScenario(), buildAdjustment(), buildLegend());
+    ui.memberSummary = el('p', 'csl-member-summary');
+    inspect.append(reading, metrics, buildMembers(), ui.memberSummary, buildScenario(), buildAdjustment(), buildLegend());
     ui.panel.append(buildPreview(), inspect);
     dialog.append(header, ui.panel);
     document.body.append(dialog);
@@ -381,16 +514,18 @@
     if (dialog) return;
     api = renderer;
     preset('mission', 'active');
+    preset('familiar', 'working');
     build();
   }
   function open(invoker) {
     if (!dialog || dialog.open) return;
     opener = invoker || document.activeElement;
+    selectedPart = null;
     for (const part of [ui.scenario, ui.adjust, ui.legend]) part.node.open = false;
     dialog.showModal();
     document.body.classList.add('csl-open');
     refresh();
-    dialog.scrollTop = 0;
+    ui.inspect.scrollTop = 0;
     ui.tabs.find(tab => tab.dataset.view === view).focus({preventScroll: true});
   }
   window.CovenSealLab = Object.freeze({mount, open});

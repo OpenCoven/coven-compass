@@ -175,6 +175,8 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     const availableWidth=await el('#readerWorkspace').evaluate(n=>n.clientWidth);
     await el(availableWidth<=650?'.reader-chronology':'.reader-lanes').waitFor();
     if (source==='sample' && scope==='coven') await capture(page,'timeline');
+    const filteredJourney = source==='recording' && scope==='project';
+    if (filteredJourney) await el('#readerSearch').fill('Publication review');
     const trigger=source==='recording' ? el('.reader-event'+rowKey+'[data-position="'+opening+'"]')
       : el('.reader-event'+rowKey).filter({hasText:'Write outside its locations'});
     const next=page.getByRole('navigation',{name:'Result pages'}).getByRole('button',{name:'Next'});
@@ -224,9 +226,25 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
       await el('#historyRangeApply').click();
       assert.match(await el('#historyRangeSummary').innerText(),/Beginning – /);
     }
+    if (filteredJourney) {
+      await el('#historyDetail').getByRole('button',{name:'Set end',exact:true}).click();
+      await el('#historyRangeApply').click();
+      const range=await el('#historyRangeSummary').innerText();
+      const count=await el('#historyCount').innerText();
+      assert.match(range,/Beginning – /);
+      await el('.history-map-action').click();
+      assert.equal(await currentView(page),'map');
+      assert.equal(routeAt(page)[1],position,'map lands on the exact event ordinal');
+      await el('#historyResume').click();
+      assert.equal(await currentView(page),'timeline');
+      assert.equal(await el('#historyRangeSummary').innerText(),range);
+      assert.equal(await el('#historyCount').innerText(),count);
+      assert.match(await el('.history-detail-meta').innerText(),new RegExp('Event #'+position+'$'));
+    }
     await el('#historyClose').click();
     await trigger.waitFor();
     await settle(page);
+    if (filteredJourney) assert.equal(await el('#readerSearch').inputValue(),'Publication review');
     assert.ok(await readFocus(trigger),'restored exact Timeline event');
     const restoredOffset=await scroll(frame);
     assert.ok(Math.abs(restoredOffset-eventOffset)<=1,'restored Timeline scroll position: '+eventOffset+' -> '+restoredOffset);
@@ -236,6 +254,7 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     }
     const pinned=routeAt(page);
     assert.deepEqual(pinned.slice(0,2),[project,position]);
+    if (filteredJourney) await el('#readerSearch').fill('');
     await view(page,'compare');
     const usage=el('.reader-budget'+rowKey+' .reader-value');
     const expected=mission.usd+' / '+mission.limit;
