@@ -34,7 +34,7 @@ Mission templates are available under **Missions → New mission → Customize �
 
 From the map, choose **Projects → Open Project capture**. Choose the [redacted example](examples/project-capture.json) from your checkout. Look for **example-project**, **Recorded at**, and **Complete registry read**. The Cave and SDK revisions describe the producer reported by the file. Mission, attempt and Castle details are unavailable from this historical read.
 
-Choose **Return to map** or use browser Back to resume your selection. On a small screen, **Show card** brings the map controls back while keeping the mission selected. A Project capture is one JSON object. For a mission replay in JSON Lines format, use **Trace → Import**. [Operator guide](docs/project-read-qualification.md)
+Choose **Return to map** or use browser Back to resume your selection. On a small screen, **Show card** brings the map controls back while keeping the mission selected. If you opened the mission from a Projects search, reopen its details and choose **Back to search results** to return to the same query and focused mission. A Project capture is one JSON object. For a mission replay in JSON Lines format, use **Trace → Import**. [Operator guide](docs/project-read-qualification.md)
 
 ## Contribute a change
 

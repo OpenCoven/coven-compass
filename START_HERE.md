@@ -57,3 +57,9 @@ node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127
 ```
 
 Add `--engine webkit` or `--engine chromium` to select one engine. For the full matrix, omit both filters. Each capture job in `browser-qa-evidence.json` identifies its engine, viewport dimensions, exit code and log. To reproduce a failure, pass its exact `id` to `--only` and choose a fresh output directory. Use the [operator command](docs/project-read-qualification.md) to qualify private pilot captures against a loopback preview.
+
+For example, to repeat the portrait WebKit job on the same served revision, use a fresh output directory and its exact job ID.
+
+```bash
+node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-capture-portrait-rerun --only project-capture-qa-webkit-390x844
+```

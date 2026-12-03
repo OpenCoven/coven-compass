@@ -54,14 +54,17 @@ async function exerciseFiles(page, view, steps, standalone) {
       assert.deepEqual(projection.projects.map(row => row.reference), step.record.project ? [project] : []);
     }
   }
-  await picker.evaluate(input => input.addEventListener('change', () => {
-    input.dataset.atReplacement = input.closest('.capture-view').querySelector('[role=status]').textContent;
-  }, {once:true}));
-  await picker.setInputFiles(upload('invalid.json', '{'));
-  assert.equal(await picker.getAttribute('data-at-replacement'), 'Reading observation…');
-  await status.getByText(/Invalid observation file/).waitFor();
-  assert.ok(!(await view.innerText()).includes(project.ref));
-  await readFileInViewer(view, steps[0], project);
+  const replay = await readFile(new URL('../../tests/recordings/mission-history.jsonl', import.meta.url), 'utf8');
+  for (const invalid of [upload('invalid.json', '{'), upload('mission-history.jsonl', replay)]) {
+    await picker.evaluate(input => input.addEventListener('change', () => {
+      input.dataset.atReplacement = input.closest('.capture-view').querySelector('[role=status]').textContent;
+    }, {once:true}));
+    await picker.setInputFiles(invalid);
+    assert.equal(await picker.getAttribute('data-at-replacement'), 'Reading observation…');
+    await status.getByText(/Invalid observation file/).waitFor();
+    assert.ok(!(await view.innerText()).includes(project.ref));
+    await readFileInViewer(view, steps[0], project);
+  }
 }
 
 async function exerciseMap(page, viewport, url, steps) {
@@ -95,7 +98,8 @@ async function exerciseMap(page, viewport, url, steps) {
   assert.ok(await title.evaluate(el => el === document.activeElement), 'return focus to mission');
   await page.goForward();
   await dialog.waitFor();
-  assert.ok(!(await dialog.innerText()).includes(project.ref), 'Forward reopens an empty picker');
+  assert.ok(!(await dialog.innerText()).includes(project.ref), 'Forward clears the previous Project');
+  assert.equal(await dialog.getByLabel('Project observation file').evaluate(input => input.files.length), 0, 'Forward reopens an empty picker');
   await dialog.getByRole('button', {name:'Return to map'}).click();
   await dialog.waitFor({state:'hidden'});
   assert.ok(await title.evaluate(el => el === document.activeElement), 'explicit return restores mission focus');
@@ -104,6 +108,7 @@ async function exerciseMap(page, viewport, url, steps) {
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   assert.equal(page.url(), missionUrl);
+  assert.ok(await title.evaluate(el => el === document.activeElement), 'Escape restores mission focus');
   if (viewport.width < 1100) await page.getByRole('button', {name:'Open details', exact:true}).click();
   await page.locator('#missionDetailTitle').waitFor();
   const back = page.getByRole('button', {name:'Back to search results'});
