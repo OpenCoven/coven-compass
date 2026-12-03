@@ -45,6 +45,12 @@ test('jobs cover both engines, pass fixtures, and never run a baseline mode', as
   assert.deepEqual(jobs.filter(job => job.script === 'mission-history-qa.mjs').map(job => job.id), [
     'mission-history-qa-chromium-desktop', 'mission-history-qa-chromium-keyboard', 'mission-history-qa-chromium-touch', 'mission-history-qa-chromium-landscape',
     'mission-history-qa-webkit-desktop', 'mission-history-qa-webkit-keyboard', 'mission-history-qa-webkit-touch', 'mission-history-qa-webkit-landscape']);
+  const capture = buildJobs(context, {only: ['project-capture-qa'], engines: ['webkit']});
+  assert.deepEqual(capture.map(job => job.mode), ['1440x900', '390x844', '740x360']);
+  for (const job of capture) {
+    assert.deepEqual(job.args, [context.url, 'webkit', job.mode, context.file('scripts/project-observation/journey.mjs')]);
+    assert.deepEqual(buildJobs(context, {only: [job.id]}), [job]);
+  }
   assert.equal(jobs.find(job => job.id === 'mission-journey-qa-webkit').env.COMPASS_JOURNEY_SHOTS, '/out/shots/mission-journey-qa-webkit');
   for (const {script, mode} of EXCLUDED) assert.ok(!jobs.some(job => job.script === script && job.args.includes(mode)), script + ' ' + mode);
 });
