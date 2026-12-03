@@ -97,7 +97,8 @@ interface Window { CovenAtlasViewport: Readonly<ViewportAPI> }
     let y0 = clamp(y, 0, height), y1 = clamp(y + h, 0, height);
     if (x1 - x0 < 1) { x0 = clamp(x + w / 2 - 0.5, 0, width - 1); x1 = x0 + 1; }
     if (y1 - y0 < 1) { y0 = clamp(y + h / 2 - 0.5, 0, height - 1); y1 = y0 + 1; }
-    return frame(x0, y0, x1 - x0, y1 - y0);
+    // Fractional CSS offsets can round a one-pixel difference just below one.
+    return frame(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
   }
 
   function fit(bounds?: Partial<ViewportBounds>, input?: FitOptions) {

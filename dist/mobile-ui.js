@@ -178,8 +178,10 @@
       chromeObserver = new window.ResizeObserver(scheduleViewport);
       var head = document.querySelector('.plan-head');
       if (head) chromeObserver.observe(head);
-      var priority = document.getElementById('approvalPriority');
-      if (priority) chromeObserver.observe(priority);
+      for (var id of ['approvalPriority', 'projectHealthSummary']) {
+        var strip = document.getElementById(id);
+        if (strip) chromeObserver.observe(strip);
+      }
       chromeObserver.observe(chrome);
     }
   }
@@ -215,9 +217,13 @@
     var timelineHeight = timeline && timeline.getBoundingClientRect ? timeline.getBoundingClientRect().height : 0;
     var chromeHeight = chrome.getBoundingClientRect ? chrome.getBoundingClientRect().height : 0;
     chromeHeight = chromeHeight || Math.max(52, timelineHeight) + 56;
-    var priority = document.getElementById('approvalPriority');
-    var priorityHeight = priority && !priority.hidden ? priority.getBoundingClientRect().height : 0;
-    var stageHeight = Math.max(160, Math.floor(geometry.height - headHeight - chromeHeight - priorityHeight - 24));
+    var summary = document.getElementById('projectHealthSummary'), priority = document.getElementById('approvalPriority');
+    // Side-by-side status strips share one row on short landscape screens.
+    var statusBottom = [summary, priority].reduce(function (bottom, strip) {
+      return Math.max(bottom, strip && !strip.hidden ? strip.getBoundingClientRect().bottom : 0);
+    }, 0);
+    var statusHeight = Math.max(0, statusBottom - (head ? head.getBoundingClientRect().bottom : 0));
+    var stageHeight = Math.max(160, Math.floor(geometry.height - headHeight - chromeHeight - statusHeight - 24));
     document.documentElement.style.setProperty('--mobile-chrome-height', chromeHeight + 'px');
     document.documentElement.style.setProperty('--mobile-stage-height', stageHeight + 'px');
     return stageHeight;

@@ -1687,9 +1687,9 @@ body.atlas-enhanced #missionEditor > #empty {
         </button>
         <section id="projectHealthSummary" aria-label="Project summary">
           <strong id="projectHealthName"></strong>
-          <span id="summary"><span id="projectHealthStatus"></span><span id="projectHealthBlocker" hidden></span></span>
+          <span id="summary" role="status" aria-atomic="true"><span id="projectHealthStatus"></span><span id="projectHealthBlocker" hidden></span></span>
           <button id="viewProjectEvidence" class="btn sm" type="button" aria-haspopup="dialog" aria-controls="projectEvidence">View evidence</button>
-        <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
+          <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
         </section>
         <div class="plan-body">
           <div class="stage" id="stage" tabindex="0" aria-label="Project view. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom. Press zero to fit.">
@@ -1975,7 +1975,7 @@ if (requestedSource !== null && requestedSource.trim().toLowerCase() !== 'simula
 }
 const {detailVisible, primaryRequest, placeAnnotation, placeMissionCaption} = window.CovenAtlasPresentation;
 const NS = 'http://www.w3.org/2000/svg', RAD = Math.PI / 180;
-const FAMILIAR_RADIUS = 19, MAX_FAMILIAR_RADIUS = 25;
+const FAMILIAR_RADIUS = 19, MAX_FAMILIAR_RADIUS = 31;
 const taskPlaneWidth = count => Math.min(72, Math.max(18, 16 * Math.sqrt(count)));
 const S = 280, G = 22, LEAD_R = 160, C = 10.5;
 // A Project grows with its mission layout. Each side keeps a gap for its gate.
@@ -2503,7 +2503,9 @@ function atlasViewportFrame(selection) {
   const chrome = document.body?.dataset;
   const sideControls = chrome?.mobileLayout === 'landscape' && chrome.atlasScope === 'project' && !selection;
   reserve($('atlasHeader'), sideControls ? 'left' : 'top');
-  reserve($('atlasFamiliars'), sideControls ? 'left' : 'bottom');
+  const familiarStrip = $('atlasFamiliars');
+  const verticalFamiliars = familiarStrip && familiarStrip.offsetWidth < familiarStrip.offsetHeight;
+  reserve(familiarStrip, sideControls || verticalFamiliars ? 'left' : 'bottom');
   reserve($('atlasCameraDock'), 'bottom');
   const mobile = document.body && document.body.classList.contains('atlas-adaptive-mobile');
   if (!mobile) {
@@ -2513,7 +2515,8 @@ function atlasViewportFrame(selection) {
   if (selection) {
     reserve($('historyReturn'), mobile ? 'top' : 'bottom');
     const manifest = document.querySelector('#notes .manifest'), hud = document.querySelector(mobile ? '#notes .hud' : '#notes > .hud');
-    reserve(manifest, 'side'); reserve(hud, mobile ? 'bottom' : 'top');
+    const sideHud = mobile && chrome?.mobileLayout === 'landscape' && plan.classList.contains('atlas-group-selected');
+    reserve(manifest, 'side'); reserve(hud, sideHud ? 'side' : mobile ? 'bottom' : 'top');
     const inspect = $('inspect');
     const modal = mobile && document.body.classList.contains('atlas-mobile-overlay');
     if (inspect && !inspect.hidden && !modal) reserve(inspect, inspect.getBoundingClientRect().width > width * .65 ? 'bottom' : 'side');
@@ -2568,7 +2571,7 @@ function atlasFitScene(remeasure) {
     sc.gateL.forEach(gate => { if (gate.asks.length) include(gate.x, gate.y, 14, 14, 14); });
     bounds = window.CovenAtlasViewport.projectedBounds(footprints);
   }
-  const target = window.CovenAtlasViewport.fit(bounds, {width, height, frame: frame || atlasViewportFrame(false), fill: .94, minZoom: ZMIN, maxZoom: 6});
+  const target = window.CovenAtlasViewport.fit(bounds, {width, height, frame: frame || atlasViewportFrame(false), fill: frame ? .94 : 1, minZoom: ZMIN, maxZoom: 6});
   Object.assign(camT, {zoom: target.zoom, px: target.px, py: target.py});
   atlasAutoFit = true; saveView(); kick();
 }
@@ -3424,7 +3427,7 @@ function project() {
     s.label.style.visibility = '';
     s.disc.setAttribute('r', f(badgeRadius));
     s.rings.g.setAttribute('transform', 'scale(' + (badgeRadius / 20) + ')');
-    s.glyph.setAttribute('transform', 'scale(' + f(badgeRadius / 12.5) + ')');
+    s.glyph.setAttribute('transform', 'scale(' + f(badgeRadius / 12) + ')');
     s.hit.setAttribute('r', f(clamp(minHit / 2, badgeRadius + 2, 34)));
     s.badge.setAttribute('transform', `translate(${f(badge[0])} ${f(badge[1])})`);
     s.bsx = badge[0]; s.bsy = badge[1]; s.cx = s.x; s.cy = s.y; s.ry = s.R;

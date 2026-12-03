@@ -9,7 +9,7 @@ const browser = await ({chromium, webkit}[engine]).launch();
 after(() => browser.close());
 const project = 'psyche-build';
 const start = Date.parse('2026-11-28T12:00:00Z');
-const records = [];
+const records = [{t:start, type:'project.founded', name:project}];
 for (let i = 1; i <= 128; i++) {
   const mission = 'mission-' + i;
   records.push({t:start, type:'mission.opened', mission, name:'Assignment ' + i});
@@ -124,7 +124,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       const partial = {t:start,type:'mission.opened',mission:'fragment',name:'Partial mission'};
       await at('#traceFile').setInputFiles({name:'fragment.jsonl',mimeType:'text/plain',buffer:Buffer.from(JSON.stringify(partial))});
       await open();
-      await missions.filter({hasText:/^1$/}).waitFor();
+      await missions.filter({hasText:/^Unknown \(1 recorded\)$/i}).waitFor();
       assert.match(await agents.innerText(),/^Unknown$/i,'unobserved delegated-agent count stays unknown');
       await close();
       assert.deepEqual(errors,[]);

@@ -40,7 +40,7 @@
     const marks = $('projectEvidenceMarks'), blockers = $('projectEvidenceBlockers');
     const node = (tag, text) => { const el = document.createElement(tag); if (text != null) el.textContent = text; return el; };
     const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
-    let pointed = '', openKey = '', opener, previousWorld, previousApplied, previousSkipped, previousProject, lastScope;
+    let pointed = '', openKey = '', opener, previousProject, previousSnapshot, dialogSnapshot, lastScope;
     function chosen() {
       return scope() === 'coven' && pointed && getProject(pointed) || current();
     }
@@ -76,8 +76,9 @@
       }
       $('projectEvidenceNoMarks').hidden = !!marks.children.length;
     }
-    function drawDialog(project) {
-      const snapshot = summarize(project, queue), tally = counts(snapshot);
+    function drawDialog(project, snapshot) {
+      dialogSnapshot = snapshot;
+      const tally = counts(snapshot);
       set($('projectEvidenceTitle'), project.key + ' evidence');
       set($('projectEvidenceMissions'), tally.missions);
       set($('projectEvidenceAgents'), tally.agents);
@@ -101,11 +102,19 @@
       if (lastScope !== nextScope) pointed = '';
       lastScope = nextScope;
       if (preferred && nextScope === 'coven') pointed = preferred;
+      if (dialog.open) {
+        const shown = getProject(openKey);
+        if (!shown) close();
+        else {
+          const latest = summarize(shown, queue);
+          if (dialogSnapshot !== latest) drawDialog(shown, latest);
+        }
+      }
       const project = chosen();
       if (!project) return;
-      if (previousProject === project && previousWorld === project.world && previousApplied === project.applied && previousSkipped === project.skippedEvents) return;
-      previousWorld = project.world; previousApplied = project.applied; previousSkipped = project.skippedEvents; previousProject = project;
       const snapshot = summarize(project, queue);
+      if (previousProject === project && previousSnapshot === snapshot) return;
+      previousProject = project; previousSnapshot = snapshot;
       summary.dataset.project = project.key;
       set($('projectHealthName'), project.key);
       set($('projectHealthStatus'), snapshot.health);
@@ -113,7 +122,6 @@
       blocker.hidden = !snapshot.blocker;
       set(blocker, snapshot.blocker);
       $('summary').title = [snapshot.health, snapshot.blocker].filter(Boolean).join(' · ');
-      if (dialog.open && getProject(openKey)) drawDialog(getProject(openKey));
     }
     function close() {
       dialog.close();
@@ -122,7 +130,7 @@
     }
     function open(project, from) {
       opener = from; openKey = project.key;
-      marks.replaceChildren(); drawDialog(project); dialog.showModal();
+      marks.replaceChildren(); drawDialog(project, summarize(project, queue)); dialog.showModal();
       $('closeProjectEvidence').focus({preventScroll:true});
     }
     trigger.onclick = () => open(chosen(), trigger);

@@ -91,6 +91,12 @@ node --test tests/reader-model.test.cjs tests/reader-navigation.test.cjs tests/f
 node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-reader-results --only reader-views-qa
 ```
 
+### Project health and evidence
+
+The map and Psyche Project tab both open the same Project evidence drawer. The Project totals are exact for the local simulation and for a complete recording starting at Project founding. For a partial recording the drawer distinguishes the marks it can show from the total it cannot establish. A working or idle agent has no implied health status. Every current agent must have an explicit healthy report before the summary can say “All agents healthy.” Blockers use the recorded approval request and approver independently of health.
+
+Extend the [Project evidence model](dist/project-evidence.js) when changing the meaning of a summary field. Run `node --test tests/project-evidence.test.cjs` and use `--only project-health-qa,priority-approval-qa` in the browser matrix to check the Project summary, evidence drawer and priority dialog at their normal entry points.
+
 ### Approval dialogs and recording recovery
 
 The lock opens the oldest pending request in scope and keeps that request selected while the dialog is open. User, device and approver come from the opening event. A missing identity reads “Not recorded.” Hold and Allow once decide that request in the simulation. Other response sends a contextual reply while leaving the decision pending. Open inbox shows the full queue.
