@@ -94,7 +94,8 @@ try {
             await l('#atlasCustomCount').fill('8');
             await act(page.getByRole('button',{name:'Set total'}));
             await l('#atlasSidebar').waitFor({state:'hidden'});
-            await act(l('#needBtn'));
+            await act(l('#approvalPriority'));
+            await act(l('#approvalInbox'));
             await l('#queueFilter').fill('Write outside');
             const duplicates=await rows.evaluateAll(ns=>ns.map(n=>JSON.parse(n.dataset.key)));
             assert.equal(duplicates.length,2);

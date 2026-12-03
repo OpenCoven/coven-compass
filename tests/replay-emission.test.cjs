@@ -40,6 +40,7 @@ function fixture(playing) {
   const projects = { active: project('active'), other: project('other'), recorded: project('recorded', true) };
   let refreshes = 0;
   const context = vm.createContext({
+    readerPin: null, readerState: null,
     projects, active: 'active', cursor: 1000, live: false, playing,
     newWorld, window: {}, fxFor() {}, STRUCT: new Set(),
     SimModel: loadSimulationModel({ normBrief: () => null }),

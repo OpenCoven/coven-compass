@@ -156,7 +156,7 @@ function formFixture() {
     },
   };
   const context = load(['setMissionName', 'syncMissionEditor', 'setBriefExpanded', 'drawNew', 'openNew', 'closeNew', 'successOk'], {
-    ...f, stage, nm, cz, cur: () => project, active: 'brand', atlasScope: 'project',
+    ...f, readerState: null, stage, nm, cz, cur: () => project, active: 'brand', atlasScope: 'project',
     canAct: () => actionable,
     sc: {far: false}, select() {}, setView() {}, setLead() {}, drawBriefForm() {},
     window: {CovenMobileUI: mobileUI},

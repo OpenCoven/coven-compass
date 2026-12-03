@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {createInspection} = require('../dist/attempt.js');
+const {createInspection} = require('../experimental/mission-attempt/attempt.js');
 const selection = {principalId: 'owner-a', missionId: 'm', attemptId: 'a'};
 const verified = {...selection, verdict: 'verified', receiptDigest: 'sha256:' + 'a'.repeat(64), report: '9 days'};
 

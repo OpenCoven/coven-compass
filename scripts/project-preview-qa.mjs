@@ -9,6 +9,25 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
+// A crowded map moves a mission's task action from its SVG tray into the caption list.
+function taskAction(page, project, mission) {
+  const tray = page.locator('.atlas-mission-group[data-m="' + mission + '"] .mission-tasks:visible');
+  const key = JSON.stringify([project, mission]);
+  const caption = page.locator(`#missionCaptions button[data-key='${key}'][data-tasks="true"]:visible`);
+  return tray.or(caption);
+}
+async function tapTasks(action) {
+  await action.scrollIntoViewIfNeeded();
+  const target = await action.evaluate(el => {
+    const box = (el.querySelector('.task-tray-hit') || el).getBoundingClientRect();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const reachable = [[x, y], [x, y - 21], [x, y + 21], [x - 21, y], [x + 21, y]].every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+    return {width: box.width, height: box.height, reachable};
+  });
+  assert.ok(target.width >= 43.9 && target.height >= 43.9 && target.reachable, JSON.stringify(target));
+  await action.tap();
+}
+
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test(`project previews and task groups at ${width}×${height}`, async () => {
     const page = await browser.newPage({viewport: {width, height}, reducedMotion: 'reduce', hasTouch: width < 500});
@@ -31,17 +50,19 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         await row.click();
       }
       const trays = page.locator('#plan .mission-tasks');
-      const tray = trays.first();
-      await tray.waitFor();
+      const tray = page.locator('.atlas-mission-group[data-m="m-1"] .mission-tasks');
+      const action = taskAction(page, 'psyche-build', 'm-1');
+      await action.waitFor();
       assert.equal(await trays.count(), 4);
       assert.equal(await page.locator('.lead-node.sel').count(), 0);
-      assert.ok(await tray.locator('.task-tray-bg').isVisible());
+      if (await tray.isVisible()) assert.ok(await tray.locator('.task-tray-bg').isVisible());
       assert.ok(await tray.locator('.task-cog').count() > 0);
-      assert.match(await tray.getAttribute('aria-label'), /tasks? on .+Open task list/);
-      if (width < 500) await tray.tap();
-      else { await tray.focus(); await page.keyboard.press('Enter'); }
+      assert.match(await tray.getAttribute('aria-label'), /5 tasks on Review readiness.*Open task list/);
+      if (width < 500) await tapTasks(action);
+      else { await action.focus(); await page.keyboard.press('Enter'); }
       await page.locator('#inspect [role="tab"][aria-selected="true"]').filter({hasText: 'Tasks'}).waitFor();
-      assert.ok(await page.locator('#inspect .tname').count() > 0);
+      assert.equal(await page.locator('#missionDetailTitle').textContent(), 'Review readiness');
+      assert.equal(await page.locator('#inspect .tname').count(), 5);
       // Import tasks with zero agents through the same supported UI as a local recording.
       await page.setViewportSize({width: 1440, height: 900});
       await page.goto(new URL('#/project/psyche-build', base).href);
@@ -176,7 +197,8 @@ test('mission browsing leaves space for the selected seal and the open Inbox rev
     await page.getByRole('button', {name: 'Inspect opening event'}).waitFor();
     assert.equal(await page.locator('#queueDetail').getByRole('button', {name: 'Allow once'}).count(), 0);
     await page.locator('#queueClose').click();
-    await page.locator('#needBtn').click();
+    await page.locator('#approvalPriority').click();
+    await page.locator('#approvalInbox').click();
     await page.locator('#notif .nrow').filter({hasText: 'Source survey'}).first().click();
     await page.locator('#notif .cf').waitFor();
     assert.equal(await page.getByRole('button', {name: 'Allow once', exact: true}).isVisible(), true);
@@ -254,18 +276,22 @@ test('selected mission captions pair status with an actionable task count at des
       const state = group.locator('.atlas-mission-state'), tasks = group.locator('.mission-tasks');
       assert.equal(await state.textContent(), 'In progress');
       assert.match(await tasks.getAttribute('aria-label'), /3 tasks on Rebuild UI specimens: Build examples · Cody, Build registry · Cody, Run visual checks · Charm/);
-      await page.waitForFunction(() => {
-        const group = document.querySelector('.atlas-mission-group.atlas-mission-current');
-        const box = sel => group.querySelector(sel).getBoundingClientRect();
-        const title = box('.lead-name'), state = box('.atlas-mission-state'), tasks = box('.task-tray-hit');
-        return title.bottom <= Math.min(state.top, tasks.top) && state.right <= tasks.left &&
-          Math.abs(state.top + state.height / 2 - tasks.top - tasks.height / 2) < 2;
-      });
-      if (width < 500) {
-        const box = await group.locator('.task-tray-hit').boundingBox();
-        assert.ok(box.width >= 43.9 && box.height >= 43.9);
-        await tasks.tap();
-      } else { await tasks.focus(); await page.keyboard.press('Enter'); }
+      const action = taskAction(page, 'ui', 'm-1');
+      await action.waitFor();
+      if (await tasks.isVisible()) {
+        await page.waitForFunction(() => {
+          const group = document.querySelector('.atlas-mission-group.atlas-mission-current');
+          const box = sel => group.querySelector(sel).getBoundingClientRect();
+          const title = box('.lead-name'), state = box('.atlas-mission-state'), tasks = box('.task-tray-hit');
+          return tasks.width > 0 && title.bottom <= Math.min(state.top, tasks.top) && state.right <= tasks.left &&
+            Math.abs(state.top + state.height / 2 - tasks.top - tasks.height / 2) < 2;
+        });
+      } else {
+        assert.match(await action.innerText(), /Rebuild UI specimens/);
+        assert.match(await action.innerText(), /In progress · 3 tasks/);
+      }
+      if (width < 500) await tapTasks(action);
+      else { await action.focus(); await page.keyboard.press('Enter'); }
       await page.getByRole('tab', {name:'Tasks', selected:true}).waitFor();
       assert.deepEqual(await page.locator('#inspect .tname').allTextContents(), ['Build examples', 'Build registry', 'Run visual checks']);
     } finally { await page.close(); }
@@ -858,7 +884,7 @@ test('a narrow overview return fits the settled stage without rebuilding for the
     const overviewHeight = await page.locator('#stage').evaluate(el => el.clientHeight);
     const initialTile = await tile.boundingBox();
     await tile.tap();
-    await page.locator('.mission-tasks').first().waitFor();
+    await taskAction(page, 'psyche-build', 'm-1').waitFor();
     await page.waitForFunction(height => document.body.dataset.atlasScope === 'project' && document.getElementById('stage').clientHeight < height, overviewHeight);
     const before = await page.locator('#stage').evaluate(el => el.clientHeight);
     await page.evaluate(() => {

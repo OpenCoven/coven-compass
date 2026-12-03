@@ -71,3 +71,27 @@ test('a decision link identifies one applied resolution for the Project-local re
     assert.equal(decisionAt(events,events.length,request),null);
   }
 });
+
+test('priority selects the oldest open request with deterministic Project and request ties', () => {
+  const {priority, attribution} = require('../dist/review-queue.js');
+  const alpha = project('First'), beta = project('Second');
+  for (const p of [alpha, beta]) p.world.asks.get('q/1').t = 4;
+  const earlier = {...beta.world.asks.get('q/1'), id: 'old', t: 2};
+  beta.world.asks.set('old', earlier);
+  const ps = {beta, alpha};
+  assert.equal(priority(ps).request, earlier);
+  assert.equal(priority(ps, 'alpha').key, 'alpha');
+  earlier.status = 'held';
+  assert.equal(priority(ps).key, 'alpha');
+  const tied = {...alpha.world.asks.get('q/1'), id: 'a'};
+  alpha.world.asks.set('a', tied);
+  assert.equal(priority(ps).request, tied);
+  alpha.trace = [
+    {type:'gate.requested', ask:'a', t:4, mission:'other', user:'Wrong'},
+    {type:'gate.requested', ask:'a', t:4, mission:'m/1', user:'Val', device:'Test tablet', approver:'Evidence lead'},
+  ];
+  alpha.applied = 1;
+  assert.deepEqual(attribution(alpha,tied), {user:'Not recorded',device:'Not recorded',approver:'Not recorded'});
+  alpha.applied = 2;
+  assert.deepEqual(attribution(alpha,tied), {user:'Val',device:'Test tablet',approver:'Evidence lead'});
+});

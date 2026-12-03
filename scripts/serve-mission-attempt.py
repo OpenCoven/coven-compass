@@ -5,14 +5,14 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import socket
 import stat
-from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-DIST = Path(__file__).resolve().parents[1] / "dist"
+ASSETS = Path(__file__).resolve().parents[1] / "experimental" / "mission-attempt"
 FILES = {"/attempt.html": "text/html", "/attempt.js": "application/javascript", "/attempt.css": "text/css"}
 
 
@@ -35,11 +35,14 @@ def read_attempt(endpoint, selection):
         if len(raw) > 16384:
             raise ValueError("inspection too large")
         result = json.loads(raw)["result"]
-        if any(result.get(k) != v for k, v in selection.items()):
+        if not isinstance(result, dict) or any(result.get(k) != v for k, v in selection.items()):
             raise ValueError("selection changed")
         view = dict(selection, verdict=result["verdict"])
         if view["verdict"] == "verified":
-            view.update(report=result["report"], receiptDigest=result["receiptDigest"])
+            report, digest = result.get("report"), result.get("receiptDigest")
+            if not isinstance(report, str) or not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                raise ValueError("invalid receipt view")
+            view.update(report=report, receiptDigest=digest)
         elif view["verdict"] != "unresolved":
             raise ValueError("unknown verdict")
         return json.dumps(view).encode()
@@ -48,12 +51,13 @@ def read_attempt(endpoint, selection):
 
 
 def serve(endpoint, port):
-    unlock = secrets.token_urlsafe(32)
-    session = secrets.token_urlsafe(32)
+    authorization = "Bearer " + secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 15
+
         def log_message(self, *_args):
-            pass  # Request targets can contain owner-local identifiers or the bootstrap token.
+            pass  # Request targets can contain owner-local identifiers.
 
         def reply(self, status, body=b"", kind="text/plain", headers=()):
             self.send_response(status)
@@ -71,19 +75,16 @@ def serve(endpoint, port):
             uri = urlsplit(self.path)
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}" or self.headers.get("Sec-Fetch-Site") == "cross-site":
                 return self.reply(403)
-            if hmac.compare_digest(uri.path, "/open/" + unlock):
-                return self.reply(303, headers=[("Location", "/attempt.html"), ("Set-Cookie", f"compass_attempt={session}; HttpOnly; SameSite=Strict; Path=/")])
-            cookies = SimpleCookie(self.headers.get("Cookie", ""))
-            credential = cookies.get("compass_attempt")
-            if credential is None or not hmac.compare_digest(credential.value, session):
-                return self.reply(403)
             if uri.path in FILES:
-                return self.reply(200, (DIST / uri.path[1:]).read_bytes(), FILES[uri.path])
+                return self.reply(200, (ASSETS / uri.path[1:]).read_bytes(), FILES[uri.path])
             if uri.path != "/api/mission-attempt":
                 return self.reply(404)
+            credential = self.headers.get("Authorization", "").encode("latin-1")
+            if not hmac.compare_digest(credential, authorization.encode("ascii")):
+                return self.reply(403)
             try:
                 fields = parse_qs(uri.query, strict_parsing=True, max_num_fields=3)
-                if fields.keys() != {"principalId", "missionId", "attemptId"} or any(len(v) != 1 or not 0 < len(v[0]) <= 255 for v in fields.values()):
+                if fields.keys() != {"principalId", "missionId", "attemptId"} or any(len(v) != 1 or not re.fullmatch(r"[!-~]{1,255}", v[0]) for v in fields.values()):
                     raise ValueError("invalid inspection selection")
                 body = read_attempt(endpoint, {k: v[0] for k, v in fields.items()})
             except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException):
@@ -91,7 +92,7 @@ def serve(endpoint, port):
             self.reply(200, body, "application/json")
 
     with HTTPServer(("127.0.0.1", port), Handler) as server:
-        print(f"http://127.0.0.1:{server.server_port}/open/{unlock}", flush=True)
+        print(f"http://127.0.0.1:{server.server_port}/attempt.html#access={authorization.removeprefix('Bearer ')}", flush=True)
         server.serve_forever()
 
 
