@@ -1339,6 +1339,7 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
   color: var(--foreground); background: var(--card); font: inherit; overflow: auto;
 }
 #recordingPrompt::backdrop { background: rgb(0 0 0 / .72); }
+#app[data-reader-blocked] { visibility: hidden; }
 #missionHistory {
   box-sizing: border-box; width: min(46rem, calc(100% - 20px)); max-height: calc(100dvh - 24px);
   margin: auto; padding: 0; border: 1px solid var(--border-strong); border-radius: 14px;

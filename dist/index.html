@@ -3797,12 +3797,12 @@ stage.addEventListener('wheel', ev => {
 }, {passive: false});
 
 // ------------------------------------------------------------ chrome
-function go(k) {
+function go(k, preserveMoment = false) {
   if (!projects[k] || k === active) return;
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   const a = worldOf(active), b = worldOf(k), dx = b[0] - a[0], dy = b[1] - a[1];
   atlasScope = 'project'; atlasAutoFit = true; active = k;
-  enter(true);
+  enter(true, preserveMoment);
   cam.px = clamp(cam.px - dx, -PAN, PAN);
   cam.py = clamp(cam.py - dy, -PAN, PAN);
   if (cam.locked) { camT.px = cam.px; camT.py = cam.py; }
@@ -5116,7 +5116,8 @@ async function loadTrace(file, feedback = $('traceErr'), bookmark = null) {
   project.layoutDemo = target.layoutDemo;
   const fromPanel = $('traceBox').open;
   projects[key] = project;
-  enter(); atlasQueueFit(); atlasWriteRoute(true);
+  readerPin = null;
+  enter(); atlasQueueFit(); atlasWriteRoute(true, true);
   if (fromPanel) $('traceBox').firstElementChild.focus();
   return true;
 }
@@ -6914,7 +6915,7 @@ $('play').addEventListener('click', () => {
 $('speed').addEventListener('click', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; timelineUI(); });
 $('live').addEventListener('click', goLive);
 $('traceFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; loadTrace(f); });
-$('traceReset').addEventListener('click', () => { const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; enter(); atlasQueueFit(); atlasWriteRoute(true); });
+$('traceReset').addEventListener('click', () => { const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; readerPin = null; enter(); atlasQueueFit(); atlasWriteRoute(true, true); });
 
 // ------------------------------------------------------------ wiring
 ICON.stop = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3" fill="currentColor"/></svg>'; $('stopIc').innerHTML = ICON.stop;
@@ -6954,14 +6955,14 @@ function refresh() {
     if (focused && !focused.isConnected) atlasFocusSelection(false);
   }
 }
-function enter(preserveTime = false) {
+function enter(preserveTime = false, preserveMoment = false) {
   traceRead++;
   missionHistory.reset();
   const c = cur();
   if (cz.open && cz.edit) { cz.open = false; $('projectForm').hidden = true; }
   if (!preserveTime) { playing = false; live = !c.recorded; cursor = tEnd(c); }
   else if (live) { live = !c.recorded; cursor = tEnd(c); }
-  else if (c.recorded && cursor >= tEnd(c)) { cursor = tEnd(c); playing = false; }
+  else if (!preserveMoment && c.recorded && cursor >= tEnd(c)) { cursor = tEnd(c); playing = false; }
   c.pick = null; document.querySelectorAll('details.pill[open]').forEach(d => d.open = false);
   seekTimeline(cursor, true);
   leadSig = needsSig = streamSig = marksSig = lcSig = wardSig = traceSig = ''; insp.sig = '';
@@ -7267,13 +7268,13 @@ function atlasProjectGhost(gh, scale) {
     (pending ? ', ' + plural(pending, 'pending decision') + '. Press R to review requests' : '') + '. Open project';
   if (gh.g.getAttribute('aria-label') !== label) gh.g.setAttribute('aria-label', label);
 }
-function atlasOpenProject(k) {
+function atlasOpenProject(k, preserveMoment = false) {
   if (readerState && !atlasRestoringRoute) readerState.domain = null;
   if (!projects[k]) return false;
   const restoring = atlasRestoringRoute, locked = cam.locked; atlasRestoringRoute = true;
   if (locked) setLock(false);
   atlasScope = 'project'; atlasAutoFit = true; document.body.dataset.atlasScope = 'project'; document.body.classList.remove('atlas-browse-open');
-  if (k !== active) go(k);
+  if (k !== active) go(k, preserveMoment);
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   drawNew();
   atlasFitScene(false);
@@ -7433,10 +7434,10 @@ function currentAtlasHash() {
   const route = {scope: selected && readerState?.domain === 'coven' ? 'mission' : atlasScope === 'coven' ? 'coven' : selected ? 'mission' : 'project', project: active, mission: selected ? c.sel : null, familiar: c.fam, view: panelView, detail: c.detail || 'card'};
   return window.CovenMissionNavigation.format(route);
 }
-function atlasWriteRoute(replace) {
-  if (!atlasNavigationReady || atlasRestoringRoute || !window.CovenMissionNavigation) return;
+function atlasWriteRoute(replace, sourceChanged = false) {
+  if (!atlasNavigationReady || atlasRestoringRoute || readerState?.unavailable || !window.CovenMissionNavigation) return;
   const hash = currentAtlasHash();
-  if (location.hash !== hash) {
+  if (location.hash !== hash || (sourceChanged && location.search.includes('display='))) {
     try {
       const destination = reader && (location.search.includes('display=') || readerState.display !== 'map') ? readerURL(hash) : hash;
       history[replace ? 'replaceState' : 'pushState']({...(replace ? history.state : {}), covenNavigation: true}, '', destination);
@@ -7458,7 +7459,7 @@ function rememberDirectory(origin, surface, mission) {
   const {directory, scope, project, camera} = origin;
   history.replaceState({...history.state, discovery: {directory, scope, project, camera, surface, mission}}, '');
 }
-function atlasRestoreRoute(initial) {
+function atlasRestoreRoute(initial, preserveMoment = false) {
   if (!window.CovenMissionNavigation || (!initial && (!atlasNavigationReady || location.hash === atlasLastRoute))) return;
   if (!initial && window.CovenAtlas) {
     window.CovenAtlas.closeMissions(false);
@@ -7479,10 +7480,10 @@ function atlasRestoreRoute(initial) {
     if (!route || route.scope === 'coven' || !projects[route.project]) {
       if (!route) notice = 'That navigation link is not valid. Showing the Coven overview.';
       else if (route.scope !== 'coven') notice = 'That Project is not available in this simulation. Showing the Coven overview.';
-      if (discovery?.surface === 'results' && projects[discovery.project] && active !== discovery.project) go(discovery.project);
+      if (discovery?.surface === 'results' && projects[discovery.project] && active !== discovery.project) go(discovery.project, preserveMoment);
       atlasOverview();
     } else {
-      if (active !== route.project) go(route.project);
+      if (active !== route.project) go(route.project, preserveMoment);
       if (route.scope === 'mission' && cur().world.missions.has(route.mission)) {
         if (atlasScope === 'coven') atlasOpenProject(route.project);
         const M = cur().world.missions.get(route.mission), familiar = route.familiar && M.seats.includes(route.familiar) ? route.familiar : null;
@@ -7683,7 +7684,8 @@ function readerOpen(row, event) {
   const old = atlasRestoringRoute;
   atlasRestoringRoute = true;
   try {
-    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key);
+    const preserveMoment = !event && project !== cur() && applyReaderMoment(readerMoment());
+    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key, preserveMoment);
     readerState.domain = domain === 'coven' ? 'coven' : null;
     if (event) jumpTo(event.time, event.position);
     if (project.world.missions.has(row.id)) select(row.id, null, event ? 'card' : 'side', {focus: !event});
@@ -7718,10 +7720,25 @@ function requestReaderSources(sources, moment, staged) {
   readerState.unavailable = 'Load the original recording for ' + key + ' to view this evidence.';
   reader.update();
   $('recordingPromptTitle').textContent = 'Load recording · ' + key;
-  $('recordingPromptError').hidden = true;
-  if (!recordingPrompt.open) recordingPrompt.showModal();
-  $('chooseRecording').focus();
+  openReaderRecordingPrompt(true);
   return true;
+}
+function openReaderRecordingPrompt(canChoose) {
+  $('recordingPromptHelp').textContent = canChoose ? recordingHelp : readerState.unavailable;
+  $('recordingPromptError').hidden = true;
+  $('chooseRecording').hidden = !canChoose;
+  $('leaveRecording').textContent = 'Open Compass overview';
+  $('app').setAttribute('data-reader-blocked', '');
+  atlasLastRoute = location.hash;
+  if (!recordingPrompt.open) recordingPrompt.showModal();
+  $(canChoose ? 'chooseRecording' : 'leaveRecording').focus();
+}
+function blockReaderRoute(message) {
+  readerState.unavailable = message;
+  pendingBookmark = {reader: true};
+  $('recordingPromptTitle').textContent = 'Recording unavailable';
+  reader.update();
+  openReaderRecordingPrompt(false);
 }
 function restoreReaderRoute(initial) {
   const url = new URL(location.href), previousMoment = readerState?.moment;
@@ -7730,16 +7747,11 @@ function restoreReaderRoute(initial) {
   if (!initial) missionHistory.reset();
   if (recordingPrompt.open) closeRecordingPrompt();
   const sources = window.CovenReaderNavigation.sources(url, moment);
-  if (sources === null) {
-    readerState.unavailable = 'The recording reference is invalid. Open the original reader link or import the recording again.';
-    reader.update();
-    window.CovenAtlas.announce(readerState.unavailable, {visible: true});
-    return;
-  }
+  if (sources === null) return blockReaderRoute('The recording reference is invalid. Open the original reader link to retry.');
   if (requestReaderSources(sources, moment, new Map())) return;
+  if (url.searchParams.has('at') && !applyReaderMoment(moment)) return blockReaderRoute('This replay position is unavailable in the current recording.');
   readerRestoring = true;
   try {
-    readerState.unavailable = url.searchParams.has('at') && (!moment || !applyReaderMoment(moment)) ? 'This replay position is unavailable in the current recording.' : '';
     if (!moment && previousMoment) {
       readerPin = null;
       playing = false;
@@ -7747,7 +7759,7 @@ function restoreReaderRoute(initial) {
       cursor = tEnd(cur());
       seekTimeline(cursor, true);
     }
-    atlasRestoreRoute(initial);
+    atlasRestoreRoute(initial, !!moment);
     restoreReaderDomain();
     if (readerState.familiar !== (sc.hl || null)) covHl(readerState.familiar);
     drawNew();
@@ -7767,6 +7779,7 @@ function mountReader() {
 
 // A bookmark identifies local bytes and two exact events. Its fragment never contains trace fields.
 const recordingPrompt = $('recordingPrompt');
+const recordingHelp = $('recordingPromptHelp').textContent;
 let pendingBookmark = null;
 function nextRecordingKey() {
   const base = 'Local recording';
@@ -7778,6 +7791,10 @@ function closeRecordingPrompt() {
   pendingBookmark = null;
   traceRead++;
   if (recordingPrompt.open) recordingPrompt.close();
+  $('app').removeAttribute('data-reader-blocked');
+  $('chooseRecording').hidden = false;
+  $('leaveRecording').textContent = 'Cancel';
+  $('recordingPromptHelp').textContent = recordingHelp;
 }
 function resumeRecording(project, moment) {
   closeRecordingPrompt();
@@ -7804,7 +7821,7 @@ $('chooseRecording').onclick = () => $('bookmarkFile').click();
 $('bookmarkFile').onchange = event => {
   const file = event.target.files[0];
   event.target.value = '';
-  if (file && pendingBookmark) loadTrace(file, $('recordingPromptError'), pendingBookmark);
+  if (file && pendingBookmark && !$('chooseRecording').hidden) loadTrace(file, $('recordingPromptError'), pendingBookmark);
 };
 $('leaveRecording').onclick = () => {
   const readerPrompt = pendingBookmark?.reader;

@@ -1,5 +1,6 @@
 // Run beside the pinned Playwright install with URL, chromium|webkit, desktop|portrait|landscape, screenshots, timings file and Git revision.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {after, test} from 'node:test';
@@ -276,7 +277,7 @@ test('empty Project, explicit view and unavailable source',async()=>withPage(asy
   const unavailable=new URL('?display=compare#/project/psyche-build',base);
   unavailable.searchParams.set('at',JSON.stringify([project,999999,0]));
   await page.goto(unavailable.href);
-  await page.locator('.reader-empty').filter({hasText:/replay position is unavailable/i}).waitFor();
+  await page.locator('#recordingPrompt[open]').getByText(/replay position is unavailable/i).waitFor();
   assert.equal(await page.locator('.reader-budget').count(),0);
   await page.goto(new URL('?source=live&display=table#/coven',base).href);
   await page.locator('.pv-status[data-state="unavailable"]').waitFor();
@@ -309,7 +310,7 @@ test('Coven reload verifies both imported Projects before showing comparison val
     const recording=[
       {type:'mission.opened',name:'Shared proof',brief},
       {type:'mission.progress',usd:i+1}
-    ].map((event,index)=>JSON.stringify({...event,t:clock-2000+index,mission:'local'})).join('\n');
+    ].map((event,index)=>JSON.stringify({...event,t:clock-2000+index+i*100,mission:'local'})).join('\n');
     uploads.set(key,{name:'duplicate-name.jsonl',mimeType:'text/plain',buffer:Buffer.from(recording)});
   }
   await page.goto(new URL('#/project/'+ids[0],base).href);
@@ -354,6 +355,52 @@ test('Coven reload verifies both imported Projects before showing comparison val
   await dialog.waitFor({state:'hidden'});
   await verifySpend();
   assert.equal(page.url(),url);
+
+  await view(page,'timeline');
+  const event=page.locator('.reader-event'+tuple('local',ids[1])+'[data-position="2"]');
+  await event.click();
+  await page.locator('#historyClose').click();
+  await view(page,'compare');
+  const currentMoment=()=>JSON.parse(new URL(page.url()).searchParams.get('at'));
+  assert.deepEqual(currentMoment(),[ids[1],2,0]);
+  await page.locator('.reader-budget'+tuple('local',ids[0])+' .reader-mission').click();
+  await page.locator('#missionDetailTitle').filter({hasText:'Shared proof'}).waitFor();
+  assert.deepEqual(currentMoment(),[ids[1],2,0],'opening the shorter recording preserves the original anchor');
+  await verifySpend();
+  await page.goBack();
+  await page.locator('#inspect').waitFor({state:'hidden'});
+  await page.goForward();
+  await page.locator('#missionDetailTitle').waitFor();
+  assert.deepEqual(currentMoment(),[ids[1],2,0],'restoring the inspector preserves the original anchor');
+  await verifySpend();
+}));
+
+test('reader links update when replacing recordings without changing the route',async()=>withPage(async page=>{
+  await page.goto(new URL('?display=compare'+projectPath,base).href);
+  const file=page.locator('#traceFile');
+  const sources=()=>JSON.parse(new URL(page.url()).searchParams.get('files'));
+  for (const name of ['First recording','Replacement recording']) {
+    const buffer=Buffer.from(JSON.stringify({t:clock,type:'mission.opened',mission:'imported',name,brief}));
+    await file.setInputFiles({name:'evidence.jsonl',mimeType:'text/plain',buffer});
+    await page.locator('.reader-budget .reader-mission').filter({hasText:name}).waitFor();
+    assert.deepEqual(sources(),[[project,createHash('sha256').update(buffer).digest('hex')]]);
+  }
+}));
+
+test('unverified Map links withhold sample missions and approvals until recovery',async()=>withPage(async page=>{
+  for (const files of ['invalid',JSON.stringify([[project,'a'.repeat(64)]])]) {
+    const destination=new URL('?display=map'+projectPath,base);
+    destination.searchParams.set('files',files);
+    await page.goto(destination.href);
+    await page.locator('#recordingPrompt:modal').waitFor();
+    assert.ok(await page.locator('#app').isHidden());
+    assert.ok(await page.locator('#approvalPriority').isHidden());
+    assert.equal(await page.locator('#chooseRecording').isVisible(),files!=='invalid');
+    await page.getByRole('button',{name:'Open Compass overview'}).click();
+    await page.locator('#app').waitFor();
+    assert.equal(new URL(page.url()).hash,'#/coven');
+    assert.equal(new URL(page.url()).searchParams.has('files'),false);
+  }
 }));
 
 test('filtered selection names the active filter and can clear it',async()=>withPage(async page=>{
