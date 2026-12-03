@@ -20,10 +20,6 @@ For other changes, use the [source and focused checks](AGENTS.md#where-to-make-a
 
 The default familiar colors live in `FAM_DEF` in `dist/index.html`. The map and key use the same familiar identity, including saved colors. Workspace surface and selection styles live in `dist/atlas.css`, and the Seal lab uses `dist/seal-lab.css`. Run `node --test tests/familiar-map.test.cjs` when changing these colors.
 
-## Where to make a change
-
-The [editable source and focused check table](AGENTS.md#where-to-make-a-change) covers navigation, mobile, the simulation, projection sources and the map. Generated browser scripts are listed alongside their source modules.
-
 ## Verify a clean checkout
 
 Use Node 24 and Python 3.10+. From an isolated checkout of the revision under review, install the local secret hooks and pinned compiler, then run the check that leaves the checkout clean.
@@ -34,7 +30,7 @@ npm --prefix src ci
 node scripts/verify-all.mjs --check
 ```
 
-Serve `dist/` with `python3 -m http.server 18433 --bind 127.0.0.1 --directory dist`. If that port is busy, choose a free port and use it in both the server and runner commands. From the checkout, run `node scripts/verify-served.mjs http://127.0.0.1:18433/ <commit>` before capturing browser evidence. Install the browser tools outside the repository using the [browser QA runner setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:18433/ --out <dir>`. It checks the served revision itself and records the browser versions, each job's command, exit code and counts in one evidence file.
+Serve `dist/` on port 8000 using the [local preview command](README.md#run-compass-locally). If a preview is already running, confirm which checkout it serves. From the candidate checkout, run `node scripts/verify-served.mjs http://127.0.0.1:8000/ HEAD` before capturing browser evidence. Follow the [external browser setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:8000/ --out <dir>`. The matrix writes the served revision, browser versions, commands and results to its evidence file. Close temporary preview servers after verification.
 
 ## Verify the README walkthrough
 
