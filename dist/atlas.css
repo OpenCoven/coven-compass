@@ -1436,8 +1436,9 @@ body.atlas-adaptive-mobile #historyReturn {
 body.atlas-enhanced[data-atlas-scope="coven"] .plan-head .workspace-urgent { display: flex; }
 body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { display: none; }
 #reviewQueue {
+  --queue-gutter: clamp(14px, 3vw, 22px);
   box-sizing: border-box;
-  inline-size: min(32rem, calc(100vw - 20px));
+  inline-size: min(34rem, calc(100% - 20px));
   max-block-size: calc(100dvh - 20px);
   margin: auto;
   padding: 0;
@@ -1448,24 +1449,24 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 }
 #reviewQueue[open] { display: flex; flex-direction: column; }
 #reviewQueue::backdrop { background: rgb(8 8 12 / 72%); }
-.queue-head { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 12px; align-items: start; padding: 16px 18px; background: var(--card-raised); border-bottom: 1px solid var(--border); }
+.queue-head { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px 12px; align-items: start; padding: 16px var(--queue-gutter); background: var(--card-raised); border-bottom: 1px solid var(--border); }
 .queue-context, .queue-scope { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .queue-context { flex-wrap: wrap; gap: 4px 10px; color: var(--muted-foreground); font-size: 12px; }
 .queue-scope i { display: grid; color: var(--primary); }
 .queue-scope svg { width: 15px; height: 15px; }
 #queueScope, #queueHeading, #queueStatus { overflow-wrap: anywhere; }
-#queueSource { padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 11px; line-height: 1.3; }
-#queueHeading { margin: 0; font-size: 20px; line-height: 1.22; }
+#queueSource { padding: 3px 8px; border-radius: 20px; font-size: 11px; line-height: 1.25; background: var(--well); color: var(--muted-foreground); }
+#queueHeading { margin: 0; font-size: 1.45em; line-height: 1.22; letter-spacing: -.02em; text-wrap: balance; }
 #queueClose { grid-column: 2; grid-row: 1 / span 2; }
-#queueTools { position: relative; margin: 14px 16px 0; }
+#queueTools { position: relative; margin: 14px var(--queue-gutter) 0; }
 #queueTools::before { content: ''; position: absolute; left: 13px; top: calc(50% - 6px); width: 9px; height: 9px; border: 1.5px solid var(--muted-foreground); border-radius: 50%; pointer-events: none; }
 #queueTools::after { content: ''; position: absolute; left: 22px; top: calc(50% + 4px); width: 5px; height: 1.5px; background: var(--muted-foreground); transform: rotate(45deg); pointer-events: none; }
 #queueFilter { box-sizing: border-box; width: 100%; min-height: 38px; padding: 7px 10px 7px 35px; background: var(--well); border: 1px solid var(--border-strong); border-radius: 7px; color: var(--foreground); font: inherit; }
-#queueStatus { margin: 0; padding: 10px 18px; color: var(--muted-foreground); font-size: 12px; line-height: 1.45; }
+#queueStatus { margin: 0; padding: 10px var(--queue-gutter); color: var(--muted-foreground); font-size: 12px; line-height: 1.45; }
 #queueOutcome:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 16px 12px; padding: 8px 10px; background: var(--card-raised); border-inline-start: 2px solid var(--primary); }
 #queueOutcomeText { flex: 1 1 150px; overflow-wrap: anywhere; }
 #queueViewDecision { min-height: 36px; }
-#queueList, #queueDetail { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+#queueList { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--queue-gutter) 16px; }
 #queueList:empty { padding: 0; }
 #queueList h3 { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--primary); margin: 12px 0 6px; }
 #queueList .queue-count { min-width: 18px; padding: 0 5px; border-radius: 9px; font: 500 10.5px/18px var(--f-mono); text-align: center; color: var(--muted-foreground); background: var(--card-raised); box-shadow: inset 0 0 0 1px var(--border); }
@@ -1486,23 +1487,54 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 }
 .queue-row + .queue-row { margin-top: 4px; }
 .queue-mark { grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--primary); background: color-mix(in srgb,currentColor 9%,var(--card)); }
-.queue-limit .queue-mark { color: var(--warn); }
+.queue-limit .queue-mark { color: var(--warn, var(--fam-cody)); }
 .queue-mark svg { width: 17px; height: 17px; }
 .queue-row b, .queue-meta { grid-column: 2; line-height: 1.35; }
 .queue-row b { align-self: end; font-size: 14px; font-weight: 560; }
 .queue-meta { align-self: start; font-size: 12px; color: var(--muted-foreground); }
 .queue-row::after { content: ''; grid-column: 3; grid-row: 1 / span 2; width: 6px; height: 6px; border: solid var(--muted-foreground); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
 .queue-row:hover, .queue-row:focus-visible { border-color: var(--border-strong); background: color-mix(in srgb,var(--primary) 6%,var(--card-raised)); }
-#queueDetail > .btn { margin: 0 4px 5px 0; }
-#queueDetail > p { margin-block: 8px; line-height: 1.5; }
-#queueDetail .cf { position: static; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-raised); box-shadow: none; }
+#queueDetail:not([hidden]) { display: flex; flex-direction: column; min-block-size: 0; }
+.queue-body { display: grid; gap: 16px; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: 16px var(--queue-gutter) 20px; overflow-wrap: anywhere; }
+.queue-kind { display: flex; align-items: center; gap: 7px; font-size: .87em; font-weight: 600; }
+.queue-kind .queue-mark { width: 26px; height: 26px; border-radius: 7px; }
+.queue-facts { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
+.queue-facts dt, .queue-label, .queue-note { color: var(--muted-foreground); font-size: .87em; }
+.queue-facts dd { margin: 3px 0 0; font-weight: 500; }
+.queue-payload { display: grid; gap: 5px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--well); }
+.queue-payload :is(code,p) { white-space: pre-wrap; line-height: 1.5; }
+.queue-payload code { font: .96em/1.5 var(--f-mono); }
+.queue-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 10px var(--queue-gutter); border-top: 1px solid var(--border); background: var(--card-raised); }
+.queue-actions .btn { min-height: 36px; max-width: 100%; white-space: normal; }
+.queue-actions .queue-back { color: var(--muted-foreground); background: transparent; border-color: transparent; box-shadow: none; }
+.queue-actions .queue-back:hover { color: var(--foreground); background: var(--card); }
+.queue-back::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+#queueDetail .cf { position: static; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card-raised); box-shadow: none; }
 #queueDetail .cf-l, #queueDetail .cf-r { padding-inline: 12px; }
 #reviewQueue :focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 @media (max-width: 600px) {
-  .queue-head { padding: 12px 14px; }
+  .queue-head { padding-block: 12px; }
   #queueFilter { min-height: 44px; font-size: 16px; }
   #reviewQueue .btn { min-height: 44px; }
   body[data-atlas-scope="coven"] #needTxt .w { display: none; }
+}
+@media (pointer: coarse) {
+  #reviewQueue .btn { min-height: 44px; }
+  #queueClose { min-width: 44px; }
+}
+@media (max-width: 26rem) {
+  #queueHeading { grid-column: 1 / -1; }
+  #queueClose { grid-row: 1; }
+  .queue-context { align-self: center; }
+  .queue-facts { grid-template-columns: 1fr; gap: 7px; }
+  .queue-facts > div { display: grid; grid-template-columns: 5rem minmax(0,1fr); gap: 8px; align-items: baseline; }
+  .queue-facts dd { margin: 0; }
+  .queue-actions { gap: 4px; }
+  .queue-actions .btn { flex-grow: 1; padding-inline: 6px; }
+}
+@media (max-height: 28rem) {
+  #reviewQueue:has(#queueDetail:not([hidden])) { display: block; overflow-y: auto; }
+  .queue-body { overflow: visible; }
 }
 @container left (min-width: 720px) {
   body[data-atlas-scope="coven"] .need-ctl .attn .w { display: inline; position: static; width: auto; height: auto; opacity: 1; margin-inline-end: 5px; }

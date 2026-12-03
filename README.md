@@ -26,7 +26,15 @@ Open [the local map](http://127.0.0.1:8000/). If the port is occupied, choose a 
 
 ![The Rebuild UI specimens inspector shows Mission goals, deliverables and resource limits.](docs/images/mission-inspector.png)
 
-3. Choose **← Results** (screen reader label **Back to search results**) to return to the matching mission with your query intact. Close the Projects drawer to see the map again.
+3. Choose **← Results** (screen reader label **Back to search results**) to return to the matching mission with your query intact. Close the Projects drawer, or press Esc, to see the map again.
+
+### Review a pending request
+
+1. Open **Projects**, replace the search with **Review readiness**, and choose the mission in **psyche-build**. With a keyboard, open Projects with Enter, type the name, press ↓ to focus the result, then press Enter.
+2. In the brief, choose **Review requests**. Filter by **Cody** and open **Write outside its locations**. The Mission inbox identifies the local simulation, requester, and requested path (`/native/ios/Config`).
+3. Choose **Inspect opening event** to see the simulated event that created the request. **Back to Inbox** restores the filtered list. Close the inbox to return to the same mission, then choose **← Results** to return to your Project search.
+
+To reproduce this walkthrough in Chromium and WebKit, follow the [clean-checkout browser setup](START_HERE.md#verify-a-clean-checkout) and add `--only mission-request-qa` to the matrix command.
 
 Mission templates are available under **Missions → New mission → Customize → Template**. [Compare the team workflows and their research sources](docs/mission-team-templates.md).
 
