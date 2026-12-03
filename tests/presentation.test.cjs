@@ -158,7 +158,7 @@ function presentationFixture() {
   const nearestGateDeclaration = source.match(/^const nearestGate =.*$/m)?.[0];
   assert.ok(nearestGateDeclaration, 'actual nearestGate declaration must exist');
   const context = loadFunctions(['applySel', 'select', 'covHl'], {
-    plan, sc, cur: () => c,
+    plan, sc, readerState: null, cur: () => c,
     openAsks: w => [...w.asks.values()].filter(q => q.status === 'open'),
     gateAng: (n, k) => -135 + k * 360 / n + 180 / n,
     COMPASS: { N: -90, E: 0, S: 90, W: 180 },
@@ -170,7 +170,7 @@ function presentationFixture() {
     drawStream() {}, syncLeads() {}, syncInspect() {}, drawLeadCard() {}, drawComposer() {}, drawCrumb() {},
     kick: () => { calls.kick++; },
     document: {activeElement: null}, narrow: {matches: false}, atlasNavigationReady: false,
-    atlasScope: 'project', atlasAutoFit: true, atlasFitScene() {}, atlasQueueFit() {},
+    active: 'sample', atlasScope: 'project', atlasAutoFit: true, atlasFitScene() {}, atlasQueueFit() {},
     atlasWriteRoute() {}, atlasFocusSelection() {},
     window: { CovenAtlas: { update: () => { calls.update++; } } },
   }, source, nearestGateDeclaration);

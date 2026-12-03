@@ -1004,6 +1004,7 @@ body.atlas-enhanced #misName { overflow-x: auto; }
   font: 400 13px/1.5 var(--f-body);
   color: var(--foreground);
 }
+body.atlas-adaptive-mobile .mission-caption[data-tasks="true"] { min-width: 44px; min-height: 44px; }
 .mission-caption b { color: var(--primary); font-variant-numeric: tabular-nums; }
 
 body.atlas-enhanced.atlas-adaptive-mobile:not([data-mobile-layout="landscape"]) .app:has(.mission-captions:not([hidden])) .stage {
@@ -1338,6 +1339,7 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
   color: var(--foreground); background: var(--card); font: inherit; overflow: auto;
 }
 #recordingPrompt::backdrop { background: rgb(0 0 0 / .72); }
+#app[data-reader-blocked] { visibility: hidden; }
 #missionHistory {
   box-sizing: border-box; width: min(46rem, calc(100% - 20px)); max-height: calc(100dvh - 24px);
   margin: auto; padding: 0; border: 1px solid var(--border-strong); border-radius: 14px;
@@ -1400,6 +1402,9 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
   .history-workspace { display: grid; grid-template-columns: 1.1fr 1fr; align-items: start; }
   .history-feed, #historyDetail { max-height: min(54dvh,36rem); box-sizing: border-box; overflow: auto; }
   #historyDetail { margin: 4px; }
+}
+@media (max-width: 500px) {
+  .history-context { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse), (max-width: 500px) {
   #missionHistory :is(.btn,summary) { min-height: 44px; box-sizing: border-box; }
@@ -2069,6 +2074,53 @@ dialog.capture-view { margin: auto; }
 .capture-result dt { color: var(--muted-foreground); }
 .capture-result dd { margin: 0; font-family: var(--f-mono, monospace); }
 
+/* When a group is open beside its conversation, reserve the map for its floor and HUD. */
+body.atlas-adaptive-mobile[data-mobile-overlay="psyche"]:has(#plan.atlas-group-selected) :is(#projectHealthSummary,#approvalPriority) { display: none; }
+
+@media (max-width: 420px) and (max-height: 650px) {
+  body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="project"][data-reader-display="map"] .app:has(.mission-captions:not([hidden])) .stage {
+    min-height: 184px; height: max(184px, calc(var(--mobile-stage-height) - 44px));
+  }
+  body.atlas-adaptive-mobile .mission-captions:not([hidden]) { max-height: 44px; }
+  body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="project"] .stage:has(#atlasCameraDock[hidden]):not(:has(#notes .hud)) #atlasFamiliars {
+    left: 4px; bottom: 50%; transform: translateY(50%); flex-direction: column; width: 53px;
+    max-height: calc(100% - 4px); padding: 1px; gap: 0; overflow: auto;
+  }
+  body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="project"] .stage:has(#atlasCameraDock[hidden]):not(:has(#notes .hud)) .atlas-familiar {
+    flex: none; flex-direction: column; justify-content: center; gap: 0; width: 100%; min-height: 44px; padding: 0;
+  }
+}
+
+/* Keep both status strips above the map in the same landscape row. */
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]),
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > #projectHealthSummary {
+  grid-column: span 2;
+}
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > .plan-body {
+  grid-column: span 3;
+}
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]) {
+  display: grid; grid-template-columns: 20px minmax(0,max-content) minmax(0,1fr); grid-template-rows: auto auto;
+  align-content: center; gap: 1px 5px; padding: 3px 6px;
+}
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-lock { grid-row: 1 / span 2; }
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority #approvalPriorityStatus { max-width: none; }
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-identity { grid-column: 2 / -1; margin: 0; }
+
+@media (max-height: 510px) {
+  body.atlas-adaptive-mobile[data-reader-display="map"][data-mobile-layout="landscape"] #projectHealthSummary {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 0 6px;
+  }
+  body.atlas-adaptive-mobile[data-mobile-layout="landscape"] #projectHealthSummary > strong { max-width: none; }
+  body.atlas-adaptive-mobile[data-mobile-layout="landscape"] #viewProjectEvidence { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+body.atlas-enhanced.atlas-adaptive-mobile[data-mobile-layout="landscape"]:has(#plan.atlas-group-selected) #notes .hud {
+  width: min(17rem, 44%); bottom: auto; top: 4px; max-height: calc(100% - 8px); overflow-y: auto;
+}
 .retained-attempts { display: grid; justify-items: start; gap: 8px; padding: 0 0 12px; }
 .retained-attempts p { margin: 0; color: var(--muted); }
 .retained-attempts a { text-decoration: none; }

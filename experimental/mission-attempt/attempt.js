@@ -33,10 +33,12 @@ function createInspection(read, render) {
 if (typeof module !== 'undefined') module.exports = {createInspection};
 if (typeof window !== 'undefined') {
   const element = id => document.getElementById(id);
+  let access;
   const inspector = createInspection(async selection => {
+    if (!access) return null;
     const response = await fetch('/api/mission-attempt?' + new URLSearchParams(selection), {
-      method: 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
-      headers: {Accept: 'application/json'}
+      method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error',
+      headers: {Accept: 'application/json', Authorization: 'Bearer ' + access}
     });
     if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) return null;
     return response.json();
@@ -50,11 +52,19 @@ if (typeof window !== 'undefined') {
   });
   function refresh() {
     const params = new URLSearchParams(location.hash.slice(1));
+    if (location.hostname !== '127.0.0.1' || document.hidden) return inspector.clear();
+    if (params.has('access')) {
+      const supplied = params.getAll('access');
+      access = supplied.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(supplied[0]) ? supplied[0] : null;
+      params.delete('access');
+      const clean = new URL(location.href);
+      clean.hash = params.toString();
+      history.replaceState(history.state, '', clean);
+    }
     const keys = ['principalId', 'missionId', 'attemptId'];
-    const local = ['127.0.0.1', '[::1]', 'localhost'].includes(location.hostname);
     const valid = keys.every(key => params.getAll(key).length === 1 &&
       /^[!-~]{1,255}$/.test(params.get(key)));
-    if (!local || document.hidden || !valid) return inspector.clear();
+    if (!valid) return inspector.clear();
     return inspector.open(Object.fromEntries(keys.map(key => [key, params.get(key)])));
   }
   addEventListener('pagehide', inspector.clear);

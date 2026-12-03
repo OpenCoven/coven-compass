@@ -625,10 +625,10 @@
     });
   }
 
-  async function readRetainedMission(fetcher) {
+  async function readRetainedMission(fetcher, access) {
     const response = await fetcher('/api/retained-mission', {
-      method: 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
-      headers: {Accept: 'application/json'},
+      method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error',
+      headers: {Accept: 'application/json', Authorization: 'Bearer ' + access},
     });
     if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) throw Error('Mission unavailable');
     const mission = await response.json();

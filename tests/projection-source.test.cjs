@@ -409,11 +409,12 @@ test('retained mission read uses the local owner session and rejects unavailable
   const read = P.readRetainedMission(async (url, options) => {
     assert.equal(url, '/api/retained-mission');
     assert.equal(options.method, 'GET');
-    assert.equal(options.credentials, 'same-origin');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.headers.Authorization, 'Bearer disposable-test-grant');
     assert.equal(options.cache, 'no-store');
     assert.equal(options.redirect, 'error');
     return Response.json(mission);
-  });
+  }, 'disposable-test-grant');
   assert.deepEqual(await read, mission);
   await assert.rejects(P.readRetainedMission(async () => Response.json({}, {status: 403})));
   await assert.rejects(P.readRetainedMission(async () => Response.json({...mission, attempts: ['bad\nkey']})));

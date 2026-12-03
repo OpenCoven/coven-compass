@@ -76,6 +76,19 @@ test('fit matches full-stage square SVG units and centers content in an asymmetr
   near(inset.scale, 2.3, 'padding is an extra screen-pixel inset');
 });
 
+test('fit preserves a one-pixel frame between fractional mobile overlays', () => {
+  const width = 390, height = 844;
+  const frame = safeFrame({ width, height, padding: 16, occluders: [
+    { edge: 'top', x: 0, y: 0, width, height: 121.67 },
+    { edge: 'bottom', x: 0, y: height - 757.71, width, height: 757.71 }
+  ] });
+  near(frame.height, 1);
+  const camera = fit({ x0: 0, x1: 100, y0: 0, y1: 100 }, { width, height, frame, fill: 1 });
+  near(camera.scale, .01);
+  near(width / 2 + (50 - camera.px) * camera.scale, frame.cx);
+  near(height / 2 + (50 - camera.py) * camera.scale, frame.cy);
+});
+
 test('clamped zoom still centers a small Project in an asymmetric safe frame', () => {
   const frame = {x: 450, y: 30, width: 400, height: 280};
   const camera = fit({x0: -5, y0: -5, x1: 5, y1: 5}, {width: 900, height: 340, frame, maxZoom: 3});

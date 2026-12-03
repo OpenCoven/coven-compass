@@ -1577,10 +1577,15 @@ body.atlas-enhanced #missionEditor > #empty {
   }
 }
 </style>
+<link rel="stylesheet" href="familiar-relationships.css">
+<link rel="stylesheet" href="reader-views.css">
+<link rel="stylesheet" href="priority-approval.css">
+<link rel="stylesheet" href="project-evidence.css">
 <link rel="stylesheet" href="atlas.css?v=ui-polish-2">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
+<link rel="stylesheet" href="modal-surfaces.css">
 </head><body>
 <p id="briefStorageWarning" class="brief-storage-warning" role="alert" hidden></p>
 
@@ -1596,7 +1601,7 @@ body.atlas-enhanced #missionEditor > #empty {
             <div class="ctl stop-ctl"><button class="stopb" type="button" id="stopBtn" aria-expanded="false" aria-controls="stopPop" hidden><i></i><span id="stopTxt">Stop</span></button></div>
           </div>
           <details class="workspace-tools" id="workspaceTools">
-            <summary title="Project tools" aria-label="Project tools">•••</summary>
+            <summary title="Project tools" aria-label="Project tools">Tools</summary>
             <div class="workspace-utilities">
           <div class="ctl crumb">
           <details class="pill" id="proj">
@@ -1611,13 +1616,13 @@ body.atlas-enhanced #missionEditor > #empty {
           </div>
           <div class="ctl" id="wardCtl">
           <details class="pill" id="ward">
-            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2l4 1.5v3.2c0 2.4-1.6 4.3-4 5.3-2.4-1-4-2.9-4-5.3V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span class="sr">Ward</span><span class="m q" id="wardN"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2l4 1.5v3.2c0 2.4-1.6 4.3-4 5.3-2.4-1-4-2.9-4-5.3V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Ward</span><span class="m q" id="wardN"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
             <div class="pill-body glass" id="wardBody"></div>
           </details>
           </div>
           <div class="ctl">
           <details class="pill" id="traceBox">
-            <summary class="btn"><span class="spark" id="traceSpark" aria-hidden="true"></span><span class="sr">Trace</span><span class="m" id="traceKind"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><span class="spark" id="traceSpark" aria-hidden="true"></span><span>Trace</span><span class="m" id="traceKind"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
             <div class="pill-body glass" id="traceBody" popover="manual">
               <div class="trace-heading"><span data-i="pulse"></span><h2>Trace</h2><span id="traceChip"></span><button type="button" id="traceClose" aria-label="Close trace" title="Close trace">×</button></div>
               <div class="trace-nav" role="group" aria-label="Trace view">
@@ -1665,7 +1670,6 @@ body.atlas-enhanced #missionEditor > #empty {
             </div>
             <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="keyModal" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
             <div class="ctl"><button type="button" id="lock" aria-pressed="false" aria-label="Lock the view"></button></div>
-            <span class="summary sr" id="summary"></span>
             <div class="ctl"><button type="button" id="footBtn" aria-pressed="true" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span id="footClock" hidden></span></button></div>
           </div>
             </div>
@@ -1676,7 +1680,17 @@ body.atlas-enhanced #missionEditor > #empty {
       <div class="cf-f"><span></span><button class="btn sm" type="button" id="stopNo">Cancel</button><button class="btn pri sm" type="button" id="stopYes">Stop project</button></div>
     </section>
         </div>
-        <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
+        <button type="button" id="approvalPriority" aria-haspopup="dialog" aria-controls="approvalDialog" hidden>
+          <svg class="approval-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2"/><rect x="4" y="8" width="12" height="9.5" rx="2"/><path d="M10 12v2"/></svg>
+          <strong id="approvalPriorityStatus">Awaiting approval<span id="approvalPriorityApprover"></span></strong><span id="approvalPriorityTitle"></span>
+          <span class="approval-identity"><span id="approvalPriorityUser"></span><span id="approvalPriorityDevice"></span></span>
+        </button>
+        <section id="projectHealthSummary" aria-label="Project summary">
+          <strong id="projectHealthName"></strong>
+          <span id="summary" role="status" aria-atomic="true"><span id="projectHealthStatus"></span><span id="projectHealthBlocker" hidden></span></span>
+          <button id="viewProjectEvidence" class="btn sm" type="button" aria-haspopup="dialog" aria-controls="projectEvidence">View evidence</button>
+          <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
+        </section>
         <div class="plan-body">
           <div class="stage" id="stage" tabindex="0" aria-label="Project view. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom. Press zero to fit.">
             <svg id="plan" tabindex="-1" viewBox="-392 -392 784 784" role="group" aria-label="Coven map. Arrow keys move between items. Home and End go to the first and last."></svg>
@@ -1716,7 +1730,7 @@ body.atlas-enhanced #missionEditor > #empty {
               <div class="nm-sec" id="nmLeadSec">
                 <span class="nm-l" id="nmLeadL">Mission lead</span>
                 <div class="nm-leads" id="nmLeads" role="radiogroup" aria-labelledby="nmLeadL"></div>
-                <details id="nmPermissions"><summary><span id="nmWardIcon" aria-hidden="true"></span>Lead permissions</summary><ul class="nm-terms" id="nmTerms"></ul></details>
+                <details id="nmPermissions"><summary><span id="nmWardIcon" aria-hidden="true"></span>Lead permissions<small class="disclosure-preview" id="nmLeadScope"></small></summary><ul class="nm-terms" id="nmTerms"></ul></details>
                 <section class="nm-overview" aria-labelledby="nmOverviewTitle"><h3 id="nmOverviewTitle">Mission preview</h3><b id="nmOverviewTemplate"></b><dl id="nmOverviewFacts"></dl></section>
               </div>
               <div class="nm-sec nm-settings"><div class="nm-section-head"><h3 class="nm-l">Mission brief</h3><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
@@ -1784,13 +1798,23 @@ body.atlas-enhanced #missionEditor > #empty {
   </main>
 </div>
 
+<dialog id="projectEvidence" aria-labelledby="projectEvidenceTitle">
+  <header><h2 id="projectEvidenceTitle"></h2><button type="button" class="btn sm" id="closeProjectEvidence">Close</button></header>
+  <div class="project-evidence-body">
+    <dl id="projectEvidenceCounts"><div><dt>Missions</dt><dd id="projectEvidenceMissions"></dd></div><div><dt>Delegated agents</dt><dd id="projectEvidenceAgents"></dd></div></dl>
+    <p id="projectEvidenceSource"></p>
+    <section><h3>Blockers</h3><ul id="projectEvidenceBlockers"></ul></section>
+    <section><h3>Agent marks</h3><p id="projectEvidenceNoMarks">No agent marks in the available records.</p><div id="projectEvidenceMarks"></div></section>
+  </div>
+</dialog>
+
 <dialog id="missionHistory" aria-labelledby="historyLabel historyTitle" aria-describedby="historySource">
   <header class="history-heading">
     <div><span id="historyLabel">Mission history</span><h2 id="historyTitle" tabindex="-1"></h2></div>
     <button class="btn" type="button" id="historyClose">Close</button>
   </header>
   <div class="history-content">
-    <div class="history-context"><p id="historySource"></p><details class="history-import"><summary>Source</summary><button class="btn" type="button" id="historyLoad">Load recording</button><input hidden type="file" id="historyFile" accept=".jsonl,.ndjson,.json,.txt"></details></div>
+    <div class="history-context"><p id="historySource"></p><details class="history-import"><summary>Recording source<small class="disclosure-preview">Change recording</small></summary><button class="btn" type="button" id="historyLoad">Load recording</button><input hidden type="file" id="historyFile" accept=".jsonl,.ndjson,.json,.txt"></details></div>
     <p id="historyWarning" hidden></p><p id="historyError" role="alert" hidden></p>
     <div class="history-toolbar"><p id="historyCount" role="status"></p><button class="btn" id="historyRangeToggle" aria-expanded="false" aria-controls="historyRange">Edit range</button></div>
     <section id="historyRange" hidden aria-label="Comparison range">
@@ -1815,6 +1839,11 @@ body.atlas-enhanced #missionEditor > #empty {
   <p id="recordingPromptError" role="alert" hidden></p>
   <div class="history-actions"><button class="btn" id="leaveRecording" type="button">Cancel</button><button class="btn pri" id="chooseRecording" type="button" autofocus>Choose recording</button></div>
   <input id="bookmarkFile" type="file" accept=".jsonl,.ndjson,.json,.txt" hidden>
+</dialog>
+<dialog id="approvalDialog" aria-labelledby="approvalHeading" aria-describedby="approvalSource">
+  <header class="queue-head"><span class="approval-label"><svg class="approval-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2"/><rect x="4" y="8" width="12" height="9.5" rx="2"/><path d="M10 12v2"/></svg>Awaiting approval</span><h2 id="approvalHeading" tabindex="-1"></h2><button type="button" class="btn x" id="approvalClose" aria-label="Close approval">×</button></header>
+  <div class="approval-body"><p id="approvalSource"></p><div id="approvalDecision"></div><dl class="queue-facts" id="approvalFacts"></dl></div>
+  <footer><button type="button" id="approvalInbox" class="btn">Open inbox</button></footer>
 </dialog>
 <dialog id="reviewQueue" aria-labelledby="queueHeading">
   <header class="queue-head">
@@ -1843,7 +1872,7 @@ body.atlas-enhanced #missionEditor > #empty {
     <div class="key-reader">
       <section class="key-panel" role="tabpanel" id="key-panel-map" aria-labelledby="key-tab-map" tabindex="0">
         <h3>Map symbols</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="kl" d="M5 3h10l2 2v10l-2 2H5l-2-2V5Z"/><text x="10" y="13" text-anchor="middle" fill="currentColor" font-size="9">3</text></svg></span><div><b>Project</b><p>Open the outline to explore a project. Its number counts the missions inside.</p></div></div>
+        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="kl" d="M5 3h10l2 2v10l-2 2H5l-2-2V5Z"/><path d="m10 7 3 3-3 3-3-3z" fill="currentColor"/></svg></span><div><b>Project</b><p>Open the outline to explore a project. At small scales, a diamond marks its position. Choose View evidence for mission and agent counts.</p></div></div>
 <div class="kz-r"><span class="kz-m"><svg viewBox="-9 -9 18 18" aria-hidden="true" style="color:var(--primary)"><circle r="8" fill="none" stroke="currentColor" stroke-opacity=".45"/><circle r="6.5" fill="none" stroke="currentColor" stroke-dasharray="26 15"/><use href="#crown" x="-5.4" y="-5.1" width="10.8" height="10.2" fill="currentColor"/></svg></span><div><b>Psyche</b><p>Open the crown to chat. The inner band tracks working agents. The outer band tracks missions waiting for you.</p></div></div>
 <div class="kz-r"><span class="kz-m" id="kzSealMark"></span><div><b>Mission</b><p>Select a seal to see its team. The cog button shows the task count and opens the list.</p></div></div>
 <div class="kz-r"><span class="kz-m"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1" fill="none" stroke="var(--attention)"/><path d="M9 6v6" stroke="var(--attention)"/></svg></span><div><b>Decision</b><p>Open the numbered gate to review requests waiting for you.</p></div></div></div>
@@ -1913,9 +1942,15 @@ body.atlas-enhanced #missionEditor > #empty {
 
 <script src="review-queue.js"></script>
 <script src="review-queue-ui.js"></script>
+<script src="priority-approval.js"></script>
+<script src="project-evidence.js"></script>
 <script src="map-focus.js"></script>
 <script src="control-tips.js"></script>
 <script src="simulation-model.js"></script>
+<script src="familiar-relationships.js"></script>
+<script src="reader-model.js"></script>
+<script src="reader-navigation.js"></script>
+<script src="reader-views.js"></script>
 <script src="mission-history.js"></script>
 <script src="mission-history-ui.js"></script>
 <script src="brief-policy.js"></script>
@@ -1927,28 +1962,56 @@ body.atlas-enhanced #missionEditor > #empty {
 // Select the projection before booting the renderer, so samples cannot stand in for another source.
 const requestedSource = new URLSearchParams(location.search).get('source');
 let retainedMission = null;
+let retainedAccess;
 const retainedProject = 'Retained missions';
 if (requestedSource === 'retained') {
   const app = document.getElementById('app');
   app.hidden = true;
-  const local = ['127.0.0.1', '[::1]', 'localhost'].includes(location.hostname);
-  try {
-    if (!local) throw Error('Local reader required');
-    retainedMission = await window.CovenProjection.readRetainedMission(window.fetch.bind(window));
-  } catch {
+  const launch = new URLSearchParams(location.hash.slice(1));
+  const supplied = launch.getAll('access');
+  if (supplied.length) history.replaceState(null, '', location.pathname + location.search);
+  const unavailable = () => {
+    app.hidden = true;
+    if (document.getElementById('retainedMissionError')) return;
     const alert = document.createElement('p');
+    alert.id = 'retainedMissionError';
     alert.setAttribute('role', 'alert');
     alert.className = 'retained-mission-error';
     alert.textContent = 'Retained mission unavailable.';
     document.body.appendChild(alert);
+  };
+  const read = () => window.CovenProjection.readRetainedMission(window.fetch.bind(window), retainedAccess);
+  try {
+    if (location.hostname !== '127.0.0.1' || supplied.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(supplied[0])) throw Error('Local reader grant required');
+    retainedAccess = supplied[0];
+    retainedMission = await read();
+  } catch {
+    unavailable();
     return;
   }
-  window.addEventListener('pagehide', () => { app.hidden = true; });
-  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) app.hidden = true;
-    else location.reload();
-  });
+  let readGeneration = 0;
+  const shelter = () => { readGeneration++; app.hidden = true; };
+  const revalidate = async () => {
+    shelter();
+    if (document.hidden) return;
+    const generation = readGeneration;
+    try {
+      const fresh = await read();
+      if (generation !== readGeneration) return;
+      if (JSON.stringify(fresh) !== JSON.stringify(retainedMission)) {
+        history.replaceState(null, '', location.pathname + location.search + '#access=' + retainedAccess);
+        location.reload();
+        return;
+      }
+      document.getElementById('retainedMissionError')?.remove();
+      app.hidden = false;
+    } catch {
+      if (generation === readGeneration) unavailable();
+    }
+  };
+  window.addEventListener('pagehide', shelter);
+  window.addEventListener('pageshow', event => { if (event.persisted) revalidate(); });
+  document.addEventListener('visibilitychange', revalidate);
   app.classList.add('retained-mission-view');
   app.hidden = document.hidden;
   if (!location.hash) history.replaceState(null, '', window.CovenMissionNavigation.format({
@@ -1967,7 +2030,7 @@ if (requestedSource === 'retained') {
 }
 const {detailVisible, primaryRequest, placeAnnotation, placeMissionCaption} = window.CovenAtlasPresentation;
 const NS = 'http://www.w3.org/2000/svg', RAD = Math.PI / 180;
-const FAMILIAR_RADIUS = 19, MAX_FAMILIAR_RADIUS = 25;
+const FAMILIAR_RADIUS = 19, MAX_FAMILIAR_RADIUS = 31;
 const taskPlaneWidth = count => Math.min(72, Math.max(18, 16 * Math.sqrt(count)));
 const S = 280, G = 22, LEAD_R = 160, C = 10.5;
 // A Project grows with its mission layout. Each side keeps a gap for its gate.
@@ -2212,15 +2275,15 @@ function briefSentence(b) {
 // where a mission stands against its brief, read from what the trace has recorded
 function briefState(w, M) {
   const b = M.brief; if (!b) return null;
-  const mins = Math.max(0, (w.t - M.t0) / 60000), val = k => k === 'minutes' ? mins : k === 'agents' ? (M.spawned || 0) : (M.prog[k] || 0);
+  const usage = k => window.CovenReaderModel.usage(w, M, k), val = k => usage(k) ?? 0, mins = val('minutes');
   const deliver = b.deliver.map(a => ({a, label: KIND[a.kind][0], state: M.art[a.kind] || 'pending'}));
   const floors = Object.keys(b.atLeast).map(k => ({k, label: FLOOR[k][0], have: val(k), need: b.atLeast[k], met: val(k) >= b.atLeast[k]}));
-  const caps = Object.keys(b.atMost).map(k => ({k, label: CAP[k][0], used: val(k), max: b.atMost[k], frac: val(k) / b.atMost[k]}));
+  const caps = Object.keys(b.atMost).map(k => ({k, label: CAP[k][0], used: usage(k), max: b.atMost[k], frac: usage(k) === null ? null : usage(k) / b.atMost[k]}));
   const total = floors.length + deliver.length, met = floors.filter(x => x.met).length + deliver.filter(x => x.state === 'delivered').length, tok = M.prog.tokens || 0, usd = M.prog.usd || 0;
   const mv = {time: fmtN('minutes', mins) + ' so far', targets: `${met} of ${total}`,
     efficiency: met ? fmtN('tokens', tok / met) + ' per target' : tok ? fmtN('tokens', tok) + ', no target yet' : 'No tokens yet',
     cost: met ? fmtN('usd', Math.round(usd / met * 100) / 100) + ' per target' : usd ? fmtN('usd', usd) + ', no target yet' : 'Nothing spent yet'};
-  return {deliver, floors, caps, measures: b.measure.map(k => ({k, label: MEASURE[k], value: mv[k]})), met, total, mins, worst: caps.slice().sort((x, y) => y.frac - x.frac)[0] || null};
+  return {deliver, floors, caps, measures: b.measure.map(k => ({k, label: MEASURE[k], value: mv[k]})), met, total, mins, worst: caps.filter(x => x.frac !== null).sort((x, y) => y.frac - x.frac)[0] || null};
 }
 const BR = (deliver, atLeast, atMost, measure) => ({deliver: deliver.map(([kind, formats, langs]) => ({kind, formats, langs: langs || []})), atLeast, atMost, measure: measure || ['time', 'targets', 'efficiency']});
 const SAMPLES = {
@@ -2305,7 +2368,7 @@ function sampleTrace(key, endT) {
       }
       const pool = ids.filter(a => !gateIds.includes(a));
       for (let k = 0; k < sx.idle && pool.length; k++) ev.push({t: at(d.span - 1 - rand() * 4.5), type: 'agent.state', agent: pool.splice(Math.floor(rand() * pool.length), 1)[0], state: 'idle'});
-      if (gateIds.length) ev.push({t: at(sx.ask.at), type: 'gate.requested', ask: 'q-' + (++qn), mission, familiar: sx.fam, gate: sx.ask.gate, agents: gateIds, title: sx.ask.title, detail: sx.ask.detail, reply: sx.ask.reply});
+      if (gateIds.length) ev.push({t: at(sx.ask.at), type: 'gate.requested', ask: 'q-' + (++qn), mission, familiar: sx.fam, gate: sx.ask.gate, agents: gateIds, title: sx.ask.title, detail: sx.ask.detail, reply: sx.ask.reply, user: 'Sample operator', device: 'Sample workstation', approver: 'Sample reviewer'});
     });
   });
   d.script.forEach(([m, e]) => { const o = Object.assign({t: at(m)}, e); if (o.m != null) { o.mission = 'm-' + (o.m + 1); delete o.m; } ev.push(o); });
@@ -2373,6 +2436,8 @@ function layoutOf(trace, formation = 'ring') {
 function makeProject(key, trace, recorded) {
   return {key, trace, recorded: !!recorded, world: newWorld(), applied: 0, layout: layoutOf(trace), sel: null, fam: null, detail: null, pick: null, ackN: 0, expanded: new Set()};
 }
+let projectEvidence = null;
+let reader = null, readerPin = null, readerState = null, readerRestoring = false;
 let atlasNavigationReady = false, atlasRestoringRoute = false, atlasLastRoute = '';
 function seek(c, t, quiet, through) {
   const {changed, reset, fresh} = SimModel.advance(c, t, through);
@@ -2464,7 +2529,8 @@ const canAct = (project = cur()) => live && !project.recorded;
 function seekTimeline(t, quiet, through) {
   let changed = false;
   Object.values(projects).forEach(c => {
-    if (seek(c, c.recorded ? Math.min(t, tEnd(c)) : t, quiet || c !== cur(), c === cur() ? through : undefined)) changed = true;
+    const exact = readerPin?.project === c && readerPin.time === t ? readerPin.position : undefined;
+    if (seek(c, c.recorded ? Math.min(t, tEnd(c)) : t, quiet || c !== cur(), c === cur() && through !== undefined ? through : exact)) changed = true;
   });
   return changed;
 }
@@ -2506,7 +2572,9 @@ function atlasViewportFrame(selection) {
   const chrome = document.body?.dataset;
   const sideControls = chrome?.mobileLayout === 'landscape' && chrome.atlasScope === 'project' && !selection;
   reserve($('atlasHeader'), sideControls ? 'left' : 'top');
-  reserve($('atlasFamiliars'), sideControls ? 'left' : 'bottom');
+  const familiarStrip = $('atlasFamiliars');
+  const verticalFamiliars = familiarStrip && familiarStrip.offsetWidth < familiarStrip.offsetHeight;
+  reserve(familiarStrip, sideControls || verticalFamiliars ? 'left' : 'bottom');
   reserve($('atlasCameraDock'), 'bottom');
   const mobile = document.body && document.body.classList.contains('atlas-adaptive-mobile');
   if (!mobile) {
@@ -2516,7 +2584,8 @@ function atlasViewportFrame(selection) {
   if (selection) {
     reserve($('historyReturn'), mobile ? 'top' : 'bottom');
     const manifest = document.querySelector('#notes .manifest'), hud = document.querySelector(mobile ? '#notes .hud' : '#notes > .hud');
-    reserve(manifest, 'side'); reserve(hud, mobile ? 'bottom' : 'top');
+    const sideHud = mobile && chrome?.mobileLayout === 'landscape' && plan.classList.contains('atlas-group-selected');
+    reserve(manifest, 'side'); reserve(hud, sideHud ? 'side' : mobile ? 'bottom' : 'top');
     const inspect = $('inspect');
     const modal = mobile && document.body.classList.contains('atlas-mobile-overlay');
     if (inspect && !inspect.hidden && !modal) reserve(inspect, inspect.getBoundingClientRect().width > width * .65 ? 'bottom' : 'side');
@@ -2571,7 +2640,7 @@ function atlasFitScene(remeasure) {
     sc.gateL.forEach(gate => { if (gate.asks.length) include(gate.x, gate.y, 14, 14, 14); });
     bounds = window.CovenAtlasViewport.projectedBounds(footprints);
   }
-  const target = window.CovenAtlasViewport.fit(bounds, {width, height, frame: frame || atlasViewportFrame(false), fill: .94, minZoom: ZMIN, maxZoom: 6});
+  const target = window.CovenAtlasViewport.fit(bounds, {width, height, frame: frame || atlasViewportFrame(false), fill: frame ? .94 : 1, minZoom: ZMIN, maxZoom: 6});
   Object.assign(camT, {zoom: target.zoom, px: target.px, py: target.py});
   atlasAutoFit = true; saveView(); kick();
 }
@@ -2612,6 +2681,8 @@ function buildCovenLayer(layout) {
   sc.world = svgEl('g', {class: 'atlas-overview'});
   // Every project has the same overview representation. Position expresses containment and coordination.
   const cv = sc.cov = {links: []};
+  const defs = svgEl('defs', {}, sc.world);
+  cv.projectMarker = svgEl('path', {id: 'atlas-project-marker', d: 'M0 -1L1 0 0 1 -1 0Z'}, defs);
   cv.roadG = svgEl('g', {class: 'atlas-roads'}, sc.world); cv.laneG = svgEl('g', {class: 'atlas-lanes'}, sc.world);
   cv.g = svgEl('g', {class: 'hub'}, sc.world);
   cv.marker = coordinationMarker(cv.g);
@@ -2630,7 +2701,7 @@ function buildCovenLayer(layout) {
         ev.preventDefault(); ev.stopPropagation(); openProjectReview(k);
       }
     });
-    rec.aggregate = svgEl('text', {class: 'atlas-aggregate', 'aria-hidden': 'true'}, g);
+    rec.aggregate = svgEl('use', {class: 'atlas-aggregate', href: '#atlas-project-marker', 'aria-hidden': 'true'}, g);
     rec.title = svgEl('title', {}, g);
     g.addEventListener('click', ev => { ev.stopPropagation(); atlasOpenProject(k); });
     atlasFocusable(g, k + ', Project', () => {
@@ -2676,7 +2747,9 @@ function positionCovenLayer(layout) {
     const at = run => run.map(([px, py]) => (x + px).toFixed(1) + ',' + (y + py).toFixed(1)).join(' ');
     ghost.floor.setAttribute('points', at(outline));
     ghost.wall.setAttribute('d', boundary.map(run => 'M' + at(run)).join(' '));
-    for (const text of [ghost.name, ghost.sub, ghost.aggregate]) text.setAttribute('x', x.toFixed(1));
+    for (const text of [ghost.name, ghost.sub]) text.setAttribute('x', x.toFixed(1));
+    ghost.aggregate.setAttribute('x', x.toFixed(1));
+    ghost.aggregate.setAttribute('y', y.toFixed(1));
     ghost.preview?.group.setAttribute('transform', `translate(${x} ${y})`);
   });
   sc.layoutSignature = layout.signature;
@@ -3013,9 +3086,9 @@ function syncCoven() {
   cv.scale = null;
   let agents = 0, need = 0, working = 0, waiting = 0, missions = 0;
   cv.links.forEach(L => {
-    const w2 = projects[L.k].world, by = new Map();
+    const w2 = projects[L.k].world, by = window.CovenFamiliarRelationships.participants(projects[L.k]);
     let busy = 0;
-    w2.agents.forEach(a => { by.set(a.fam, (by.get(a.fam) || 0) + 1); if (a.state === 'work') busy++; });
+    w2.agents.forEach(a => { if (a.state === 'work') busy++; });
     const ks = Object.keys(FAM).filter(k => by.has(k)).concat([...by.keys()].filter(k => !FAM[k])), sig = ks.join('+');
     if (sig !== L.sig) { L.sig = sig; L.lanes.forEach(x => x.el.remove()); L.lanes = ks.map(k => { const el = svgEl('path', {class: 'lane', d: L.path}, cv.laneG); el.style.setProperty('--hue', fam(k).hue); return {k, el}; }); }
     L.road.classList.toggle('dormant', !w2.agents.size);
@@ -3033,14 +3106,14 @@ function syncCoven() {
   window.CovenAtlasCrown.update(cv.marker, 'coordination across all Projects', working, agents, waiting, missions);
   const t = `${agents} agents`, tn = need ? `${need} ${need === 1 ? 'needs' : 'need'} you` : ''; if (cv.sub.textContent !== t) cv.sub.textContent = t; if (cv.need.textContent !== tn) cv.need.textContent = tn;
 }
-function covHl(k) { sc.hl = k; cur().chatTask = null; if (cur().fam) select(cur().sel, null, cur().detail); syncCoven(); applySel(); drawStream(); kick(); if (window.CovenAtlas) window.CovenAtlas.update(); }
+function covHl(k) { sc.hl = k; if (readerState) readerState.familiar = k; window.CovenFamiliarRelationships?.update(); cur().chatTask = null; if (cur().fam) select(cur().sel, null, cur().detail); syncCoven(); applySel(); drawStream(); kick(); if (window.CovenAtlas) window.CovenAtlas.update(); }
 function applySel() {
   const c = cur(), w = c.world;
   plan.classList.toggle('atlas-selected', !!c.sel);
   plan.classList.toggle('atlas-group-selected', !!c.focusGroup);
   plan.querySelectorAll('[data-m]').forEach(e => {
     const m = e.getAttribute('data-m'), k = e.getAttribute('data-fam');
-    const identity = sc.hl || c.fam, lit = (!c.sel || m === c.sel) && (!identity || (k ? k === identity : (w.missions.get(m) || {seats: []}).seats.includes(identity)));
+    const identity = sc.hl || c.fam, lit = (!c.sel || !!sc.hl || m === c.sel) && (!identity || (k ? k === identity : sc.hl ? (w.missions.get(m)?.seats.includes(identity) || window.CovenFamiliarRelationships?.hasMission(active, m)) : w.missions.get(m)?.seats.includes(identity)));
     e.classList.toggle('dim', !lit);
   });
   sc.missions.forEach(s => { s.node.classList.toggle('sel', c.sel === s.id);
@@ -3192,7 +3265,7 @@ function project() {
   const width = stage.clientWidth, height = stage.clientHeight;
   const vw = 784 / cam.zoom, screenScale = Math.max(.001, Math.min(width, height) / vw), kpx = Math.max(.05, screenScale), U = clamp(Math.pow(kpx, .35), .8, 1.2) / kpx;
   // Coven overview summaries never draw below their base size on screen: a Project's
-  // "missions · agents" line and the hub's "need you" count stay legible when the map is far.
+  // request label and the hub’s pending count stay legible when the map is far.
   const overviewU = Math.max(U, 1 / kpx);
   // The root SVG fills the stage with a square, rounded viewBox and uniform scaling.
   // Read its fractional CSS size before the overview writes geometry.
@@ -3207,14 +3280,19 @@ function project() {
   if (atlasScope !== 'coven' && Math.abs(U - (sc.u || 0)) > .002) { sc.u = U; sc.detail.style.setProperty('--u', U.toFixed(4)); }
   plan.setAttribute('viewBox', `${f(cam.px - vw / 2)} ${f(cam.py - vw / 2)} ${f(vw)} ${f(vw)}`);
 
-  if (far !== sc.far) { delete $('overviewProjectCaption').dataset.project; sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
+  if (far !== sc.far) { projectEvidence?.update(); delete $('overviewProjectCaption').dataset.project; sc.far = far; plan.classList.toggle('far', far); $('vAll').setAttribute('aria-pressed', String(far)); $('vProject').setAttribute('aria-pressed', String(!far)); if (window.CovenAtlas) window.CovenAtlas.update(); }
   const cv = sc.cov;
   // Panning moves the viewBox. The overview's local geometry changes only
   // with scale, font size, input target size, or a synchronized world update.
   const overviewChanged = cv.scale !== screenScale || cv.fontSize !== fsz || cv.narrow !== narrow.matches;
   if (far && overviewChanged) {
     cv.scale = screenScale; cv.fontSize = fsz; cv.narrow = narrow.matches;
-    sc.ghosts.forEach(gh => atlasProjectGhost(gh, P, f, screenScale));
+    // All overview tiles use the same screen-size marker; only their positions differ.
+    const pixels = 560 * screenScale;
+    const radius = .4 * clamp(pixels * .28, 8, 16) / screenScale;
+    const markerY = pixels >= 20 ? 280 + 6 / screenScale : 0;
+    cv.projectMarker.setAttribute('transform', `translate(0 ${f(markerY)}) scale(${f(radius)})`);
+    sc.ghosts.forEach(gh => atlasProjectGhost(gh, screenScale));
     syncOverviewCaption();
     const set = (t, q, dy) => { t.setAttribute('x', f(q[0])); t.setAttribute('y', f(q[1] + dy)); };
     cv.links.forEach((L, i) => {
@@ -3427,7 +3505,7 @@ function project() {
     s.label.style.visibility = '';
     s.disc.setAttribute('r', f(badgeRadius));
     s.rings.g.setAttribute('transform', 'scale(' + (badgeRadius / 20) + ')');
-    s.glyph.setAttribute('transform', 'scale(' + f(badgeRadius / 12.5) + ')');
+    s.glyph.setAttribute('transform', 'scale(' + f(badgeRadius / 12) + ')');
     s.hit.setAttribute('r', f(clamp(minHit / 2, badgeRadius + 2, 34)));
     s.badge.setAttribute('transform', `translate(${f(badge[0])} ${f(badge[1])})`);
     s.bsx = badge[0]; s.bsy = badge[1]; s.cx = s.x; s.cy = s.y; s.ry = s.R;
@@ -3717,6 +3795,8 @@ $('vAll').addEventListener('click', () => {
   atlasFitScene(true);
   if (window.CovenAtlas) window.CovenAtlas.update();
   atlasWriteRoute();
+  // Reveal the fitted overview before paint, after all synchronous safe-frame reads.
+  plan.classList.add('far');
 });
 $('zIn').addEventListener('click', () => zoomBy(1.35));
 $('zOut').addEventListener('click', () => zoomBy(1 / 1.35));
@@ -3786,12 +3866,12 @@ stage.addEventListener('wheel', ev => {
 }, {passive: false});
 
 // ------------------------------------------------------------ chrome
-function go(k) {
+function go(k, preserveMoment = false) {
   if (!projects[k] || k === active) return;
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   const a = worldOf(active), b = worldOf(k), dx = b[0] - a[0], dy = b[1] - a[1];
   atlasScope = 'project'; atlasAutoFit = true; active = k;
-  enter(true);
+  enter(true, preserveMoment);
   cam.px = clamp(cam.px - dx, -PAN, PAN);
   cam.py = clamp(cam.py - dy, -PAN, PAN);
   if (cam.locked) { camT.px = cam.px; camT.py = cam.py; }
@@ -3799,7 +3879,9 @@ function go(k) {
   kick(); atlasWriteRoute();
 }
 addEventListener('hashchange', () => atlasRestoreRoute(false));
-addEventListener('popstate', () => atlasRestoreRoute(false));
+addEventListener('popstate', () => {
+  if (reader) restoreReaderRoute(false); else atlasRestoreRoute(false);
+});
 // the breadcrumb in the toolbar: which project, which mission
 let dotSig = '';
 function drawCrumb() {
@@ -3889,13 +3971,9 @@ document.querySelectorAll('details.pill').forEach(d => d.firstElementChild.addEv
 }));
 function liveTip() { const sum = atlasScope === 'project' ? $('summary').title : '', t = (live ? 'Live simulation' : 'Return to live simulation') + (sum ? ' · ' + sum : ''); $('live').title = t; $('live').setAttribute('aria-label', t); }
 function drawSummary() {
-  const c = cur(), w = c.world, box = $('summary'); box.textContent = '';
-  if (w.agents.size) {
-    const s = html('span'), wk = countOf(w, a => a.state === 'work'); s.append(html('b', null, String(wk)), ' of ', html('b', null, String(w.agents.size)), ' working');
-    box.title = `${plural(w.missions.size, 'mission')} · ${w.agents.size} agents · ${wk} working`; box.appendChild(s);
-  }
-  if (atlasScope !== 'coven') syncReviewEntry(false, openAsks(w).length);
-  if (!w.agents.size) box.title = ''; liveTip();
+  projectEvidence?.update();
+  if (atlasScope !== 'coven') syncReviewEntry(false, openAsks(cur().world).length);
+  liveTip();
 }
 // ------------------------------------------------------------ the mission seal
 // Each segment spans a familiar's share of assigned agents. Its bright arc measures role-owned target progress.
@@ -4050,7 +4128,7 @@ function select(m, k, mode, options) {
   c.directMapDetail = !!(m && c.selectionOrigin && (mode === 'side' || (!mode && narrow.matches)) &&
     (options.mapItem || (m !== was && origin === c.selectionOrigin) || (c.directMapDetail && priorMode === 'side')));
   clearPick(); if (m && c.composing) { c.composing = false; drawNew(); }
-  if (k && sc.hl && sc.hl !== k) { sc.hl = null; syncCoven(); }
+  if (k && sc.hl && sc.hl !== k) { sc.hl = null; if (readerState) readerState.familiar = null; syncCoven(); }
   c.detail = m ? (mode || (narrow.matches || c.detail === 'side' ? 'side' : 'card')) : null; c.sel = m || null; c.fam = m ? (k || null) : null;
   if (!cam.locked) {                               // fly in on the mission; fly back out when it is let go
     if (c.sel && c.sel !== was) { if (!c.camBack) c.camBack = {zoom: camT.zoom, px: camT.px, py: camT.py, autoFit: priorAutoFit}; const t = fitTarget(c); if (t) Object.assign(camT, t); }
@@ -4513,8 +4591,15 @@ function syncInspect(force) {
       for (const [index, attemptId] of c.ownerMission.attempts.entries()) {
         const link = html('a', 'btn', c.ownerMission.attempts.length === 1 ? 'Inspect retained attempt' : 'Inspect retained attempt ' + (index + 1));
         link.dataset.focus = 'inspect-retained-attempt-' + index;
-        link.href = '/attempt.html#' + new URLSearchParams({
+        const selection = new URLSearchParams({
           principalId: c.ownerMission.principalId, missionId: M.id, attemptId,
+        });
+        link.href = '/attempt.html#' + selection;
+        link.addEventListener('click', event => {
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          selection.set('access', retainedAccess);
+          location.assign('/attempt.html#' + selection);
         });
         attempts.appendChild(link);
       }
@@ -4616,7 +4701,7 @@ function syncInspect(force) {
         }
         g = group(limits);
         const caps = breached ? st.caps.slice().sort((a, b) => b.frac - a.frac) : st.caps;
-        caps.forEach(x => line(g, x.label, fmtN(x.k, x.used) + ' / ' + fmtN(x.k, x.max), x.frac, x.frac >= 1 ? 'over' : x.frac >= WARN_AT ? 'near' : ''));
+        caps.forEach(x => line(g, x.label, (x.used === null ? 'Usage unknown' : fmtN(x.k, x.used)) + ' / ' + fmtN(x.k, x.max), x.frac, x.frac >= 1 ? 'over' : x.frac >= WARN_AT ? 'near' : ''));
         if (!st.caps.length) line(g, 'No limits set', '');
         if (st.measures.length) {
           g = group(section('Performance', 'gauge'));
@@ -5093,10 +5178,23 @@ async function loadTrace(file, feedback = $('traceErr'), bookmark = null) {
   if (bookmark && digest !== bookmark.digest) return fail('This recording differs from the bookmarked file. Choose the original, even if it has been renamed.');
   const res = parseTrace(text);
   if (!res.events.length) return fail('No recognized events in that file. Each line needs t and a known type.');
-  const key = bookmark ? nextRecordingKey() : active;
+  const key = bookmark?.reader ? bookmark.key : bookmark ? nextRecordingKey() : active;
+  if (key in Object.prototype) return fail('This Project is unavailable.');
   const project = makeProject(key, res.events, true);
   project.recordingDigest = digest;
   project.skippedEvents = res.bad;
+  if (bookmark?.reader) {
+    if (bookmark.moment?.[0] === key && bookmark.moment[1] > project.trace.length) return fail('This event is unavailable in the recording.');
+    bookmark.staged.set(key, project);
+    if (requestReaderSources(bookmark.sources, bookmark.moment, bookmark.staged)) return true;
+    // All requested digests matched. Install the complete set before rendering any Project.
+    for (const [projectKey, verified] of bookmark.staged) projects[projectKey] = verified;
+    closeRecordingPrompt();
+    atlasLastRoute = '';
+    enter();
+    restoreReaderRoute(true);
+    return true;
+  }
   if (bookmark) {
     // Validate against a private candidate before replacing any visible state.
     const moment = missionHistory.findBookmark(project, bookmark);
@@ -5110,7 +5208,8 @@ async function loadTrace(file, feedback = $('traceErr'), bookmark = null) {
   project.layoutDemo = target.layoutDemo;
   const fromPanel = $('traceBox').open;
   projects[key] = project;
-  enter(); atlasQueueFit(); atlasWriteRoute(true);
+  readerPin = null;
+  enter(); atlasQueueFit(); atlasWriteRoute(true, true);
   if (fromPanel) $('traceBox').firstElementChild.focus();
   return true;
 }
@@ -5133,7 +5232,7 @@ function openWard(key) {
   wardSig = ''; drawWard(); placePill(d); d.open = true;
   const r = $('wardBody').querySelector(`.dr[data-k="${key}"]`); if (r) { r.open = true; r.firstElementChild.focus(); }
 }
-function jumpTo(t, through) { const c = cur(); live = false; playing = false; cursor = clamp(t, tStart(c), tEnd(c)); clearPick(); seekTimeline(cursor, false, through); needsSig = ''; refresh(); }
+function jumpTo(t, through) { const c = cur(); readerPin = through === undefined ? null : {project: c, position: through, time: t}; live = false; playing = false; cursor = clamp(t, tStart(c), tEnd(c)); clearPick(); seekTimeline(cursor, false, through); needsSig = ''; refresh(); }
 function showAgent(q, id) { const c = cur(); if (c.sel !== q.mission || c.fam) select(q.mission); if (c.world.agents.has(id)) { c.pick = {id, via: 'plan'}; showPick(); } }
 function linkify(text, into) {
   String(text).split(/(https?:\/\/[^\s]+|\/[\w.\-]+(?:\/[\w.\-]+)*)/g).forEach((part, i) => {
@@ -5160,10 +5259,10 @@ function requestConfirmation(c, q, fromQueue = false) {
     resolve(q.id, decision, c);
   };
   const pop = html('div', 'cf'), lead = html('div', 'cf-l'), refs = html('div', 'cf-r'), foot = html('div', 'cf-f'), kind = kindOf(q.title);
-  pop.id = fromQueue ? 'queueAsk' : 'askPop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Decide: ' + q.title);
+  pop.id = fromQueue === 'priority' ? 'priorityAsk' : fromQueue ? 'queueAsk' : 'askPop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Decide: ' + q.title);
   if (x) {
     const top = html('div', 'cf-n'), mt = html('span', 'meter'), bar = html('i'); bar.style.width = Math.min(100, x.frac * 100) + '%'; mt.appendChild(bar);
-    top.append(html('b', null, fmtN(x.k, x.used)), ` of ${capText(x.k, x.max)} used`, html('span', null, Math.round(x.frac * 100) + '%'));
+    top.append(html('b', null, x.used === null ? 'Usage unknown' : fmtN(x.k, x.used)), ` of ${capText(x.k, x.max)} used`, html('span', null, x.frac === null ? '' : Math.round(x.frac * 100) + '%'));
     const explanation = html('p');
     explanation.append(setMissionName(html('span'), M.name), ` has stopped. Raising lets it carry on, up to ${capText(x.k, nextCap(w, M, x.k))}.`);
     lead.append(top, mt, explanation);
@@ -5172,8 +5271,8 @@ function requestConfirmation(c, q, fromQueue = false) {
     lead.appendChild(html('p', null, (q.fam && RULE[kind] != null ? `${f.name} may not ${WARD.must[RULE[kind]].toLowerCase()} alone. ` : '') + 'Your answer applies to this request only.'));
   }
   const ref = (k, nodes) => { const sp = html('span'); sp.appendChild(html('i', null, k)); nodes.forEach(n => sp.appendChild(n)); refs.appendChild(sp); };
-  if (q.fam) ref('From', [rf(f.name, () => select(q.mission, q.fam), 'hue')]);
-  if (M) ref('Mission', [setMissionName(rf(M.name, () => select(q.mission)), M.name)]);
+  if (q.fam && !fromQueue) ref('From', [rf(f.name, () => select(q.mission, q.fam), 'hue')]);
+  if (M && !fromQueue) ref('Mission', [setMissionName(rf(M.name, () => select(q.mission)), M.name)]);
   ref('Gate', [rf(cap(GATE_NAME[q.gate]), () => showAgent(q, q.agents[0]))]);
   if (q.agents.length) ref(q.agents.length === 1 ? 'Agent' : 'Agents', q.agents.map(id => rf(id, () => showAgent(q, id), 'mono')));
   if (!x && RULE[kind] != null) ref('Ward', [rf('Requires approval', () => openWard('must'))]);
@@ -5184,34 +5283,50 @@ function requestConfirmation(c, q, fromQueue = false) {
   if (!ok) { side.append(c.recorded ? 'Recorded. Decisions are closed.' : ''); if (!c.recorded) side.appendChild(rf('Go live to decide', goLive)); }
   else if (q.limit) side.appendChild(rf('Edit the brief', () => { setNeeds(false); openNew(q.mission); }));
   foot.append(side, no, yes);
-  pop.append(lead, refs, foot);
+  if (fromQueue === 'priority') {
+    const evidence = html('details', 'approval-evidence');
+    const toggle = html('summary', null, 'Request evidence');
+    toggle.append(html('small', 'disclosure-preview', [cap(GATE_NAME[q.gate]), hm(q.t)].join(' · ')));
+    evidence.append(toggle, refs);
+    pop.append(lead, foot, evidence);
+  } else pop.append(lead, refs, foot);
   if (ok) {
-    const other = html('details', 'request-other');
-    const summary = html('summary', '', 'Other response');
+    const other = html('div', 'request-other');
+    const summary = html('button', 'modal-disclosure', 'Other response');
+    const hint = html('span', 'disclosure-preview'), panel = html('div', 'reply-editor');
+    summary.type = 'button';
+    panel.id = pop.id + '-reply-' + encodeURIComponent(q.id);
+    summary.setAttribute('aria-controls', panel.id);
+    summary.appendChild(hint);
+    const expand = on => { panel.hidden = !on; summary.setAttribute('aria-expanded', String(on)); };
+    summary.addEventListener('click', () => expand(panel.hidden));
     const label = html('label', '', 'Add details');
     const input = html('textarea'); input.rows = 2; input.maxLength = 500;
     const drafts = c.requestReplies || (c.requestReplies = new Map());
     const draft = drafts.get(q.id);
-    other.open = !!draft;
+    expand(false);
     input.value = draft || '';
+    const updateHint = () => { hint.textContent = input.value.trim() ? 'Continue your draft' : 'Reply without deciding'; };
+    updateHint();
     label.appendChild(input);
     const help = html('small', '', 'Adds your reply to the conversation. The request stays pending.');
     const send = html('button', 'btn sm', 'Send reply'); send.type = 'button'; send.disabled = !input.value.trim();
-    input.addEventListener('input', () => { drafts.set(q.id, input.value); send.disabled = !input.value.trim(); });
+    input.addEventListener('input', () => { drafts.set(q.id, input.value); updateHint(); send.disabled = !input.value.trim(); });
     send.addEventListener('click', () => {
       const details = input.value.trim();
       if (!details || !canAct(c) || projects[c.key] !== c || !openAsks(c.world).some(item => item.id === q.id)) return;
       drafts.delete(q.id); input.value = ''; send.disabled = true;
       emit(c, {type: 'you.said', mission: q.mission, familiar: q.fam, text: q.title + ' — ' + details});
-      other.open = false;
+      updateHint(); expand(false); summary.focus({preventScroll: true});
       window.CovenAtlas.announce('Reply added. The request is still pending.');
     });
-    other.append(summary, label, help, send); pop.appendChild(other);
+    panel.append(label, help, send); other.append(summary, panel); pop.appendChild(other);
   }
   if (fromQueue) pop.addEventListener('click', ev => {
     // Reference links open their existing Project destinations in the right world.
     if (ev.target.closest('.rf')) {
-      reviewQueue.close();
+      if (fromQueue === 'priority') priorityApproval.close();
+      else reviewQueue.close();
       atlasOpenProject(c.key);
     }
   }, true);
@@ -5270,7 +5385,7 @@ function setTab(tab, focus, stay) {
 function setNeeds(on, focus, stay) { setTab(on ? 'needs' : 'chat', focus, stay); }
 function syncReviewEntry(coven, count) {
   const btn = $('needBtn');
-  const label = coven ? 'Needs review' : 'Inbox', target = coven ? 'reviewQueue' : 'notif';
+  const label = 'Inbox', target = coven ? 'reviewQueue' : 'notif';
   const name = label + ', ' + plural(count, 'pending request');
   if (btn.getAttribute('aria-label') !== name) {
     btn.setAttribute('aria-label', name); btn.title = name;
@@ -5279,12 +5394,18 @@ function syncReviewEntry(coven, count) {
     if (count || coven) $('needTxt').appendChild(html('b', null, String(count)));
   }
   btn.classList.toggle('none', !count);
-  btn.hidden = !coven && !count && !needsOpen;
+  btn.hidden = count > 0;
+  priorityApproval.sync(coven, count);
   btn.setAttribute('aria-controls', target);
   btn.setAttribute('aria-pressed', String(coven ? $('reviewQueue').open : needsOpen));
 }
 const reviewQueue = window.mountReviewQueue({
   html, plural, icons: ICON,
+  openSubject: (row, familiar) => {
+    const request = projects[row.project]?.world.asks.get(row.id);
+    if (!request) return;
+    reviewQueue.close(); atlasOpenProject(row.project); select(request.mission, familiar ? request.fam : null);
+  },
   getRows: scope => window.CovenReviewQueue.rows(projects, key => fam(key).name, scope),
   read(row) {
     const project = projects[row.project], request = project.world.asks.get(row.id);
@@ -5329,6 +5450,16 @@ const reviewQueue = window.mountReviewQueue({
     const project = projects[row.project];
     return requestConfirmation(project, project.world.asks.get(row.id), true);
   }
+});
+const priorityApproval = window.mountPriorityApproval({
+  html,
+  next: coven => window.CovenReviewQueue.priority(projects, coven ? null : active),
+  current: key => projects[key],
+  confirmation: (project, request) => requestConfirmation(project, request, 'priority'),
+  decisionState: (project, request) => [canAct(project), requestCap(project.world, request)],
+  familiarName: key => fam(key).name,
+  openSubject: (key, mission, familiar) => { priorityApproval.close(); atlasOpenProject(key); select(mission, familiar); },
+  openInbox: () => $('needBtn').click()
 });
 $('needBtn').addEventListener('click', () => {
   if (atlasScope === 'coven') reviewQueue.open();
@@ -5907,7 +6038,9 @@ function drawBriefForm(focusId) {
       x.addEventListener('click', () => { userTpl = userTpl.filter(u => u !== t); saveTpl(); if (nm.tpl === t.id) nm.tpl = null; nm.library = 'saved'; drawBriefForm(); drawNew(); $('tp-tab-saved').focus(); }); return x; });
     if (owns.length) {
       const manage = html('details', 'tp-manage');
-      manage.append(html('summary', null, 'Manage saved briefs'), tgs('Delete', owns));
+      const heading = html('summary', null, 'Manage saved briefs');
+      heading.appendChild(html('small', 'disclosure-preview', plural(owns.length, 'template')));
+      manage.append(heading, tgs('Delete', owns));
       panels.find(item => item.id === 'saved').panel.appendChild(manage);
     }
     const sv = html('div', 'tp-save'), inp = html('input'), sb = html('button', 'btn sm', 'Save as template'); inp.type = 'text'; inp.maxLength = 28; inp.placeholder = 'Name this brief'; inp.setAttribute('aria-label', 'Template name'); inp.dataset.id = 'tp-name'; sb.type = 'button';
@@ -5919,7 +6052,7 @@ function drawBriefForm(focusId) {
       userTpl.push(t); saveTpl(); nm.library = 'saved'; nm.copyName = ''; nm.saveOpen = false; nm.tpl = t.id; nm.tplEdited = false; nm.briefTouched = true; drawBriefForm('tp-' + t.id); drawNew(); });
     const save = html('details', 'tp-save-copy'); save.open = !!nm.saveOpen;
     save.addEventListener('toggle', () => { if (box.contains(save)) nm.saveOpen = save.open; });
-    sv.append(inp, sb); save.append(html('summary', null, 'Save a copy'), sv); body.push(save);
+    sv.append(inp, sb); const copyHeading = html('summary', null, 'Save a copy'); copyHeading.appendChild(html('small', 'disclosure-preview', 'Reusable template')); save.append(copyHeading, sv); body.push(save);
     row('tpl', 'layers', '', 'Template', cur2 ? cur2.name + (nm.tplEdited ? ' · adapted' : '') : 'Custom', body); }
   // deliver: kinds, then for each its formats and, for code, its languages
   const has = kd => b.deliver.find(a => a.kind === kd), flip = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); else if (arr.length > 1 || arr === b.measure) arr.splice(i, 1); };
@@ -6008,7 +6141,7 @@ function setLead(k, focus) {
   $('nmLeads').querySelectorAll('.nm-lead').forEach(b => { const on = b.dataset.k === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
   $('nmName').placeholder = 'e.g. ' + (NM_IDEA[k] || 'Prepare a release brief');
   if (!nm.briefTouched && !nm.edit) { nm.tpl = tplFor(k).id; nm.tplEdited = false; nm.brief = tplBrief(nm.tpl); }
-  const f = fam(k), box = $('nmTerms'); box.textContent = ''; box.style.setProperty('--hue', f.hue);
+  const f = fam(k), box = $('nmTerms'); $('nmLeadScope').textContent = f.name; box.textContent = ''; box.style.setProperty('--hue', f.hue);
   [['ok', ICON.check, 'Can do', f.may], ['q', ICON.gate, 'Ask first', f.must]].forEach(([cls, icon, key, val]) => {
     const li = html('li', cls); li.innerHTML = icon; li.append(html('span', null, key), val); box.appendChild(li); });
   drawBriefForm(); drawNew();
@@ -6017,7 +6150,7 @@ function drawNew() {
   const c = cur(), w = c.world, n = w.missions.size, bare = n === 0 && c.layout.ang.size === 0;
   if (nm.edit && (!c.composing || !w.missions.has(nm.edit))) { nm.edit = null; nm.briefTouched = false; nm.open = null; c.composing = false; return setLead(nm.lead); }
   const EM = nm.edit ? w.missions.get(nm.edit) : null, ok = canAct();
-  const show = atlasScope !== 'coven' && !cz.open && (!!c.composing || (bare && !c.emptyDismissed)); if ($('empty').hidden === show) $('empty').hidden = !show;
+  const show = atlasScope !== 'coven' && !cz.open && (!!c.composing || (bare && !c.emptyDismissed && (!readerState || readerState.display === 'map'))); if ($('empty').hidden === show) $('empty').hidden = !show;
   let prompt = $('emptyProjectPrompt');
   if (!prompt && bare) {
     prompt = html('section', 'empty'); prompt.id = 'emptyProjectPrompt'; prompt.setAttribute('aria-labelledby', 'emptyProjectTitle');
@@ -6203,7 +6336,8 @@ function drawProject() {
   const box = $('castPane'); if (railTab !== 'project') { if (box.firstChild) { box.textContent = ''; castSig = ''; } return; }
   const c = cur(), w = c.world, m = metaOf(c) || {}, ms = [...w.missions.values()], open = openAsks(w), work = countOf(w, a => a.state === 'work'), keys = Object.keys(projects);
   const sum = k => ms.reduce((t, M) => t + (M.prog[k] || 0), 0), capSum = k => ms.reduce((t, M) => t + ((M.brief && M.brief.atMost[k]) || 0), 0);
-  const sig = [active, keys.join(), w.agents.size, work, open.length, ms.map(M => M.id + M.name + (M.paused || '') + (M.tpl || '') + sealOf(w, M).sig).join(), w.stopped, m.repo, m.root, c.recorded, live, sum('tokens'), sum('usd'), capSum('tokens'), capSum('usd'), c.trace.length,
+  const evidence = window.CovenProjectEvidence.summarize(c, window.CovenReviewQueue);
+  const sig = [active, keys.join(), evidence.health, evidence.blocker, w.agents.size, work, open.length, ms.map(M => M.id + M.name + (M.paused || '') + (M.tpl || '') + sealOf(w, M).sig).join(), w.stopped, m.repo, m.root, c.recorded, live, sum('tokens'), sum('usd'), capSum('tokens'), capSum('usd'), c.trace.length,
     keys.map(k => projects[k].world.agents.size + '.' + openAsks(projects[k].world).length).join(), Object.keys(FAM).map(k => FAM[k].color + FAM[k].sym + FAM[k].role).join()].join('|');
   if (sig === castSig) return; castSig = sig;
   const expandedLocation = box.dataset.project === active && !!box.querySelector('.cs-location[open]');
@@ -6214,7 +6348,12 @@ function drawProject() {
   const state = c.recorded ? ['Recorded', 'off'] : w.stopped ? ['Stopped', 'q'] : !w.agents.size ? ['Dormant', 'off'] : live ? ['Live', 'on'] : ['Replaying', 'q'];
   const head = html('div', 'cs-top'), mark = html('span', 'cs-mark'), tt = html('div'), eb = html('button', 'btn sm', 'Edit'); mark.innerHTML = ICON.fort; eb.type = 'button'; eb.dataset.id = 'cs-edit'; eb.disabled = c.recorded; eb.addEventListener('click', () => openProjectForm(active));
   tt.append(html('h2', null, active), html('p', null, m.repo ? repoShort(m.repo) || m.repo : 'No repository set')); head.append(mark, tt, html('span', 'hd-s ' + state[1], state[0]), eb); box.appendChild(head);
-  box.appendChild(html('p', 'cs-summary', plural(w.agents.size, 'agent') + ' · ' + work + ' working'));
+  const status = html('div', 'cs-summary'), inspect = html('button', 'btn sm', 'View evidence');
+  inspect.type = 'button'; inspect.dataset.id = 'cs-evidence'; inspect.setAttribute('aria-haspopup', 'dialog');
+  inspect.setAttribute('aria-controls', 'projectEvidence');
+  inspect.onclick = () => projectEvidence.open(c, inspect);
+  status.append(html('span', null, [evidence.health, evidence.blocker].filter(Boolean).join(' · ')), inspect);
+  box.appendChild(status);
   if (open.length) {
     const review = html('button', 'cs-review');
     review.type = 'button'; review.dataset.id = 'cs-review';
@@ -6852,13 +6991,14 @@ function timelineUI() {
   drawTrace();
   if ($('traceBox').open && !$('traceEvents').hidden) drawEvents();
 }
-function goLive() { const c = cur(); if (c.recorded) return; live = true; playing = false; cursor = Date.now(); seekTimeline(cursor); refresh(); }
+function goLive() { const c = cur(); if (c.recorded) return; readerPin = null; live = true; playing = false; cursor = Date.now(); seekTimeline(cursor); refresh(); if (readerState?.moment) writeReader(true); }
 $('scrub').addEventListener('input', () => {
   const c = cur(), v = +$('scrub').value, t0 = tStart(c), t1 = tEnd(c);
   if (v >= 1000 && !c.recorded) return goLive();
   live = false; playing = false; cursor = t0 + (t1 - t0) * v / 1000; clearPick();
   seekTimeline(cursor); refresh();
 });
+$('scrub').addEventListener('change', () => { if (reader && location.search.includes('display=')) writeReader(true); });
 $('play').addEventListener('click', () => {
   const c = cur(); if (!timelineHasEvents(c)) return;
   if (playing) playing = false;
@@ -6868,7 +7008,7 @@ $('play').addEventListener('click', () => {
 $('speed').addEventListener('click', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; timelineUI(); });
 $('live').addEventListener('click', goLive);
 $('traceFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; loadTrace(f); });
-$('traceReset').addEventListener('click', () => { if (cur().ownerMission) return; const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; enter(); atlasQueueFit(); atlasWriteRoute(true); });
+$('traceReset').addEventListener('click', () => { if (cur().ownerMission) return; const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; readerPin = null; enter(); atlasQueueFit(); atlasWriteRoute(true, true); });
 
 // ------------------------------------------------------------ wiring
 ICON.stop = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3" fill="currentColor"/></svg>'; $('stopIc').innerHTML = ICON.stop;
@@ -6901,20 +7041,21 @@ function refresh() {
   }
   sync(); drawProject(); drawSummary(); drawCrumb(); drawStop(); syncLeads(); drawNeeds(); drawStream(); syncInspect(); drawLeadCard(); drawComposer(); drawWard(); timelineUI(); if (cur().pick) showPick(); kick(); if (window.CovenAtlas) window.CovenAtlas.update();
   if ($('reviewQueue').open) reviewQueue.sync();
+  reader?.update();
   if (atlasNavigationReady && cur().navigationNotice) {
     if (window.CovenAtlas) window.CovenAtlas.announce(cur().navigationNotice);
     cur().navigationNotice = null; atlasWriteRoute(true);
     if (focused && !focused.isConnected) atlasFocusSelection(false);
   }
 }
-function enter(preserveTime = false) {
+function enter(preserveTime = false, preserveMoment = false) {
   traceRead++;
   missionHistory.reset();
   const c = cur();
   if (cz.open && cz.edit) { cz.open = false; $('projectForm').hidden = true; }
   if (!preserveTime) { playing = false; live = !c.recorded; cursor = tEnd(c); }
   else if (live) { live = !c.recorded; cursor = tEnd(c); }
-  else if (c.recorded && cursor >= tEnd(c)) { cursor = tEnd(c); playing = false; }
+  else if (!preserveMoment && c.recorded && cursor >= tEnd(c)) { cursor = tEnd(c); playing = false; }
   c.pick = null; document.querySelectorAll('details.pill[open]').forEach(d => d.open = false);
   seekTimeline(cursor, true);
   leadSig = needsSig = streamSig = marksSig = lcSig = wardSig = traceSig = ''; insp.sig = '';
@@ -7148,6 +7289,7 @@ function updateVisibleProjectPreviews(ghosts, camera, scale, width, height, prev
     }
     if (!gh.preview) gh.preview = createProjectPreview(gh);
     syncProjectPreview(gh.preview, projects[gh.k], 560 * detailScale < 40, missionFormation);
+    window.CovenFamiliarRelationships?.markPreview(gh.k, gh.preview);
     if (560 * detailScale >= 320) {
       for (const [id, item] of gh.preview.missions) {
         labels.push({project: gh.k, id, item});
@@ -7167,6 +7309,7 @@ function updateVisibleProjectPreviews(ghosts, camera, scale, width, height, prev
 }
 
 function syncOverviewCaption(preferredProject) {
+  projectEvidence?.update(preferredProject);
   const caption = $('overviewProjectCaption');
   const key = preferredProject || (projects[caption.dataset.project] ? caption.dataset.project : active);
   const dense = atlasScope === 'coven' && sc.ghosts.length && !sc.ghosts[0].named;
@@ -7202,30 +7345,29 @@ function openProjectReview(key) {
       (tile?.g || $('stage')).focus({preventScroll: true});
     }});
 }
-function atlasProjectGhost(gh, P, f, scale) {
+function atlasProjectGhost(gh, scale) {
   const w = projects[gh.k].world;
   const pixels = 560 * scale;
   gh.named = detailVisible(gh.named, pixels, 50, 44);
   gh.density = gh.named ? 'full' : 'tiny';
   if (gh.g.getAttribute('data-density') !== gh.density) gh.g.setAttribute('data-density', gh.density);
-  gh.g.setAttribute('data-preview-size', pixels >= 90 ? 'detail' : pixels >= 40 ? 'map' : pixels >= 20 ? 'mini' : 'number');
-  gh.g.setAttribute('data-preview-names', String(pixels >= 320));
+  const previewSize = pixels >= 90 ? 'detail' : pixels >= 40 ? 'map' : pixels >= 20 ? 'mini' : 'number';
+  const previewNames = String(pixels >= 320);
+  if (gh.g.getAttribute('data-preview-size') !== previewSize) gh.g.setAttribute('data-preview-size', previewSize);
+  if (gh.g.getAttribute('data-preview-names') !== previewNames) gh.g.setAttribute('data-preview-names', previewNames);
   const pending = openAsks(w).length;
-  const label = gh.k + ', ' + plural(w.missions.size, 'mission') + ', ' + plural(w.agents.size, 'agent') +
+  const evidence = window.CovenProjectEvidence.summarize(projects[gh.k], window.CovenReviewQueue);
+  const label = [gh.k, evidence.health, evidence.blocker].filter(Boolean).join(', ') +
     (pending ? ', ' + plural(pending, 'pending decision') + '. Press R to review requests' : '') + '. Open project';
   if (gh.g.getAttribute('aria-label') !== label) gh.g.setAttribute('aria-label', label);
-  const center = P(gh.ox, gh.oy);
-  if (gh.aggregate.textContent !== String(w.missions.size)) gh.aggregate.textContent = String(w.missions.size);
-  const underPreview = pixels >= 20 && !gh.named;
-  gh.aggregate.setAttribute('y', f(center[1] + (underPreview ? 280 + 10 / scale : 4 / scale)));
-  gh.aggregate.style.fontSize = f(clamp(pixels * .28, 8, 16) / scale) + 'px';
 }
-function atlasOpenProject(k) {
+function atlasOpenProject(k, preserveMoment = false) {
+  if (readerState && !atlasRestoringRoute) readerState.domain = null;
   if (!projects[k]) return false;
   const restoring = atlasRestoringRoute, locked = cam.locked; atlasRestoringRoute = true;
   if (locked) setLock(false);
   atlasScope = 'project'; atlasAutoFit = true; document.body.dataset.atlasScope = 'project'; document.body.classList.remove('atlas-browse-open');
-  if (k !== active) go(k);
+  if (k !== active) go(k, preserveMoment);
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   drawNew();
   atlasFitScene(false);
@@ -7235,6 +7377,15 @@ function atlasOpenProject(k) {
   atlasWriteRoute(); return true;
 }
 function closeMissionDetails() {
+  if (reader && readerState.display !== 'map' && history.state?.readerOrigin) {
+    const origin = history.state.readerOrigin;
+    select(cur().sel, null, 'card', {focus: false});
+    restoreReaderDomain();
+    reader.update();
+    rememberReader(origin.key, origin.scroll);
+    reader.restoreFocus(origin.key, origin.scroll);
+    return;
+  }
   const c = cur(), origin = c.missionBrowserOrigin;
   if (c.directMapDetail && !origin) return select(null);
   if (!origin) return select(c.sel, c.fam, 'card');
@@ -7321,6 +7472,7 @@ async function atlasSetProjectCount(requested) {
   return true;
 }
 function atlasOverview() {
+  if (readerState && !atlasRestoringRoute) readerState.domain = null;
   const restoring = atlasRestoringRoute, locked = cam.locked; atlasRestoringRoute = true;
   if (locked) setLock(false);
   document.body.dataset.atlasScope = 'coven'; document.body.classList.remove('atlas-browse-open');
@@ -7371,16 +7523,23 @@ function atlasFocusSelection(preferOpen, previousMission) {
   if (!reachable(target)) target = [$('atlasMobileMissions'), $('atlasMissions'), $('stage')].find(reachable);
   if (target) target.focus({preventScroll: true});
 }
-function atlasWriteRoute(replace) {
-  if (!atlasNavigationReady || atlasRestoringRoute || !window.CovenMissionNavigation) return;
+function currentAtlasHash() {
   const c = cur(), selected = c.sel && c.world.missions.has(c.sel);
-  const route = {scope: atlasScope === 'coven' ? 'coven' : selected ? 'mission' : 'project', project: active, mission: selected ? c.sel : null, familiar: c.fam, view: panelView, detail: c.detail || 'card'};
-  const hash = window.CovenMissionNavigation.format(route);
-  if (location.hash !== hash) {
-    try { history[replace ? 'replaceState' : 'pushState']({covenNavigation: true}, '', hash); } catch (e) { return; }
+  const route = {scope: selected && readerState?.domain === 'coven' ? 'mission' : atlasScope === 'coven' ? 'coven' : selected ? 'mission' : 'project', project: active, mission: selected ? c.sel : null, familiar: c.fam, view: panelView, detail: c.detail || 'card'};
+  return window.CovenMissionNavigation.format(route);
+}
+function atlasWriteRoute(replace, sourceChanged = false) {
+  if (!atlasNavigationReady || atlasRestoringRoute || readerState?.unavailable || !window.CovenMissionNavigation) return;
+  const hash = currentAtlasHash();
+  if (location.hash !== hash || (sourceChanged && location.search.includes('display='))) {
+    try {
+      const destination = reader && (location.search.includes('display=') || readerState.display !== 'map') ? readerURL(hash) : hash;
+      history[replace ? 'replaceState' : 'pushState']({...(replace ? history.state : {}), covenNavigation: true}, '', destination);
+    } catch (e) { return; }
   }
   if (atlasLastRoute !== hash && window.CovenAtlas && window.CovenAtlas.dismissNotice) window.CovenAtlas.dismissNotice();
   atlasLastRoute = hash;
+  reader?.update();
 }
 // History entries keep the search position. Mission membership is always read from the current world.
 function restoreSearchResults(origin, mission) {
@@ -7394,7 +7553,7 @@ function rememberDirectory(origin, surface, mission) {
   const {directory, scope, project, camera} = origin;
   history.replaceState({...history.state, discovery: {directory, scope, project, camera, surface, mission}}, '');
 }
-function atlasRestoreRoute(initial) {
+function atlasRestoreRoute(initial, preserveMoment = false) {
   if (!window.CovenMissionNavigation || (!initial && (!atlasNavigationReady || location.hash === atlasLastRoute))) return;
   if (!initial && window.CovenAtlas) {
     window.CovenAtlas.closeMissions(false);
@@ -7415,10 +7574,10 @@ function atlasRestoreRoute(initial) {
     if (!route || route.scope === 'coven' || !projects[route.project]) {
       if (!route) notice = 'That navigation link is not valid. Showing the Coven overview.';
       else if (route.scope !== 'coven') notice = 'That Project is not available in this simulation. Showing the Coven overview.';
-      if (discovery?.surface === 'results' && projects[discovery.project] && active !== discovery.project) go(discovery.project);
+      if (discovery?.surface === 'results' && projects[discovery.project] && active !== discovery.project) go(discovery.project, preserveMoment);
       atlasOverview();
     } else {
-      if (active !== route.project) go(route.project);
+      if (active !== route.project) go(route.project, preserveMoment);
       if (route.scope === 'mission' && cur().world.missions.has(route.mission)) {
         if (atlasScope === 'coven') atlasOpenProject(route.project);
         const M = cur().world.missions.get(route.mission), familiar = route.familiar && M.seats.includes(route.familiar) ? route.familiar : null;
@@ -7470,12 +7629,13 @@ function newMissionFromBrowser(key, onCancel) {
   });
 }
 function atlasSnapshot(includeMissions) {
+  window.CovenFamiliarRelationships?.update();
   const ps = [], missionItems = [], fs = new Map(Object.keys(FAM).map(k => [k, {key: k, name: fam(k).name, color: fam(k).hue, avatar: avatar(k), projects: 0, agents: 0}]));
   const missionBrowser = $('atlasMissionBrowser');
   const showMissions = includeMissions || (missionBrowser && !missionBrowser.hidden);
   let missions = 0, agents = 0, needs = 0;
   Object.keys(projects).forEach(k => {
-    const w = projects[k].world, requests = openAsks(w), q = requests.length, by = new Map();
+    const w = projects[k].world, requests = openAsks(w), q = requests.length, by = window.CovenFamiliarRelationships.participants(projects[k]);
     const previewNames = [];
     for (const mission of w.missions.values()) {
       previewNames.push(mission.name);
@@ -7490,14 +7650,230 @@ function atlasSnapshot(includeMissions) {
       missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: M.ownerState ?? SEAL_STATE[seal.state][0], agents: countOf(w, a => a.mission === M.id), needs: pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
     });
     missions += w.missions.size; agents += w.agents.size; needs += q;
-    w.agents.forEach(a => by.set(a.fam, (by.get(a.fam) || 0) + 1));
     by.forEach((n, f) => { if (!fs.has(f)) fs.set(f, {key: f, name: fam(f).name, color: fam(f).hue, avatar: avatar(f), projects: 0, agents: 0}); const item = fs.get(f); item.projects++; item.agents += n; });
   });
   const c = cur(), M = c.sel && c.world.missions.get(c.sel), scope = atlasScope === 'coven' ? 'coven' : M ? 'mission' : 'project';
   return {active, scope, projects: ps, familiars: [...fs.values()], missions, missionItems, agents, needs, highlight: sc.hl || null, mission: M ? M.name : null, missionId: M ? M.id : null, detail: c.detail, view: panelView, camera: {locked: cam.locked, formation: missionFormation}};
 }
+// The reader shares the folded worlds, inspector and clock with the map.
+const readerEvents = new WeakMap();
+let previousReaderRows = null, previousTimeline = null;
+// World identity changes on rewind. Applied count and clock distinguish appends and time-only advances.
+function sameReaderWorlds(previous, list, clock) {
+  return previous && previous.sources.length === list.length && list.every((p, i) => {
+    const cached = previous.sources[i];
+    return cached.world === p.world && cached.applied === p.applied && (!clock || cached.time === p.world.t);
+  });
+}
+function readerCache(sources, values) {
+  return {sources: sources.map(p => ({world: p.world, applied: p.applied, time: p.world.t})), values};
+}
+function restoreReaderDomain() {
+  if (readerState.domain !== 'coven' || atlasScope === 'coven') return;
+  atlasScope = 'coven';
+  document.body.dataset.atlasScope = 'coven';
+  atlasFitScene(true);
+  window.CovenAtlas.update();
+}
+function readerDataScope() {
+  return readerState.domain || atlasScope;
+}
+function readerProjects() {
+  return readerDataScope() === 'coven' ? Object.values(projects) : [cur()];
+}
+function readerRows() {
+  const list = readerProjects();
+  if (sameReaderWorlds(previousReaderRows, list, true)) return previousReaderRows.values;
+  const rows = [];
+  for (const project of list) {
+    const w = project.world, requests = new Map(), leads = new Map();
+    for (const request of openAsks(w)) requests.set(request.mission, (requests.get(request.mission) || 0) + 1);
+    for (const task of w.tasks.values()) {
+      if (!leads.has(task.mission)) leads.set(task.mission, new Set());
+      for (const key of task.leads) leads.get(task.mission).add(key);
+    }
+    for (const M of w.missions.values()) {
+      const state = sealOf(w, M).state, lead = M.seats[0] && fam(M.seats[0]);
+      rows.push({project: project.key, id: M.id, name: M.name, state, stateLabel: SEAL_STATE[state][0],
+        needs: requests.get(M.id) || 0, lead: lead?.name || '',
+        owners: [...new Set([...M.seats, ...(leads.get(M.id) || [])])].map(key => fam(key).name),
+        leadColor: lead?.hue, council: M.seats.map(k => fam(k).name).join(', '),
+        resources: window.CovenReaderModel.resources(w, M)});
+    }
+  }
+  previousReaderRows = readerCache(list, rows);
+  return rows;
+}
+function readerTimeline() {
+  const list = readerProjects();
+  if (previousTimeline?.live === live && sameReaderWorlds(previousTimeline, list, false)) return previousTimeline.values;
+  const entries = list.flatMap(project => {
+    let cached = readerEvents.get(project);
+    if (!cached || cached.length !== project.trace.length || cached.last !== project.trace.at(-1)) {
+      const events = window.CovenReaderModel.timeline({...project, applied: project.trace.length}, SimModel).map(event => ({
+        ...event, project: project.key, id: event.mission, time: event.t,
+      }));
+      cached = {length: project.trace.length, last: project.trace.at(-1), events};
+      readerEvents.set(project, cached);
+    }
+    return cached.events.map(event => ({...event, relative: live ? null : event.position > project.applied ? 'later' : event.position === project.applied && (readerPin ? project === readerPin.project : event.time === cursor) ? 'current' : 'earlier'}));
+  }).sort((a, b) => b.time - a.time || a.project.localeCompare(b.project) || b.position - a.position || a.id.localeCompare(b.id));
+  previousTimeline = {...readerCache(list, entries), live};
+  return entries;
+}
+function readerMoment() {
+  if (live) return null;
+  const project = readerPin?.time === cursor ? readerPin.project : cur();
+  if (!project.trace.length) return null;
+  const position = project.applied, event = project.trace[Math.max(0, position - 1)];
+  return [project.key, position, cursor - event.t];
+}
+function rememberReader(key, scroll) {
+  if (!reader || !key) return;
+  const memory = {...history.state?.readerPositions, [readerState.display]: {key, scroll}};
+  history.replaceState({...history.state, readerPositions: memory}, '');
+}
+function restoreReaderFocus() {
+  const position = history.state?.readerPositions?.[readerState.display];
+  if (position && readerState.display !== 'map' && cur().detail !== 'side') reader.restoreFocus(position.key, position.scroll);
+}
+function readerURL(hash) {
+  readerState.moment = readerMoment();
+  const url = window.CovenReaderNavigation.write(new URL(location.href), readerState);
+  const sources = readerProjects().filter(p => p.recorded).map(p => [p.key, p.recordingDigest || 'unavailable']);
+  const anchor = readerState.moment && projects[readerState.moment[0]];
+  if (anchor?.recorded && !sources.some(([key]) => key === anchor.key)) sources.push([anchor.key, anchor.recordingDigest || 'unavailable']);
+  sources.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  url.searchParams.delete('file');
+  if (sources.length) url.searchParams.set('files', JSON.stringify(sources));
+  else url.searchParams.delete('files');
+  url.hash = hash;
+  return url;
+}
+function writeReader(replace, extras = {}, hash = location.hash) {
+  if (readerRestoring) return;
+  const url = readerURL(hash);
+  atlasLastRoute = hash;
+  history[replace || url.href === location.href ? 'replaceState' : 'pushState']({...history.state, ...extras}, '', url);
+}
+function changeReader(patch) {
+  if (patch.display && patch.display !== readerState.display) {
+    if (cur().detail === 'side' && cur().sel) select(cur().sel, cur().fam, 'card', {history: false, focus: false});
+    store.set('coven-compass-reader', patch.display);
+  }
+  Object.assign(readerState, patch);
+  if (Object.hasOwn(patch, 'owner') && !patch.owner && sc.hl) covHl(null);
+  drawNew();
+  restoreReaderDomain();
+  // Commit the display and any outgoing inspector change as one browser navigation.
+  writeReader(Object.hasOwn(patch, 'search'), {}, currentAtlasHash());
+  reader.update();
+  if (patch.display) restoreReaderFocus();
+}
+function readerOpen(row, event) {
+  const project = projects[row.project];
+  if (!project) return;
+  const origin = reader.capture(), positions = history.state?.readerPositions;
+  const domain = readerDataScope();
+  const old = atlasRestoringRoute;
+  atlasRestoringRoute = true;
+  try {
+    const preserveMoment = !event && project !== cur() && applyReaderMoment(readerMoment());
+    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key, preserveMoment);
+    readerState.domain = domain === 'coven' ? 'coven' : null;
+    if (event) jumpTo(event.time, event.position);
+    if (project.world.missions.has(row.id)) select(row.id, null, event ? 'card' : 'side', {focus: !event});
+    restoreReaderDomain();
+  } finally { atlasRestoringRoute = old; }
+  writeReader(false, {readerOrigin: origin, readerPositions: positions}, currentAtlasHash());
+  reader.update();
+  if (event) missionHistory.open(project, row.id, row.name, {position: event.position, label: 'Back to Timeline', resume() {
+    rememberReader(origin.key, origin.scroll);
+    reader.update();
+    reader.restoreFocus(origin.key, origin.scroll);
+  }});
+}
+function applyReaderMoment(moment) {
+  if (!moment) return;
+  const [key, position, offset] = moment;
+  const project = Object.hasOwn(projects, key) && projects[key];
+  const event = project && project.trace[Math.max(0, position - 1)];
+  if (!event) return false;
+  live = false;
+  playing = false;
+  cursor = event.t + offset;
+  readerPin = {project, position, time: cursor};
+  seekTimeline(cursor, true);
+  return true;
+}
+function requestReaderSources(sources, moment, staged) {
+  const missing = sources.find(([key, digest]) => staged.get(key)?.recordingDigest !== digest && projects[key]?.recordingDigest !== digest);
+  if (!missing) return false;
+  const [key, digest] = missing;
+  pendingBookmark = {reader: true, key, digest, sources, moment, staged};
+  readerState.unavailable = 'Load the original recording for ' + key + ' to view this evidence.';
+  reader.update();
+  $('recordingPromptTitle').textContent = 'Load recording · ' + key;
+  openReaderRecordingPrompt(true);
+  return true;
+}
+function openReaderRecordingPrompt(canChoose) {
+  $('recordingPromptHelp').textContent = canChoose ? recordingHelp : readerState.unavailable;
+  $('recordingPromptError').hidden = true;
+  $('chooseRecording').hidden = !canChoose;
+  $('leaveRecording').textContent = 'Open Compass overview';
+  $('app').setAttribute('data-reader-blocked', '');
+  atlasLastRoute = location.hash;
+  if (!recordingPrompt.open) recordingPrompt.showModal();
+  $(canChoose ? 'chooseRecording' : 'leaveRecording').focus();
+}
+function blockReaderRoute(message) {
+  readerState.unavailable = message;
+  pendingBookmark = {reader: true};
+  $('recordingPromptTitle').textContent = 'Recording unavailable';
+  reader.update();
+  openReaderRecordingPrompt(false);
+}
+function restoreReaderRoute(initial) {
+  const url = new URL(location.href), previousMoment = readerState?.moment;
+  readerState = window.CovenReaderNavigation.read(url, store.get('coven-compass-reader'));
+  const moment = readerState.moment;
+  if (!initial) missionHistory.reset();
+  if (recordingPrompt.open) closeRecordingPrompt();
+  const sources = window.CovenReaderNavigation.sources(url, moment);
+  if (sources === null) return blockReaderRoute('The recording reference is invalid. Open the original reader link to retry.');
+  if (requestReaderSources(sources, moment, new Map())) return;
+  if (url.searchParams.has('at') && !applyReaderMoment(moment)) return blockReaderRoute('This replay position is unavailable in the current recording.');
+  readerRestoring = true;
+  try {
+    if (!moment && previousMoment) {
+      readerPin = null;
+      playing = false;
+      live = !cur().recorded;
+      cursor = tEnd(cur());
+      seekTimeline(cursor, true);
+    }
+    atlasRestoreRoute(initial, !!moment);
+    restoreReaderDomain();
+    if (readerState.familiar !== (sc.hl || null)) covHl(readerState.familiar);
+    drawNew();
+    if (moment || previousMoment) refresh();
+  } finally { readerRestoring = false; }
+  reader.update();
+  restoreReaderFocus();
+}
+function mountReader() {
+  readerState = window.CovenReaderNavigation.read(new URL(location.href), store.get('coven-compass-reader'));
+  reader = window.CovenReaderViews.mount({
+    state: () => ({...readerState, owner: sc.hl ? fam(sc.hl).name : '', scope: readerDataScope(), project: active, selected: cur().sel ? {project: active, id: cur().sel} : null}),
+    rows: readerRows, events: readerTimeline, change: changeReader, remember: rememberReader,
+    openMission: row => readerOpen(row), openEvent: event => readerOpen(event, event),
+  });
+}
+
 // A bookmark identifies local bytes and two exact events. Its fragment never contains trace fields.
 const recordingPrompt = $('recordingPrompt');
+const recordingHelp = $('recordingPromptHelp').textContent;
 let pendingBookmark = null;
 function nextRecordingKey() {
   const base = 'Local recording';
@@ -7509,6 +7885,10 @@ function closeRecordingPrompt() {
   pendingBookmark = null;
   traceRead++;
   if (recordingPrompt.open) recordingPrompt.close();
+  $('app').removeAttribute('data-reader-blocked');
+  $('chooseRecording').hidden = false;
+  $('leaveRecording').textContent = 'Cancel';
+  $('recordingPromptHelp').textContent = recordingHelp;
 }
 function resumeRecording(project, moment) {
   closeRecordingPrompt();
@@ -7536,11 +7916,18 @@ $('chooseRecording').onclick = () => $('bookmarkFile').click();
 $('bookmarkFile').onchange = event => {
   const file = event.target.files[0];
   event.target.value = '';
-  if (file && pendingBookmark) loadTrace(file, $('recordingPromptError'), pendingBookmark);
+  if (file && pendingBookmark && !$('chooseRecording').hidden) loadTrace(file, $('recordingPromptError'), pendingBookmark);
 };
 $('leaveRecording').onclick = () => {
+  const readerPrompt = pendingBookmark?.reader;
   closeRecordingPrompt();
-  atlasWriteRoute(true);
+  if (readerPrompt) {
+    const url = new URL(location.href);
+    url.searchParams.delete('at'); url.searchParams.delete('file'); url.searchParams.delete('files');
+    url.hash = '#/coven';
+    history.replaceState({}, '', url);
+    restoreReaderRoute(true);
+  } else atlasWriteRoute(true);
   atlasFocusSelection(false);
 };
 recordingPrompt.oncancel = event => { event.preventDefault(); $('leaveRecording').click(); };
@@ -7555,9 +7942,13 @@ if (window.CovenAtlas) {
     const item = ev.target.closest('.ghostfort, .atlas-decision');
     if (ev.pointerType === 'mouse' && item && !item.contains(ev.relatedTarget)) syncOverviewCaption(item.dataset.project);
   });
-  window.CovenAtlas.mount({focusMapSelection: () => atlasFocusSelection(false), setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: covHl, legend: () => $('keyBtn').click()});
+  window.CovenAtlas.mount({focusMapSelection: () => atlasFocusSelection(false), setMissionName, directoryMissions, syncReviewEntry, missionCreationHint, newMission: newMissionFromBrowser, snapshot: atlasSnapshot, overview: atlasOverview, openProject: atlasOpenProject, openMission: atlasOpenMission, setProjectCount: atlasSetProjectCount, newProject: () => openProjectForm(), camera: atlasCamera, highlight: key => { covHl(key); if (reader) writeReader(false); }, legend: () => $('keyBtn').click()});
+  projectEvidence = window.CovenProjectEvidence.mount({getProject: key => projects[key], current: cur, scope: () => atlasScope,
+    queue: window.CovenReviewQueue, familiar: fam});
   $('plan').setAttribute('role', 'group');
-  atlasRestoreRoute(true);
+  window.CovenFamiliarRelationships?.mount({stage, projects, current: cur, scope: () => atlasScope, highlighted: () => sc.hl, familiar: fam, clear: () => { covHl(null); writeReader(false); }, open: (key, id) => atlasOpenMission(key, id, 'side')});
+  mountReader();
+  restoreReaderRoute(true);
 }
 if (window.CovenSealLab) window.CovenSealLab.mount({svgEl, fam, sigil, buildSeal, drawSeal, buildFamiliarRings, drawFamiliarRings, WARN_AT});
 if (window.CovenMobileUI) window.CovenMobileUI.mount({

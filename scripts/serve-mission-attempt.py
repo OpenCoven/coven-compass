@@ -7,16 +7,16 @@ import http.client
 import json
 import mimetypes
 import os
-import re
 from pathlib import Path
+import re
 import secrets
 import socket
 import stat
-from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-DIST = Path(__file__).resolve().parents[1] / "dist"
+ASSETS = Path(__file__).resolve().parents[1] / "experimental" / "mission-attempt"
+DIST = ASSETS.parents[1] / "dist"
 FILES = {"/attempt.html": "text/html", "/attempt.js": "application/javascript", "/attempt.css": "text/css"}
 
 
@@ -51,55 +51,53 @@ def read_mission(endpoint, mission_id, principal_id):
     if (result["missionId"] != mission_id or result["principal"]["principalId"] != principal_id
             or result["envelope"]["id"] != "retention-report.1"):
         raise ValueError("mission unavailable")
-    attempts = [attempt["attemptId"] for attempt in result["attempts"]]
-    return {
+    return json.dumps({
         "missionId": mission_id,
         "principalId": principal_id,
         "statement": result["task"]["statement"],
         "state": result["state"],
         "submittedAt": result["submittedAt"],
-        "attempts": attempts,
-    }
+        "attempts": [attempt["attemptId"] for attempt in result["attempts"]],
+    }).encode()
 
 
 def read_attempt(endpoint, selection):
-    result = read_action(endpoint, {
-        "action": "coven.automations.psyche.inspectMissionAttempt.v1",
-        "profile": "coven.psyche.invocation.v1",
-        "expectedPrincipalId": selection["principalId"],
-        "missionId": selection["missionId"],
-        "attemptId": selection["attemptId"],
-    })
-    if any(result.get(k) != v for k, v in selection.items()):
+    payload = {"action": "coven.automations.psyche.inspectMissionAttempt.v1", "profile": "coven.psyche.invocation.v1", "expectedPrincipalId": selection["principalId"], "missionId": selection["missionId"], "attemptId": selection["attemptId"]}
+    result = read_action(endpoint, payload)
+    if not isinstance(result, dict) or any(result.get(k) != v for k, v in selection.items()):
         raise ValueError("selection changed")
     view = dict(selection, verdict=result["verdict"])
     if view["verdict"] == "verified":
-        view.update(report=result["report"], receiptDigest=result["receiptDigest"])
+        report, digest = result.get("report"), result.get("receiptDigest")
+        if not isinstance(report, str) or not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise ValueError("invalid receipt view")
+        view.update(report=report, receiptDigest=digest)
     elif view["verdict"] != "unresolved":
         raise ValueError("unknown verdict")
-    return view
+    return json.dumps(view).encode()
 
 
 def serve(endpoint, port, mission_id=None, principal_id=None):
-    files = dict(FILES)
-    mission_policy = None
+    access = secrets.token_urlsafe(32)
+    authorization = ("Bearer " + access).encode("ascii")
+    files = {}
     if mission_id:
-        # Only paths from this checkout are served. The app uses one inline script
-        # and sets presentation styles dynamically.
-        files.update({
-            "/" + item.relative_to(DIST).as_posix(): mimetypes.guess_type(item.name)[0] or "application/octet-stream"
+        # Use only assets in this checkout. The existing Compass renderer uses one
+        # inline script and sets presentation styles dynamically.
+        files = {
+            "/" + item.relative_to(DIST).as_posix(): (item, mimetypes.guess_type(item.name)[0] or "application/octet-stream")
             for item in DIST.rglob("*") if item.is_file() and not item.is_symlink()
-        })
+        }
         index = (DIST / "index.html").read_bytes()
         sources = re.findall(rb"<script>(.*?)</script>", index, re.DOTALL)
         hashes = [base64.b64encode(hashlib.sha256(source).digest()).decode() for source in sources]
         mission_policy = "script-src 'self'" + "".join(f" 'sha256-{digest}'" for digest in hashes) + "; style-src 'self' 'unsafe-inline';"
-    unlock = secrets.token_urlsafe(32)
-    session = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 15
+
         def log_message(self, *_args):
-            pass  # Request targets can contain owner-local identifiers or the bootstrap token.
+            pass  # Request targets can contain owner-local identifiers.
 
         def reply(self, status, body=b"", kind="text/plain", headers=(), policy=""):
             self.send_response(status)
@@ -113,43 +111,41 @@ def serve(endpoint, port, mission_id=None, principal_id=None):
             self.end_headers()
             self.wfile.write(body)
 
-        def attempt_selection(self, query):
-            fields = parse_qs(query, strict_parsing=True, max_num_fields=3)
-            if fields.keys() != {"principalId", "missionId", "attemptId"} or any(len(v) != 1 or not 0 < len(v[0]) <= 255 for v in fields.values()):
-                raise ValueError("invalid inspection selection")
-            selection = {key: value[0] for key, value in fields.items()}
-            if mission_id and (selection["missionId"] != mission_id or selection["principalId"] != principal_id):
-                raise ValueError("selection outside the retained mission")
-            return selection
-
         def do_GET(self):
             uri = urlsplit(self.path)
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}" or self.headers.get("Sec-Fetch-Site") == "cross-site":
                 return self.reply(403)
-            if hmac.compare_digest(uri.path.encode(), ("/open/" + unlock).encode()):
-                location = "/?source=retained" if mission_id else "/attempt.html"
-                return self.reply(303, headers=[("Location", location), ("Set-Cookie", f"compass_attempt={session}; HttpOnly; SameSite=Strict; Path=/")])
-            cookies = SimpleCookie(self.headers.get("Cookie", ""))
-            credential = cookies.get("compass_attempt")
-            if credential is None or not hmac.compare_digest(credential.value.encode(), session.encode()):
-                return self.reply(403)
+            if uri.path in FILES:
+                return self.reply(200, (ASSETS / uri.path[1:]).read_bytes(), FILES[uri.path])
             if mission_id and (uri.path == "/" or uri.path == "/index.html"):
                 return self.reply(200, index, "text/html", policy=mission_policy)
             if uri.path in files:
-                return self.reply(200, (DIST / uri.path[1:]).read_bytes(), files[uri.path])
+                path, kind = files[uri.path]
+                return self.reply(200, path.read_bytes(), kind)
+            mission_view = mission_id and uri.path == "/api/retained-mission" and not uri.query
+            if uri.path != "/api/mission-attempt" and not mission_view:
+                return self.reply(404)
+            credential = self.headers.get("Authorization", "").encode("latin-1")
+            if not hmac.compare_digest(credential, authorization):
+                return self.reply(403)
             try:
-                if mission_id and uri.path == "/api/retained-mission" and not uri.query:
+                if mission_view:
                     body = read_mission(endpoint, mission_id, principal_id)
-                elif uri.path == "/api/mission-attempt":
-                    body = read_attempt(endpoint, self.attempt_selection(uri.query))
                 else:
-                    return self.reply(404)
+                    fields = parse_qs(uri.query, strict_parsing=True, max_num_fields=3)
+                    if fields.keys() != {"principalId", "missionId", "attemptId"} or any(len(v) != 1 or not re.fullmatch(r"[!-~]{1,255}", v[0]) for v in fields.values()):
+                        raise ValueError("invalid inspection selection")
+                    selection = {key: value[0] for key, value in fields.items()}
+                    if mission_id and (selection["missionId"] != mission_id or selection["principalId"] != principal_id):
+                        raise ValueError("selection outside the retained mission")
+                    body = read_attempt(endpoint, selection)
             except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException):
                 return self.reply(403)
-            self.reply(200, json.dumps(body).encode(), "application/json")
+            self.reply(200, body, "application/json")
 
     with HTTPServer(("127.0.0.1", port), Handler) as server:
-        print(f"http://127.0.0.1:{server.server_port}/open/{unlock}", flush=True)
+        entry = "/?source=retained" if mission_id else "/attempt.html"
+        print(f"http://127.0.0.1:{server.server_port}{entry}#access={access}", flush=True)
         server.serve_forever()
 
 
