@@ -41,7 +41,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       if (!touch) { await filter.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); assert.equal(await page.locator(':focus').getAttribute('data-key'), JSON.stringify(keys[0])); }
       const scroll = await page.locator('#queueList').evaluate(list => list.scrollTop);
       await activate(rows.first());
-      assert.equal(await page.locator('#queueStatus').innerText(), keys[0][0] + ' · Review readiness · Cody');
+      assert.deepEqual(await page.locator('.queue-facts dd').allTextContents(), [keys[0][0], 'Review readiness', 'Cody']);
       if (touch) await page.getByRole('button', {name: 'Back to queue'}).tap();
       else await page.keyboard.press('Escape');
       assert.equal(await filter.inputValue(), 'Write outside');
@@ -53,7 +53,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       assert.equal(await page.locator(':focus').getAttribute('data-key'), JSON.stringify(keys[1]));
       assert.match(await page.locator('#queueStatus').innerText(), /Request held/);
       await activate(rows.first());
-      assert.equal(await page.locator('#queueStatus').innerText(), keys[1][0] + ' · Review readiness · Cody');
+      assert.deepEqual(await page.locator('.queue-facts dd').allTextContents(), [keys[1][0], 'Review readiness', 'Cody']);
       await activate(page.locator('#queueAsk').getByRole('button', {name: 'Allow once', exact: true}));
       assert.equal(await rows.count(), 0);
       assert.equal(await page.locator(':focus').getAttribute('id'), 'queueFilter');
