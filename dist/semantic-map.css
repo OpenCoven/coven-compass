@@ -1,4 +1,6 @@
 /* A small visual vocabulary, shared by the Coven and the project map. */
+/* Fit the incoming scope against the map chrome before laying out either SVG scene. */
+body.atlas-enhanced[data-atlas-scope="coven"] #plan:not(.far) .atlas-project-detail,
 body.atlas-enhanced #plan:not(.far) .atlas-overview,
 body.atlas-enhanced #plan.far .atlas-project-detail {
   display: none;

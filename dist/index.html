@@ -3717,6 +3717,8 @@ $('vAll').addEventListener('click', () => {
   atlasFitScene(true);
   if (window.CovenAtlas) window.CovenAtlas.update();
   atlasWriteRoute();
+  // Reveal the fitted overview before paint, after all synchronous safe-frame reads.
+  plan.classList.add('far');
 });
 $('zIn').addEventListener('click', () => zoomBy(1.35));
 $('zOut').addEventListener('click', () => zoomBy(1 / 1.35));
