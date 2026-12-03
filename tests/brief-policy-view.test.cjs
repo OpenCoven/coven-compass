@@ -125,5 +125,7 @@ test('the inspector and Brief form wire in the panel with no evaluations and no 
   assert.match(call, /evaluate\(pol, \{candidate: null, attempts: \[\], evaluations: \[\], authorization: null, cancelled: false\}, null\)/);
   assert.doesNotMatch(call, /acceptance|accepted/i);
   assert.match(index, /done\.id = 'nmDone'/);
-  assert.match(index, /done\.textContent = BP\.summarize\(policy\)/);
+  assert.match(index, /BP\.summaryClauses\(policy\)/);
+  const policy = B.fromBrief({deliver: [], atLeast: {}, atMost: {usd: 2}});
+  assert.equal(B.summaryClauses(policy).join(' '), B.summarize(policy));
 });

@@ -62,13 +62,50 @@
   .bp-step:nth-child(2) { border-block-start: none; }
   .bp-step dd { margin-top: 3px; text-align: start; }
 }
-.bp-rules, .bp-evals { border-top: 1px solid var(--bp-line); }
-.bp :is(.bp-rules,.bp-evals) > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; list-style: none; font-size: 13px; font-weight: 550; cursor: pointer; }
+.bp-rules {
+  min-width: 0; border: 1px solid var(--bp-line); border-radius: 8px;
+  background: var(--card);
+}
+.bp :is(.bp-rules,.bp-evals) > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 44px; padding-inline: 12px; list-style: none;
+  color: var(--foreground); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.bp-rules > summary { border-radius: 7px; background: var(--card-raised); }
+.bp-rules[open] > summary { border-radius: 7px 7px 0 0; border-bottom: 1px solid var(--bp-line); }
 .bp summary::-webkit-details-marker { display: none; }
-.bp summary::after { content: ''; flex: none; width: 6px; height: 6px; margin-inline-end: 4px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
-.bp details[open] > summary::after { transform: rotate(135deg); }
-.bp summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 4px; }
-.bp-rules > .bp-sec, .bp-wording { padding-block: 12px; border-top: 1px solid var(--bp-line); }
+.bp summary::after {
+  content: '+'; display: grid; place-items: center; flex: none; width: 22px; height: 22px;
+  border: 1px solid var(--bp-line); border-radius: 50%; color: var(--primary); font: 16px/1 system-ui;
+  content: '+' / '';
+}
+.bp details[open] > summary::after { content: '−'; content: '−' / ''; }
+.bp summary:hover { background: color-mix(in srgb, var(--primary) 7%, var(--card-raised)); }
+.bp summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -3px; }
+.bp-details-body { display: grid; min-width: 0; padding-inline: 12px; }
+.bp-details-body > * { min-width: 0; padding-block: 14px; }
+.bp-details-body > * + * { border-block-start: 1px solid var(--bp-line); }
+.bp-details-body .bp-sec { align-content: start; gap: 9px; }
+.bp-details-body .bp-count { font-size: 11px; font-weight: 500; }
+.bp-details-body .bp-sec-h { align-items: baseline; }
+.bp-details-body .bp-sec-h h4 { font-size: 14px; letter-spacing: -.015em; }
+.bp-scale, .bp-facts { display: grid; gap: 6px; margin: 0; }
+.bp-scale { grid-column: 1 / -1; padding: 8px; border-radius: 5px; background: var(--card-raised); }
+.bp-scale > div, .bp-facts > div { display: grid; align-items: baseline; gap: 8px; }
+.bp-scale > div { grid-template-columns: minmax(2ch,auto) 1fr; }
+.bp-scale dt { color: var(--primary); font-variant-numeric: tabular-nums; text-align: center; }
+.bp-scale dd, .bp-facts dd { margin: 0; min-width: 0; }
+.bp-scale, .bp-facts { font-size: 12px; line-height: 1.5; }
+.bp-facts > div { grid-template-columns: 6em minmax(0,1fr); }
+.bp-facts dt { color: var(--bp-muted); }
+.bp-details-body .bp-evals { padding-block: 0; }
+.bp-details-body .bp-eval { padding-block: 12px; gap: 8px; }
+.bp-evals > summary { margin-inline: -12px; }
+@container success-policy (min-width: 38rem) {
+  .bp-details-body { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; }
+  .bp-details-body > :nth-child(2) { border-block-start: 0; }
+  .bp-details-body > :nth-child(n+3) { grid-column: 1 / -1; }
+}
 .bp-meter { display: block; width: 100%; height: 4px; appearance: none; border: 0; border-radius: 4px; background: var(--card-raised); overflow: hidden; }
 .bp-meter::-webkit-meter-bar { height: 4px; background: var(--card-raised); border: 0; }
 .bp-meter::-webkit-meter-optimum-value { background: var(--primary); }
@@ -78,9 +115,9 @@
 .bp-eval, .bp-wording { display: grid; gap: 4px; }
 .bp-eval { padding-block: 7px; border-top: 1px solid var(--bp-line); font-size: 13px; }
 .bp-eval.is-stale b, .bp-eval.is-ignored b { color: var(--bp-muted); }
-.bp-wording { max-inline-size: 70ch; }
+.bp-wording > p { max-inline-size: 70ch; }
 .bp-wording .bp-summary { margin-block: 2px 4px; }
-@media (pointer: coarse) { .bp :is(.bp-rules,.bp-evals) > summary { min-height: 44px; } }
+
 .bp-form-summary{margin:8px 0 0;padding:10px 12px;font-size:13px;line-height:1.45;color:var(--muted-foreground,#6b675e)}
 .bp-form-summary b{color:var(--foreground,#1d1b16)}
 .projection-view .bp{border-style:solid;background:var(--card,#fff)}

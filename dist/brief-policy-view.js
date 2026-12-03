@@ -70,6 +70,8 @@ function render(doc, input) {
   const toggle = el('summary', '', 'Policy details');
   toggle.dataset.focus = 'brief-policy-details';
   detail.appendChild(toggle);
+  const body = el('div', 'bp-details-body');
+  detail.appendChild(body);
   detail.open = synthetic;
 
   const section = (parent, title, aside) => {
@@ -96,7 +98,7 @@ function render(doc, input) {
 
   // 2. Quality rubric (optional)
   const rb = r.rubric;
-  const rub = section(detail, 'Quality rubric', rb.state === 'absent' ? 'optional' : STATE_TEXT[rb.state]);
+  const rub = section(body, 'Quality rubric', rb.state === 'absent' ? 'optional' : STATE_TEXT[rb.state]);
   if (rb.state === 'absent') rub.appendChild(el('p', 'bp-note', 'None set. An absent rubric adds no requirement.'));
   else {
     row(rub, 'Score', (rb.score === null ? 'unknown' : round(rb.score)) + ' of ' + round(rb.scale.max) + ' · minimum ' + round(rb.minScore), rb.state);
@@ -105,14 +107,24 @@ function render(doc, input) {
       const d = row(rub, c.label, c.score === null ? 'unknown' : String(c.score), c.belowFloor ? 'fail' : c.score === null ? 'unknown' : '');
       const anchors = (pc.find(x => x.id === c.id) || {}).anchors || {};
       d.appendChild(el('span', 'bp-fine', 'Weight ' + c.weight + (c.floor !== null ? ' · floor ' + c.floor : '')
-        + (c.belowFloor ? ' · below its floor' : '') + ' · ' + Object.keys(anchors).sort((a, b) => a - b).map(k => k + ': ' + anchors[k]).join('; ')));
+        + (c.belowFloor ? ' · below its floor' : '')));
+      const grades = Object.keys(anchors).sort((a, b) => a - b);
+      if (grades.length) {
+        const scale = el('dl', 'bp-scale');
+        grades.forEach(grade => {
+          const item = el('div');
+          item.append(el('dt', null, grade), el('dd', null, anchors[grade]));
+          scale.appendChild(item);
+        });
+        d.appendChild(scale);
+      }
     });
     rub.appendChild(el('p', 'bp-fine', 'Aggregation ' + rb.aggregation + (rb.by ? ', from ' + rb.by : '') + '. A score never outweighs a failed required condition or floor.'));
   }
 
   // 3. Iteration limits
   const L = r.limits;
-  const lim = section(detail, synthetic ? 'Iteration limits' : 'Limits across attempts', L && L.exhausted.length ? 'used up: ' + L.exhausted.join(', ') : '');
+  const lim = section(body, synthetic ? 'Iteration limits' : 'Limits across attempts', L && L.exhausted.length ? 'used up: ' + L.exhausted.join(', ') : '');
   if (L) {
     row(lim, 'Attempts', L.attempts.max === null ? L.attempts.used + ' · no limit set' : L.attempts.used + ' of ' + L.attempts.max,
       L.attempts.max !== null && L.attempts.used >= L.attempts.max ? 'fail' : '');
@@ -134,7 +146,7 @@ function render(doc, input) {
   }
 
   // 4. Outcome targets: not part of this slice
-  const tg = section(detail, 'Outcome targets', r.targets.state === 'absent' ? 'not set' : STATE_TEXT.unknown);
+  const tg = section(body, 'Outcome targets', r.targets.state === 'absent' ? 'not set' : STATE_TEXT.unknown);
   tg.appendChild(el('p', 'bp-note', r.targets.state === 'absent'
     ? 'Not part of this slice. Evidence-backed targets are proposed in #37.'
     : r.targets.count + ' configured, but this slice can\'t evaluate them (#37). They stay unknown.'));
@@ -146,15 +158,22 @@ function render(doc, input) {
     r.evaluations.forEach(e => {
       const d = el('div', 'bp-eval is-' + e.status);
       d.append(el('b', null, e.id + ' · ' + (e.status === 'current' ? 'counted' : 'not counted: ' + e.why)));
-      const facts = [];
-      if (e.policyRevision) facts.push('policy ' + e.policyRevision);
-      if (e.evaluator) facts.push('by ' + (e.evaluator.id || '?') + (e.evaluator.method ? ' (' + e.evaluator.method + ')' : ''));
-      if (e.candidate) facts.push('candidate ' + e.candidate.digest + ' / ' + e.candidate.attempt);
-      facts.push(e.evidence.length ? 'evidence ' + e.evidence.filter(Boolean).map(x => [x.id, x.digest].filter(Boolean).join(' / ')).join(', ') : 'no evidence cited');
-      d.appendChild(el('span', 'bp-fine', facts.join(' · ')));
+      const facts = el('dl', 'bp-facts');
+      const fact = (name, value) => {
+        const pair = el('div');
+        pair.append(el('dt', null, name), el('dd', null, value));
+        facts.appendChild(pair);
+      };
+      if (e.policyRevision) fact('Policy', e.policyRevision);
+      if (e.evaluator) fact('Evaluator', (e.evaluator.id || '?') + (e.evaluator.method ? ' (' + e.evaluator.method + ')' : ''));
+      if (e.candidate) fact('Candidate', e.candidate.digest + ' / ' + e.candidate.attempt);
+      const citations = e.evidence.filter(Boolean);
+      if (citations.length) citations.forEach(x => fact('Evidence', [x.id, x.digest].filter(Boolean).join(' / ')));
+      else fact('Evidence', 'No evidence cited');
+      d.appendChild(facts);
       ev.appendChild(d);
     });
-    detail.appendChild(ev);
+    body.appendChild(ev);
   }
   if (o.summary || explanations.length) {
     const wording = el('div', 'bp-wording');
@@ -163,7 +182,7 @@ function render(doc, input) {
     explanations.forEach(([label, note]) => {
       const p = el('p', 'bp-fine'); p.append(el('b', '', label + '. '), note); wording.appendChild(p);
     });
-    detail.appendChild(wording);
+    body.appendChild(wording);
   }
   if (o.note) box.appendChild(el('p', 'bp-fine', o.note));
   return box;

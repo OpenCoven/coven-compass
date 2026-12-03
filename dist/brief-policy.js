@@ -401,9 +401,9 @@ function fromBrief(brief, labels) {
 const fmtLimit = (k, v) => k === 'usd' ? '$' + (v % 1 ? v.toFixed(2) : v) : k === 'minutes' ? v + ' minutes' : v.toLocaleString('en-US') + ' tokens';
 const fmtScore = v => String(Math.round(v * 100) / 100);
 /** The plain-language completion summary of a policy, shown before a Brief is saved. */
-function summarize(policyInput) {
+function summaryClauses(policyInput) {
   const n = normalizePolicy(policyInput);
-  if (!n.ok) return 'This success policy is incomplete, so no completion rule can be stated.';
+  if (!n.ok) return ['This success policy is incomplete, so no completion rule can be stated.'];
   const p = n.policy, out = [], gates = [];
   if (p.required.length) gates.push(p.required.length === 1 ? 'its one required condition passes' : 'all ' + p.required.length + ' required conditions pass');
   if (p.rubric) gates.push('the quality rubric scores at least ' + fmtScore(p.rubric.minScore) + ' of ' + fmtScore(p.rubric.scale.max)
@@ -419,10 +419,12 @@ function summarize(policyInput) {
   if (p.limits.maxAttempts === null) out.push('No attempt limit is set, so a failed gate can\'t lead to a revision.');
   out.push('When a limit runs out: ' + (p.onExhausted === 'stop' ? 'stop.' : 'stop and escalate.'));
   out.push('Unknown evidence never counts as met. Meeting every gate makes the mission eligible; acceptance is a separate, authorized step.');
-  return out.join(' ');
+  return out;
 }
+
+function summarize(policyInput) { return summaryClauses(policyInput).join(' '); }
 
 return Object.freeze({PROFILE, ACTIONS, ACTION_LABELS, REASONS, EVALUATION_REASONS, ACCEPTANCE, AGGREGATIONS,
   SUCCESS_CONDITIONS, SUCCESS_CRITERIA, SUCCESS_BOUNDS,
-  normalizePolicy, revise, evaluate, fromBrief, normalizeSuccess, draftSuccess, summarize, canonical, shortDigest});
+  normalizePolicy, revise, evaluate, fromBrief, normalizeSuccess, draftSuccess, summaryClauses, summarize, canonical, shortDigest});
 }));

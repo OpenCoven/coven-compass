@@ -104,6 +104,15 @@ try {
       if (width === 1440) assert.equal(geometry.columns, 2);
       if (width === 390) assert.equal(geometry.columns, 1);
       assert.match(await loc('#nmOverviewFacts').textContent(), /800k tokens.*18 subagents/);
+      assert.deepEqual(await loc('#nmOverviewFacts dt').allTextContents(), ['Output', 'Starts with', 'Resource limits']);
+      assert.ok(await loc('#nmDone li').count() > 1, 'completion requirements are individually readable');
+      const labels = await loc('#nmBrief [data-k="floor"] > summary').evaluate(el => {
+        const label = el.querySelector('.dr-k').getBoundingClientRect();
+        const value = el.querySelector('.dr-v').getBoundingClientRect();
+        return {stacked: value.top >= label.bottom - 1, beside: value.left >= label.right - 1};
+      });
+      if (width === 1440) assert.ok(labels.beside);
+      if (width === 390) assert.ok(labels.stacked);
       await activate(loc('#nmBrief summary').filter({hasText:'Template'}));
       const openRows = await page.evaluate(async () => {
         document.querySelector('#nmBrief [data-id="tp-documentation"]').click();

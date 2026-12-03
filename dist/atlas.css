@@ -1606,7 +1606,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 #empty .btn.pri { min-height: 38px; padding-inline: 16px; color: var(--primary-foreground); background: var(--primary); }
 #empty .btn.pri:disabled { opacity: .58; }
 #missionEditor #empty .nm-settings { min-width: 0; }
-#missionEditor .nm-section-head > .nm-l { font-size: 1.12em; }
+#missionEditor .nm-section-head > .nm-l { margin: 0; font-size: 1.2em; letter-spacing: -.025em; }
 #missionEditor #nmBrief { display: grid; gap: 16px; overflow: visible; border: none; }
 .nm-brief-group { min-width: 0; }
 .nm-brief-group > h3, .nm-overview h3 { margin: 0 0 7px; font-size: .92em; font-weight: 570; color: var(--muted-foreground); }
@@ -1647,7 +1647,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 .tp-tabs { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: var(--background); border: 1px solid var(--border); border-radius: 8px; width: fit-content; max-width: 100%; }
 .tp-tab { min-height: 34px; padding: 4px 10px; font: inherit; border: 1px solid transparent; border-radius: 5px; color: var(--muted-foreground); }
 .tp-tab[aria-selected=true] { background: var(--card-raised); border-color: var(--border-strong); color: var(--foreground); }
-.tp-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,150px),1fr)); gap: 6px; }
+.tp-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,13rem),1fr)); gap: 6px; }
 .tp-card { position: relative; display: grid; align-content: start; gap: 4px; padding: 10px 19px 10px 11px; text-align: start; border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
 .tp-card b { font-size: 1em; font-weight: 570; }
 .tp-card small, .tp-owner, .tp-empty { color: var(--muted-foreground); font-size: .93em; line-height: 1.4; overflow-wrap: anywhere; }
@@ -1679,6 +1679,31 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
   .nm-overview dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 12px; margin: 12px 0 0; line-height: 1.45; }
   .nm-overview dt { color: var(--muted-foreground); }
   .nm-overview dd { margin: 0; overflow-wrap: anywhere; }
+}
+/* Keep the current brief readable before and after opening an editor. */
+#missionEditor #empty .hd-t { font-size: clamp(18px, 2cqi, 22px); line-height: 1.3; }
+#missionEditor .hd .nm-context { border: 0; padding: 4px 8px; border-radius: 5px; background: var(--card-raised); }
+#missionEditor .nm-name-label, #missionEditor #nmLeadL { font-size: 1.04em; }
+#missionEditor .nm-name-label span { color: var(--muted-foreground); font-size: .8em; }
+#missionEditor #nmName { font-weight: 500; }
+#missionEditor .nm-brief-group > h3 { font-size: 1em; color: var(--foreground); margin-block-end: 8px; }
+#missionEditor #nmBrief .dr > summary:hover { background: var(--card-raised); }
+#missionEditor #nmBrief .dr[open] > summary { box-shadow: inset 2px 0 var(--primary); }
+#missionEditor .tp-card { padding: 12px 24px 12px 12px; line-height: 1.4; background: var(--card-raised); }
+#missionEditor .tp-card[aria-pressed=true] { background: var(--primary-soft); }
+#nmBrief .tg[aria-pressed=true]::before { content: ''; display: inline-block; width: 8px; height: 5px; margin: 0 6px 3px 1px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+#nmBrief .bp-form-summary { display: grid; gap: 8px; max-width: 68ch; margin: 0; padding: 4px 0 12px 16px; list-style: disc; }
+#nmBrief .bp-form-summary li::marker { color: var(--primary); }
+#missionEditor .nm-overview dl { display: grid; grid-template-columns: 1fr; gap: 0; margin-block-start: 8px; }
+.nm-overview dl > div { padding-block: 8px; }
+.nm-overview dl > div + div { border-block-start: 1px solid var(--border); }
+.nm-overview dd { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.nm-overview dt { margin-bottom: 3px; font-size: .9em; }
+@container brief-group (min-width: 30rem) {
+  #nmBrief .dr > summary { grid-template-columns: 18px minmax(8rem, .7fr) minmax(0, 1.3fr) auto; gap: 10px; }
+  #nmBrief .dr-i, #nmBrief .dr-v, #nmBrief .dr > summary > .chev { grid-row: 1; }
+  #nmBrief .dr-v { grid-column: 3; justify-self: end; text-align: end; }
+  #nmBrief .dr > summary > .chev { grid-column: 4; }
 }
 @container mission-editor (min-width: 930px) {
   #tp-panel-team { grid-template-columns: repeat(3,minmax(0,1fr)); }
