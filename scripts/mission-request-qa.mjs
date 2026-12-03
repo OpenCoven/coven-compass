@@ -104,7 +104,9 @@ for (const [entry, width, height] of [['map',1440,900], ['strip',1440,900], ['br
       if(shots && input==='pointer') await page.screenshot({path:shots+'/'+engine+'-'+entry+'-'+width+'.png'});
       await activate(review);
       assert.equal(await el('#queueHeading').innerText(),'Release proof');
-      assert.match(await el('#queueStatus').innerText(),/Proof review · Cody/);
+      assert.deepEqual(await el('.queue-facts dt').allTextContents(), ['Project','Mission','Requester']);
+      assert.deepEqual(await el('.queue-facts dd').allTextContents(), ['psyche-build','Proof review','Cody']);
+      assert.equal(await el('.queue-kind').innerText(), 'Permission');
       assert.equal(await queue.getByRole('button',{name:/Hold|Allow once|Raise to/}).count(),0);
       await inspect(8);
       assert.equal(await list.locator('button').count(),1);
@@ -186,3 +188,90 @@ for (const [width,height] of (baseline ? [] : [[1440,900],[390,844],[844,390]]))
     assert.ok(await action.evaluate(el=>el===document.activeElement));
   } finally {await page.close();}
 });
+
+async function firstVisit(page, input) {
+  const button = name => page.getByRole('button', {name, exact: true});
+  const tab = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const active = el => el.evaluate(node => node === document.activeElement);
+  async function reach(el) {
+    await el.waitFor();
+    for (let i = 0; i < 150 && !await active(el); i++) await page.keyboard.press(tab);
+    assert.ok(await active(el), 'Keyboard can reach ' + el);
+  }
+  async function choose(el) {
+    if (input === 'keyboard') {
+      await reach(el);
+      await page.keyboard.press('Enter');
+    } else if (input === 'touch') await el.tap();
+    else await el.click();
+  }
+  const search = page.getByRole('searchbox', {name: 'Search projects or missions'});
+  const result = name => page.locator('.atlas-search-mission').filter({hasText: name});
+  async function searchMission(name) {
+    if (input === 'keyboard') {
+      assert.ok(await active(search), 'Projects opens ready to type');
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type(name);
+      await page.keyboard.press('ArrowDown');
+    } else await search.fill(name);
+    await choose(result(name));
+    assert.equal(await page.locator('#missionDetailTitle').innerText(), name);
+  }
+  await page.goto(url);
+  await choose(page.locator('#atlasBrowse'));
+  await searchMission('Rebuild UI specimens');
+  assert.match(await page.locator('#inspect').innerText(), /TypeScript/);
+  await choose(button('Back to search results'));
+  assert.equal(await search.inputValue(), 'Rebuild UI specimens');
+  assert.ok(await active(result('Rebuild UI specimens')));
+  if (input === 'keyboard') await page.keyboard.press('Escape');
+  else await choose(button('Close the Project browser'));
+  await choose(page.locator('#atlasBrowse'));
+  await searchMission('Review readiness');
+  const route = page.url();
+  const review = page.locator('#inspect [data-focus="review-request"]');
+  await choose(review);
+  const row = page.locator('.queue-row').filter({hasText: 'Write outside its locations'});
+  const filter = page.getByRole('searchbox', {name: 'Filter requests'});
+  if (input === 'keyboard') {
+    await reach(filter);
+    await page.keyboard.type('Cody');
+  } else await filter.fill('Cody');
+  const list = page.locator('#queueList');
+  const queueScroll = await list.evaluate(el => el.scrollTop);
+  await choose(row);
+  assert.equal(await page.locator('#queueSource').innerText(), 'Local simulation');
+  const request = await page.locator('#reviewQueue').innerText();
+  for (const fact of ['psyche-build', 'Review readiness', 'Cody', '/native/ios/Config']) {
+    assert.ok(request.includes(fact), 'Request identifies ' + fact);
+  }
+  assert.equal(await page.locator('#queueAsk').count(), 0);
+  await choose(button('Inspect opening event'));
+  const payload = JSON.parse(await page.locator('#historyDetail details[open] pre').innerText());
+  assert.equal(payload.type, 'gate.requested');
+  assert.equal(payload.detail, '/native/ios/Config');
+  await choose(button('Back to Inbox'));
+  assert.equal(await filter.inputValue(), 'Cody');
+  assert.ok(await active(row));
+  assert.equal(await list.evaluate(el => el.scrollTop), queueScroll);
+  await choose(button('Close queue'));
+  assert.equal(page.url(), route);
+  assert.ok(await active(review));
+  await choose(button('Back to search results'));
+  assert.equal(await search.inputValue(), 'Review readiness');
+  assert.ok(await active(result('Review readiness')));
+}
+
+// A fresh context starts at the public root and follows the README through both return paths.
+if (!baseline) {
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+    for (const input of ['keyboard', width === 1440 ? 'pointer' : 'touch']) {
+      test(`first visit in ${engine} at ${width}×${height} with ${input}`, async () => {
+        const page = await browser.newPage({viewport: {width, height}, hasTouch: width < 1000, reducedMotion: 'reduce'});
+        page.setDefaultTimeout(5000);
+        try { await firstVisit(page, input); }
+        finally { await page.close(); }
+      });
+    }
+  }
+}

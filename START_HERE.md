@@ -36,6 +36,16 @@ node scripts/verify-all.mjs --check
 
 Serve `dist/` with `python3 -m http.server 18433 --bind 127.0.0.1 --directory dist`. If that port is busy, choose a free port and use it in both the server and runner commands. From the checkout, run `node scripts/verify-served.mjs http://127.0.0.1:18433/ <commit>` before capturing browser evidence. Install the browser tools outside the repository using the [browser QA runner setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:18433/ --out <dir>`. It checks the served revision itself and records the browser versions, each job's command, exit code and counts in one evidence file.
 
+## Verify the README walkthrough
+
+Install the pinned Chromium and WebKit builds using the [external Playwright setup](scripts/browser-qa-matrix.mjs). From the checkout root, start `python3 -m http.server 18575 --bind 127.0.0.1 --directory dist` in another terminal. Run the walkthrough from the checkout root.
+
+```sh
+node scripts/readme-walkthrough.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:18575/
+```
+
+The runner checks the served files against HEAD, exercises desktop and narrow viewport emulation in both engines, and prints the temporary screenshot directory. Inspect the Chromium overview, mission inspector and narrow search result against the [README walkthrough](README.md#find-your-first-mission). Add `--refresh` to the command to replace the three README images after both engines pass. Use `--revision <sha>` to check a specific application revision.
+
 ## Migrating a module to TypeScript
 
 The simulation model, atlas layout, crown rendering, annotation placement and viewport geometry are authored in `src/simulation-model.ts`, `src/atlas-layout.ts`, `src/atlas-crown.ts`, `src/atlas-presentation.ts` and `src/atlas-viewport.ts`. The browser and Node tests consume their generated classic scripts in `dist/`. From the repository root, install the pinned development compiler once and run the following after editing a typed module.
