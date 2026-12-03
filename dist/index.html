@@ -4506,15 +4506,15 @@ function syncInspect(force) {
     if (missionOrder.length > 1) activity.appendChild(stepper);
     header.append(head, activity, seg);
     box.appendChild(header);
-    if (retainedMission?.missionId === M.id && c.key === retainedProject && !c.fam) {
+    if (c.ownerMission?.missionId === M.id && !c.fam) {
       const attempts = html('section', 'retained-attempts');
       attempts.setAttribute('aria-label', 'Retained mission attempts');
       attempts.appendChild(html('p', '', 'Owner-local mission · Read-only'));
-      for (const [index, attemptId] of retainedMission.attempts.entries()) {
-        const link = html('a', 'btn', retainedMission.attempts.length === 1 ? 'Inspect retained attempt' : 'Inspect retained attempt ' + (index + 1));
+      for (const [index, attemptId] of c.ownerMission.attempts.entries()) {
+        const link = html('a', 'btn', c.ownerMission.attempts.length === 1 ? 'Inspect retained attempt' : 'Inspect retained attempt ' + (index + 1));
         link.dataset.focus = 'inspect-retained-attempt-' + index;
         link.href = '/attempt.html#' + new URLSearchParams({
-          principalId: retainedMission.principalId, missionId: M.id, attemptId,
+          principalId: c.ownerMission.principalId, missionId: M.id, attemptId,
         });
         attempts.appendChild(link);
       }
@@ -5072,7 +5072,9 @@ $('traceCopy').addEventListener('click', () => {
 let traceRead = 0;
 async function loadTrace(file, feedback = $('traceErr'), bookmark = null) {
   if (!file) return;
-  const target = cur(), request = ++traceRead;
+  const target = cur();
+  if (target.ownerMission) return;
+  const request = ++traceRead;
   const isCurrent = () => request === traceRead && cur() === target;
   const fail = message => { feedback.textContent = message; feedback.hidden = false; };
   if (file.size > 5e6) return fail('That file is over 5 MB. Trim the trace and try again.');
@@ -6846,7 +6848,7 @@ function timelineUI() {
   const chip = $('traceChip'); chip.textContent = !has ? 'Empty' : sourceLabel; chip.className = 'hd-s ' + (!has ? 'off' : c.recorded ? '' : 'on');
   const clockSource = atlasScope === 'coven' && !c.recorded ? 'Coven simulation' : sourceLabel;
   $('footClock').textContent = !replayable ? '' : live ? clockSource : clockSource + ' · Replay · ' + hms(cursor);
-  $('traceReset').hidden = !c.recorded;
+  $('traceReset').hidden = !c.recorded || !!c.ownerMission;
   drawTrace();
   if ($('traceBox').open && !$('traceEvents').hidden) drawEvents();
 }
@@ -6866,7 +6868,7 @@ $('play').addEventListener('click', () => {
 $('speed').addEventListener('click', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; timelineUI(); });
 $('live').addEventListener('click', goLive);
 $('traceFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; loadTrace(f); });
-$('traceReset').addEventListener('click', () => { const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; enter(); atlasQueueFit(); atlasWriteRoute(true); });
+$('traceReset').addEventListener('click', () => { if (cur().ownerMission) return; const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; enter(); atlasQueueFit(); atlasWriteRoute(true); });
 
 // ------------------------------------------------------------ wiring
 ICON.stop = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3" fill="currentColor"/></svg>'; $('stopIc').innerHTML = ICON.stop;
@@ -7282,6 +7284,7 @@ function atlasOpenMission(k, id, mode, review) {
 }
 let atlasSampleRequest = 0;
 async function atlasSetProjectCount(requested) {
+  if (projects[active]?.ownerMission) return false;
   const count = Number(requested);
   if (!Number.isSafeInteger(count) || count < 0) return false;
   const request = ++atlasSampleRequest, now = Date.now(), prepared = [];
@@ -7517,6 +7520,7 @@ function resumeRecording(project, moment) {
   atlasLastRoute = location.hash;
 }
 function openRecordingBookmark(route) {
+  if (cur().ownerMission) { atlasWriteRoute(true); return; }
   closeRecordingPrompt();
   const loaded = Object.values(projects).find(project => project.recordingDigest === route.digest);
   const moment = loaded && missionHistory.findBookmark(loaded, route);

@@ -2075,3 +2075,4 @@ dialog.capture-view { margin: auto; }
 .retained-mission-view :is(#timeline, #atlasFamiliars, .mission-header .i-counts),
 .retained-mission-view .inspect-actions:empty { display: none; }
 .retained-mission-error { margin: 24px; }
+.retained-mission-view :is(#traceBox, #atlasOpenLayout) { display: none; }
