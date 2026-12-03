@@ -1,0 +1,39 @@
+#familiarRelationships {
+  position: absolute; z-index: 10; left: 10px; bottom: 66px; width: min(21rem, calc(100% - 20px));
+  box-sizing: border-box; max-height: min(21rem, calc(100% - 80px)); overflow: auto; overscroll-behavior: contain;
+  padding: .7rem .85rem; border: 1px solid var(--border-strong); border-inline-start: 3px solid var(--relationship-hue);
+  border-radius: 8px; background: var(--card); color: var(--foreground); text-align: left; pointer-events: auto;
+}
+#familiarRelationships[hidden] { display: none; }
+#familiarRelationships header { display: flex; gap: .75rem; align-items: center; justify-content: space-between; }
+#familiarRelationships h2 { margin: 0; font-size: .94rem; color: var(--relationship-hue); overflow-wrap: anywhere; }
+#familiarRelationships p { margin: .25rem 0 .5rem; color: var(--muted-foreground); font-size: .78rem; }
+#familiarRelationships ul { margin: 0; padding: 0; list-style: none; }
+#familiarRelationships > ul > li { padding: .25rem 0 .5rem; border-top: 1px solid var(--border); }
+#familiarRelationships [data-mission] {
+  display: grid; align-items: center; min-height: 40px; width: 100%; padding: 3px; border-radius: 4px;
+  text-align: left; font: inherit; font-size: .85rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere;
+}
+#familiarRelationships [data-mission]:hover { background: var(--card-raised); }
+#familiarRelationships [data-mission] small { font-weight: 400; color: var(--muted-foreground); }
+#familiarRelationships .relationship-tasks { padding-left: .65rem; border-left: 1px solid var(--relationship-hue); }
+#familiarRelationships .relationship-tasks li { padding: .12rem 0; color: var(--muted-foreground); font-size: .76rem; overflow-wrap: anywhere; }
+#familiarRelationships button:focus-visible { outline: 2px solid var(--relationship-hue); outline-offset: -2px; }
+.preview-mission[data-familiar-match="false"] { opacity: .37; }
+.preview-mission[data-familiar-match="true"] :is(.preview-compact-ring,.preview-group) { stroke: var(--relationship-hue); stroke-width: 3px; }
+@media (min-width: 1101px) and (pointer: fine) {
+  .atlas-map-footer #familiarRelationships { left: 0; bottom: calc(100% + 6px); max-height: min(21rem, 52dvh); }
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  #familiarRelationships button { min-height: 44px; }
+  body.atlas-adaptive-mobile .atlas-map-footer:has(#atlasCameraDock:not([hidden])) #familiarRelationships {
+    bottom: calc(100% + 4px); left: 0; max-height: min(17rem, 46dvh);
+  }
+  body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] .stage:has(#notes .hud) #atlasFamiliars { display: flex; }
+  body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] #notes .hud { bottom: 67px; }
+}
+/* Keep the mission name and actions above the familiar strip on short portrait displays. */
+@media (max-width: 420px) and (max-height: 650px) {
+  body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] #notes .hud { bottom: 62px; gap: 0; padding: 4px; }
+  body.atlas-enhanced.atlas-adaptive-mobile[data-reader-display="map"] #notes .hud h2 { font-size: 13px; line-height: 15px; }
+}

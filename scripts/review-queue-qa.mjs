@@ -27,10 +27,11 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       await activate(page.getByRole('button', {name: 'Set total'}));
       const entry = page.locator('#needBtn'), rows = page.locator('#queueList button');
       await page.locator('#atlasSidebar').waitFor({state: 'hidden'});
-      await activate(entry);
+      await activate(page.locator('#approvalPriority'));
+      await activate(page.locator('#approvalInbox'));
       const original = await rows.count();
       assert.ok(original >= 6);
-      assert.equal(await entry.getAttribute('aria-label'), 'Needs review, ' + original + ' pending requests');
+      assert.equal(await entry.getAttribute('aria-label'), 'Inbox, ' + original + ' pending requests');
       const filter = page.locator('#queueFilter');
       await filter.fill('Write outside');
       assert.equal(await rows.count(), 2);
@@ -41,7 +42,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       if (!touch) { await filter.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); assert.equal(await page.locator(':focus').getAttribute('data-key'), JSON.stringify(keys[0])); }
       const scroll = await page.locator('#queueList').evaluate(list => list.scrollTop);
       await activate(rows.first());
-      assert.deepEqual(await page.locator('.queue-facts dd').allTextContents(), [keys[0][0], 'Review readiness', 'Cody']);
+      assert.deepEqual(await page.locator('#queueDetail .queue-facts dd').allTextContents(), [keys[0][0], 'Review readiness', 'Cody']);
       if (touch) await page.getByRole('button', {name: 'Back to queue'}).tap();
       else await page.keyboard.press('Escape');
       assert.equal(await filter.inputValue(), 'Write outside');
@@ -53,7 +54,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       assert.equal(await page.locator(':focus').getAttribute('data-key'), JSON.stringify(keys[1]));
       assert.match(await page.locator('#queueStatus').innerText(), /Request held/);
       await activate(rows.first());
-      assert.deepEqual(await page.locator('.queue-facts dd').allTextContents(), [keys[1][0], 'Review readiness', 'Cody']);
+      assert.deepEqual(await page.locator('#queueDetail .queue-facts dd').allTextContents(), [keys[1][0], 'Review readiness', 'Cody']);
       await activate(page.locator('#queueAsk').getByRole('button', {name: 'Allow once', exact: true}));
       assert.equal(await rows.count(), 0);
       assert.equal(await page.locator(':focus').getAttribute('id'), 'queueFilter');
@@ -68,7 +69,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       assert.equal(await page.locator(':focus').getAttribute('id'), 'queueFilter');
       await activate(page.locator('#queueClose'));
       assert.equal(await page.locator(':focus').getAttribute('id'), 'needBtn');
-      assert.equal(await entry.getAttribute('aria-label'), 'Needs review, 0 pending requests');
+      assert.equal(await entry.getAttribute('aria-label'), 'Inbox, 0 pending requests');
       assert.match(page.url(), /#\/coven$/);
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
@@ -94,7 +95,8 @@ test('playing a recording retires the exact request and returns focus to the emp
     await page.locator('#scrub').fill('500');
     await page.locator('#play').click();
     await page.locator('#atlasOverview').click();
-    await page.locator('#needBtn').click();
+    await page.locator('#approvalPriority').click();
+    await page.locator('#approvalInbox').click();
     await page.getByRole('button', {name:/^Review recorded sources,/}).click();
     assert.ok(await page.locator('#queueAsk').getByRole('button', {name:'Hold', exact:true}).isDisabled());
     await page.waitForFunction(() => document.querySelector('#queueStatus').textContent.includes('no longer pending'), undefined, {timeout: 20000});
@@ -112,7 +114,8 @@ test('dense queue agrees with the Project and mission browsers and restores a sc
     await page.locator('#atlasCustomCount').fill('32');
     await page.getByRole('button', {name:'Set total'}).press('Enter');
     await page.locator('#atlasSidebar').waitFor({state:'hidden'});
-    await page.locator('#needBtn').click();
+    await page.locator('#approvalPriority').click();
+    await page.locator('#approvalInbox').click();
     const rows = page.locator('.queue-row');
     const projectRequests = (await rows.evaluateAll(items => items.map(item => ({
       project: JSON.parse(item.dataset.key)[0], mission: item.querySelector('span').textContent.split(' · ')[0]

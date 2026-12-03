@@ -127,7 +127,8 @@ try {
       // A reload starts a fresh sample on both engines.
       await page.reload();
       await preset(8);
-      await activate(el('#needBtn'));
+      await activate(el('#approvalPriority'));
+      await activate(el('#approvalInbox'));
       await el('#queueFilter').fill('Write outside');
       const duplicates = await rows.evaluateAll(nodes => nodes.map(n => JSON.parse(n.dataset.key)));
       assert.equal(duplicates.length,2); assert.notEqual(duplicates[0][0],duplicates[1][0]);
@@ -146,7 +147,8 @@ try {
       await activate(rows.filter({hasText:'Write outside'}));
       await activate(hold); await activate(el('#queueClose'));
       await closeToMap(other,denseCamera);
-      await activate(el('#needBtn')); await el('#queueFilter').fill('Write outside');
+      await activate(el('#approvalPriority'));
+      await activate(el('#approvalInbox')); await el('#queueFilter').fill('Write outside');
       const remaining = await rows.evaluateAll(nodes => nodes.map(n => n.dataset.key));
       assert.ok(remaining.includes(JSON.stringify(duplicates[0])));
       assert.ok(!remaining.includes(JSON.stringify(duplicates[1])));

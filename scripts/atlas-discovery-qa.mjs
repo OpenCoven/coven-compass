@@ -117,7 +117,12 @@ try {
       await page.reload(); await title.waitFor();
       assert.equal(await title.textContent(),'Source survey');
       await page.goto(new URL('#/project/psyche-build',base).href);
-      const tray = loc('.mission-tasks').first(); await tray.focus(); await page.keyboard.press('Enter');
+      await title.waitFor({state:'hidden'});
+      // The first mission can show its task action in a caption at portrait fit.
+      const tray = loc('.atlas-mission-group[data-m="m-2"] .mission-tasks');
+      await tray.waitFor(); await tray.focus();
+      assert.ok(await active(tray), 'the visible map task action has keyboard focus');
+      await page.keyboard.press('Enter');
       await title.waitFor(); await activate(loc('[data-focus="close-details"]'));
       assert.ok(await active(tray), 'map task inspector returns to its originating map item');
       assert.deepEqual(errors,[]);
