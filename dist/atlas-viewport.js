@@ -64,7 +64,8 @@
             y0 = clamp(y + h / 2 - 0.5, 0, height - 1);
             y1 = y0 + 1;
         }
-        return frame(x0, y0, x1 - x0, y1 - y0);
+        // Fractional CSS offsets can round a one-pixel difference just below one.
+        return frame(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
     }
     function fit(bounds, input) {
         const options = object(input), b = object(bounds);

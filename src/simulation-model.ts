@@ -50,6 +50,7 @@
         task?: string;
         doing?: string;
         state?: string;
+        health?: string;
       }
     | {
         type: 'gate.requested';
@@ -115,6 +116,7 @@
     since: number;
     ask: Ref | null;
     held?: boolean;
+    health?: 'healthy' | 'unhealthy';
   }
   interface Ask {
     id: string;
@@ -384,6 +386,7 @@
             task: w.tasks.has(e.task) ? e.task : null,
             state: 'work',
             doing: e.doing || 'Working',
+            ...(e.health === 'healthy' || e.health === 'unhealthy' ? { health: e.health } : {}),
             since: e.t,
             ask: null,
           });
@@ -391,7 +394,11 @@
         }
         case 'agent.state': {
           const a = w.agents.get(e.agent);
-          if (!a || a.state === 'gate') break;
+          if (!a) break;
+          // Activity does not establish health. The latest observation replaces the previous report.
+          if (e.health === 'healthy' || e.health === 'unhealthy') a.health = e.health;
+          else delete a.health;
+          if (a.state === 'gate') break;
           const m = w.missions.get(a.mission),
             blocked = w.stopped || (m && m.paused);
           a.state = e.state === 'idle' || blocked ? 'idle' : 'work';

@@ -41,12 +41,13 @@ function load(names, globals = {}, prelude = '') {
 
 class Element {
   constructor(tag = 'g') {
-    this.tag = tag; this.attributes = {}; this.children = []; this.parent = null;
+    this.tag = tag; this.attributes = {}; this.dataset = {}; this.children = []; this.parent = null;
     this.listeners = {}; this.style = {setProperty(key, value) { this[key] = value; }}; this.hidden = false; this._text = '';
   }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key] ?? null; }
   appendChild(child) { child.remove(); this.children.push(child); child.parent = this; return child; }
+  append(...children) { children.forEach(child => this.appendChild(child)); }
   insertBefore(child, next) {
     if (!next) return this.appendChild(child);
     child.remove();
@@ -86,6 +87,7 @@ function scopeFixture() {
       ['a3', {mission: second.id, fam: 'echo'}],
     ]), asks: [{status: 'open', mission: second.id}, {status: 'closed', mission: second.id}]},
   ];
+  for (const world of worlds) world.tasks = new Map();
   const projects = {
     'a / project': {world: worlds[0], sel: null, fam: null, detail: null},
     other: {world: worlds[1], sel: null, fam: null, detail: null},
@@ -96,7 +98,7 @@ function scopeFixture() {
     writes.push({kind, state, title, hash}); location.hash = hash;
   }]));
   let context;
-  context = load(['atlasSnapshot', 'atlasWriteRoute'], {
+  context = load(['atlasSnapshot', 'currentAtlasHash', 'atlasWriteRoute'], {
     projects, active: 'a / project', cur: () => projects[context.active],
     FAM: families, fam: key => families[key], avatar: key => `<svg data-family="${key}"></svg>`,
     openAsks: world => world.asks.filter(ask => ask.status === 'open'),
@@ -104,8 +106,8 @@ function scopeFixture() {
     sealOf: () => ({state: 'planned'}), SEAL_STATE: {planned: ['Planned']}, sealSvg: () => '<svg></svg>',
     $: () => null, sc: {hl: null, g: 1}, cam: {zoom: 1, locked: false}, camT: {zoom: 1},
     atlasScope: 'coven', missionFormation: 'ring', panelView: 'agents',
-    atlasNavigationReady: true, atlasRestoringRoute: false, atlasLastRoute: null,
-    window: {CovenMissionNavigation: navigation}, history, location,
+    reader: null, readerState: null, atlasNavigationReady: true, atlasRestoringRoute: false, atlasLastRoute: null,
+    window: {CovenFamiliarRelationships: require('../dist/familiar-relationships.js'), CovenMissionNavigation: navigation}, history, location,
   });
   return {context, projects, writes, location};
 }
@@ -145,25 +147,31 @@ test('actual snapshot and hash writer keep explicit scope at extreme and mismatc
   assert.equal(writes.length, n, 'Back/Forward restoration does not push another route');
 });
 
-test('overview keeps an exact accessible mission total across preview densities', () => {
+test('overview keeps a compact Project marker and accessible health across preview densities', () => {
   const world = {missions: new Map(), agents: new Map()};
-  const gh = {k: 'demo', g: svgEl('g'), ox: 0, oy: 0};
-  const aggregate = gh.aggregate = svgEl('text', {}, gh.g);
-  const context = load(['atlasProjectGhost'], {
-    projects: {demo: {world}},
+  const sc = {}, plan = svgEl('svg');
+  const context = load(['buildCovenLayer', 'atlasProjectGhost'], {
+    sc, plan, svgEl, coordinationMarker() {}, atlasFocusable() {}, positionCovenLayer() {},
+    projects: {demo: {key: 'demo', world}}, window: {CovenProjectEvidence: require('../dist/project-evidence.js')},
     ZPL: 14, ZT: 0, clamp, openAsks: () => [],
     detailVisible: require('../dist/atlas-presentation.js').detailVisible,
     plural: (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's'),
   });
-  const project = scale => context.atlasProjectGhost(gh, (x, y) => [x, y], n => n.toFixed(2), scale);
+  context.buildCovenLayer({key: 'demo', nodes: [{key:'demo'}]});
+  const gh = sc.ghosts[0], aggregate = gh.aggregate;
+  assert.equal(sc.cov.projectMarker.tag, 'path');
+  assert.equal(sc.cov.projectMarker.getAttribute('d'), 'M0 -1L1 0 0 1 -1 0Z');
+  assert.equal(aggregate.tag, 'use');
+  assert.equal(aggregate.getAttribute('href'), '#' + sc.cov.projectMarker.getAttribute('id'));
+  const project = scale => context.atlasProjectGhost(gh, scale);
   for (const count of [...Array.from({length: 129}, (_, i) => i), 2, 0, 128]) {
     world.missions = new Map(Array.from({length: count}, (_, i) => [i, {}]));
     for (const [scale, density] of [[1, 'full'], [0.04, 'tiny']]) {
       project(scale);
       assert.equal(gh.density, density);
-      assert.equal(aggregate.textContent, String(count));
-      assert.equal(gh.g.getAttribute('aria-label'), `demo, ${count} mission${count === 1 ? '' : 's'}, 0 agents. Open project`);
-      assert.deepEqual(gh.g.children, [aggregate], 'density changes reuse the single count element');
+      assert.equal(aggregate.getAttribute('aria-hidden'), 'true');
+      assert.equal(gh.g.getAttribute('aria-label'), 'demo, Health unknown. Open project');
+      assert.deepEqual(gh.g.children.filter(child => child.tag === 'use'), [aggregate], 'density changes reuse the single Project marker');
     }
   }
 });
@@ -492,7 +500,7 @@ test('replay removal restores the pre-selection manual camera and automatic-fit 
     camBack: {zoom: 0.4, px: 17, py: -20, autoFit: false},
   };
   const context = load(['seek'], {
-    newWorld, SimModel: loadSimulationModel(), window: {CovenMissionNavigation: navigation}, atlasNavigationReady: true,
+    newWorld, SimModel: loadSimulationModel(), window: {CovenMissionNavigation: navigation}, reader: null, readerState: null, atlasNavigationReady: true,
     atlasAutoFit: true, cam: {locked: false}, camT: {zoom: 2.3, px: 5, py: 9},
     cur: () => project, projects: {sample: project}, active: 'sample',
   });

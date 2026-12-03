@@ -189,7 +189,9 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     }
     const source = element('details', null, 'history-source-event');
     const json = element('pre');
-    source.append(element('summary', 'Recorded event'), element('code', entry.type), json);
+    const toggle = element('summary', 'Recorded event');
+    toggle.append(element('small', entry.type, 'disclosure-preview'));
+    source.append(toggle, json);
     const loadSource = () => { if (source.open && !json.textContent) json.textContent = JSON.stringify(event, null, 2); };
     source.addEventListener('toggle', loadSource);
     if (state.project.recordingDigest) {
@@ -275,7 +277,7 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       state.page = Math.max(0, Math.floor(visible.findIndex(entry => entry.position === state.selected) / pageSize));
     }
     state.name = name;
-    byId('historyClose').textContent = origin ? 'Back to Inbox' : 'Close';
+    byId('historyClose').textContent = origin ? origin.label || 'Back to Inbox' : 'Close';
     dialog.querySelector('.history-import').hidden = !!origin;
     byId('historyError').hidden = true;
     byId('historyTitle').textContent = name;

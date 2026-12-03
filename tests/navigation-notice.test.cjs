@@ -172,13 +172,13 @@ function routeHarness(hash, projects = {'psyche-build': {}}) {
     },
     location, history: {replaceState: (state, title, next) => { location.hash = next; }, pushState: (state, title, next) => { location.hash = next; }},
     recordingPrompt: {open: false}, projects, cam: {locked: false}, setLock() {}, active: 'psyche-build', atlasScope: 'coven', panelView: 'brief', store: {set() {}},
-    atlasNavigationReady: false, atlasRestoringRoute: false, atlasLastRoute: '',
+    reader: null, readerState: null, atlasNavigationReady: false, atlasRestoringRoute: false, atlasLastRoute: '',
     cur: () => ({sel: null, fam: null, detail: null, world}),
     go() {}, select() {},
     atlasOverview: () => { calls.overview++; context.atlasScope = 'coven'; },
     atlasOpenProject: key => { calls.opened.push(key); context.atlasScope = 'project'; context.active = key; },
   });
-  new vm.Script(`${extract('atlasWriteRoute')}\n${extract('atlasRestoreRoute')}`).runInContext(context);
+  new vm.Script(`${extract('currentAtlasHash')}\n${extract('atlasWriteRoute')}\n${extract('atlasRestoreRoute')}`).runInContext(context);
   return {context, calls, location};
 }
 
