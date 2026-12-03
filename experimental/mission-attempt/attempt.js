@@ -33,9 +33,7 @@ function createInspection(read, render) {
 if (typeof module !== 'undefined') module.exports = {createInspection};
 if (typeof window !== 'undefined') {
   const element = id => document.getElementById(id);
-  const storageKey = 'compass-attempt-access';
   let access;
-  try { access = sessionStorage.getItem(storageKey); } catch { /* Session storage can be unavailable. */ }
   const inspector = createInspection(async selection => {
     if (!access) return null;
     const response = await fetch('/api/mission-attempt?' + new URLSearchParams(selection), {
@@ -58,10 +56,6 @@ if (typeof window !== 'undefined') {
     if (params.has('access')) {
       const supplied = params.getAll('access');
       access = supplied.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(supplied[0]) ? supplied[0] : null;
-      try {
-        if (access) sessionStorage.setItem(storageKey, access);
-        else sessionStorage.removeItem(storageKey);
-      } catch { /* The current page can still use the in-memory session. */ }
       params.delete('access');
       const clean = new URL(location.href);
       clean.hash = params.toString();

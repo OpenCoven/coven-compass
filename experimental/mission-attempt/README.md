@@ -8,6 +8,6 @@ Start the reader with Python 3.10 or newer.
 python3 scripts/serve-mission-attempt.py --socket /absolute/path/to/owner/coven.sock
 ```
 
-The command prints a private loopback URL. Append `&principalId=…&missionId=…&attemptId=…` using the URL-encoded identifiers of the reviewed attempt. The browser removes the access grant from the address bar and can reuse it within that tab for a reload. Treat the printed URL as private. A new reader process issues a new grant. Stop the process to revoke the grant and disable reads.
+The command prints a private loopback URL. Append `&principalId=…&missionId=…&attemptId=…` using the URL-encoded identifiers of the reviewed attempt. The browser removes the access grant from the address bar and keeps it in memory for the current page. Reopen the private URL to reload the reader. Treat the printed URL as private. A new reader process issues a new grant. Stop the process to revoke the grant and disable reads.
 
 The experimental [producer](https://github.com/OpenCoven/coven/pull/1889) supplies the verified or unresolved verdict after checking the owner and retained identifiers. [Producer and host qualification](https://github.com/OpenCoven/coven/issues/1886) tracks supported revisions and production activation. The reader serves only its own files and the inspection response on the printed origin.
