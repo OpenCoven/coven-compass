@@ -1349,7 +1349,7 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
 #missionHistory::backdrop { background: rgb(0 0 0 / .72); }
 .history-heading { flex: none; display: flex; gap: 12px; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding: 14px 20px; }
 #historyLabel { color: var(--primary-hi); font-size: .84em; }
-#historyTitle { margin: 2px 0 0; font-size: 1.45em; line-height: 1.2; overflow-wrap: anywhere; max-height: 2.5em; overflow: auto; }
+#historyTitle { margin: 2px 0 0; font-size: 1.45em; line-height: 1.2; overflow-wrap: anywhere; }
 .history-content { min-height: 0; overflow: auto; padding: 0 16px 16px; overscroll-behavior: contain; }
 #missionHistory p { margin: 0; }
 .history-context, .history-toolbar, .history-actions, .history-bounds, #historyPages { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -1369,7 +1369,7 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
 .history-range small { overflow-wrap: anywhere; }
 .history-range input { width: 100%; box-sizing: border-box; background: var(--well); color: inherit; border: 1px solid var(--border-strong); border-radius: 6px; padding: 8px; }
 .history-workspace { background: var(--well); border-radius: 10px; }
-.history-workspace:has(#historyRows:empty) { display: none; }
+#missionHistory[data-mode="history"] .history-workspace:has(#historyRows:empty) { display: none; }
 #historyRows { list-style: none; margin: 0; padding: 4px; }
 #historyRows li { position: relative; }
 #historyRows li:not(:last-child)::before { content: ""; position: absolute; inset: 28px auto -28px 21px; width: 1px; background: var(--border-strong); pointer-events: none; }
@@ -2121,3 +2121,16 @@ body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .plan:has(.mission-ca
 body.atlas-enhanced.atlas-adaptive-mobile[data-mobile-layout="landscape"]:has(#plan.atlas-group-selected) #notes .hud {
   width: min(17rem, 44%); bottom: auto; top: 4px; max-height: calc(100% - 8px); overflow-y: auto;
 }
+
+#historyProject { font-size: .85em; color: var(--muted-foreground); overflow-wrap: anywhere; }
+#historyRangeToggle { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; text-align: start; }
+#historyRangeToggle small, .history-exact, .history-actor { color: var(--muted-foreground); }
+#historyAdvanced { margin-block: 12px; }
+#historyAdvanced label { display: grid; gap: 5px; }
+.history-range-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#historyRangeError { color: var(--warn); }
+#historyDetail .history-detail-meta { margin-bottom: 12px; }
+#historyDetail .history-exact { margin-top: 10px; overflow-wrap: anywhere; }
+.history-event { min-height: 44px; padding-block: 6px; }
+#historyRows li[data-category="gate"] .history-mark { color: #efd2a3; }
+#historyRows li[data-category="artifact"] .history-mark { color: #afdccc; }

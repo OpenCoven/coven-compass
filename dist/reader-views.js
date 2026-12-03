@@ -6,7 +6,19 @@
   const views = {map: 'Map', table: 'Table', timeline: 'Timeline', compare: 'Compare'};
   const measures = ['usd', 'tokens', 'minutes'];
   const primary = new Set(['name', 'state', 'needs']);
-  const clock = new Intl.DateTimeFormat(undefined, {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
+  const {time: clock} = window.CovenEventPresentation;
+  const viewIcons = {
+    map: 'M3 4l5-2 6 2 5-2v14l-5 2-6-2-5 2zM8 2v14m6-12v14',
+    table: 'M3 4h14v12H3zm0 4h14M3 12h14M8 4v12',
+    timeline: 'M6 3v14M4 5h4M4 10h4M4 15h4M11 5h6m-6 5h4m-4 5h6',
+    compare: 'M4 16h12M5 12h3V7H5zm7 0h3V3h-3z'
+  };
+  const eventSignals = {
+    gate: ['Approval', 'M5 9h10v8H5zm2 0V6a3 3 0 1 1 6 0v3'],
+    limit: ['Resource limit', 'M10 3l8 14H2zm0 5v4m0 2v1'],
+    artifact: ['Deliverable', 'M5 3h7l3 3v11H5zm6 0v4h4M8 11h4m-4 3h4'],
+    mission: ['Mission', 'M10 2l7 4v8l-7 4-7-4V6z']
+  };
   function node(tag, cls, text) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -49,11 +61,45 @@
     const launcher = document.getElementById('launcher');
     const mapLauncherHome = document.createComment('Map Psyche launcher');
     launcher.before(mapLauncherHome);
-    const display = select('readerDisplay', 'View', Object.entries(views));
-    display.wrap.classList.add('reader-display');
+    const display = node('div', 'reader-display');
+    display.id = 'readerDisplay';
+    display.setAttribute('role', 'tablist');
+    display.setAttribute('aria-label', 'Workspace view');
+    const tabs = Object.entries(views).map(([key, label]) => {
+      const tab = button('reader-view-tab', '', () => {
+        if (lastView === key) return;
+        const origin = capture();
+        if (lastView && lastView !== 'map') api.remember(origin.key, origin.scroll);
+        api.change({display: key});
+        tab.focus({preventScroll: true});
+      });
+      tab.dataset.view = key;
+      tab.id = 'reader-view-' + key;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-label', label);
+      tab.setAttribute('aria-controls', key === 'map' ? 'stage' : 'readerWorkspace');
+      // Geometry is fixed UI artwork and contains no recording data.
+      tab.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + viewIcons[key] + '"/></svg>';
+      tab.append(node('span', 'reader-view-label', label));
+      display.append(tab);
+      return tab;
+    });
+    display.addEventListener('keydown', event => {
+      const index = tabs.indexOf(event.target);
+      if (index < 0) return;
+      const next = {ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length,
+        Home: 0, End: tabs.length - 1}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      tabs[next].click();
+    });
     const work = node('section', 'reader-workspace');
     work.id = 'readerWorkspace'; work.hidden = true;
-    work.setAttribute('aria-labelledby', 'readerTitle');
+    work.setAttribute('role', 'tabpanel');
+    const eventPane = node('aside', 'reader-event-pane');
+    eventPane.id = 'readerEventPane';
+    eventPane.setAttribute('aria-label', 'Selected event');
     const scroll = node('div', 'reader-scroll'); scroll.id = 'readerScroll';
     const inner = node('div', 'reader-inner');
     const heading = node('div', 'reader-heading'), title = node('h2'); title.id = 'readerTitle';
@@ -77,7 +123,7 @@
     const previous = button('', 'Previous', () => goPage(page - 1));
     const next = button('', 'Next', () => goPage(page + 1));
     const range = node('span'); pager.append(previous, range, next);
-    inner.append(heading, controls, notice, results, pager); scroll.append(inner); work.append(scroll);
+    inner.append(heading, controls, notice, results, pager); scroll.append(inner); work.append(scroll, eventPane);
     document.querySelector('.plan-body').append(work);
 
     let page = 0, data = [], lastRows, lastEvents, lastQuery, lastView;
@@ -101,12 +147,14 @@
         const isCoven = api.state().scope === 'coven';
         project.setAttribute('aria-pressed', String(!isCoven));
         mobileScope.setAttribute('aria-pressed', String(isCoven));
-        if (project.nextElementSibling !== display.wrap) project.after(display.wrap);
-      } else if (headerNav.nextElementSibling !== display.wrap) {
-        headerNav.after(display.wrap);
+        if (innerWidth < 600 && project.nextElementSibling !== display) project.after(display);
+      }
+      if ((!mobileQuery.matches || innerWidth >= 600) && headerNav.nextElementSibling !== display) {
+        headerNav.after(display);
       }
     }
     mobileQuery.addEventListener('change', placeControl);
+    matchMedia('(min-width: 600px)').addEventListener('change', placeControl);
     // Mobile chrome is mounted on its first viewport measurement.
     if (!document.getElementById('atlasMobileMap')) {
       const chromeObserver = new MutationObserver(() => {
@@ -124,11 +172,6 @@
       if (kind === 'event') api.openEvent(row);
       else api.openMission(row);
     }
-    display.el.addEventListener('change', () => {
-      const origin = capture();
-      if (lastView && lastView !== 'map') api.remember(origin.key, origin.scroll);
-      api.change({display: display.el.value});
-    });
     search.addEventListener('input', () => api.change({search: search.value}));
     sort.el.addEventListener('change', () => changeSort(sort.el.value));
     measure.el.addEventListener('change', () => api.change({measure: measure.el.value}));
@@ -204,34 +247,80 @@
     function timelineFor(events) {
       const surface = node('div', compact ? 'reader-chronology' : 'reader-lanes');
       const lanes = new Map();
-      for (const event of events) {
-        let parent = surface;
-        if (!compact) {
-          const key = keyFor('mission', event);
-          if (!lanes.has(key)) {
-            const lane = node('section', 'reader-lane'), label = node('h3', '', event.name);
-            label.append(node('small', '', event.project));
-            const list = node('div', 'reader-lane-events');
-            lane.append(label, list); surface.append(lane); lanes.set(key, list);
-          }
-          parent = lanes.get(key);
-        }
+      const routine = event => {
+        if (event.relative === 'current') return '';
+        if (event.type === 'mission.progress') return 'progress updates';
+        if (['agent.state', 'agent.spawned', 'agent.retired'].includes(event.type)) return 'agent updates';
+        return '';
+      };
+      function eventRow(event) {
         const el = markSelected(button('reader-event', '', () => open('event', event)), event);
-        const stamp = event.time ?? event.t;
-        const time = node('span', 'reader-time');
-        const when = typeof stamp === 'number' && Number.isFinite(stamp) ? clock.format(stamp) : stamp;
-        const relative = {current: 'At cursor', later: 'After cursor'}[event.relative];
-        time.append(node('span', '', when), node('small', 'reader-relative', relative));
+        const when = clock(event.time);
+        const relative = {current: 'Replay position', later: 'After replay position'}[event.relative];
+        const time = node('span', 'reader-time', when);
+        if (event.relative === 'current') time.append(node('small', 'reader-relative', relative));
         if (relative) el.dataset.cursor = event.relative;
+        el.dataset.category = event.category;
         el.dataset.position = String(event.position);
         el.dataset.readerKey = keyFor('event', event);
         const body = node('span', 'reader-event-body');
-        body.append(node('b', '', event.label));
+        const title = event.headline || event.label;
+        const label = node('b', '', title);
+        const signal = eventSignals[event.category];
+        if (signal) {
+          const glyph = node('span', 'reader-event-icon');
+          glyph.title = signal[0];
+          glyph.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + signal[1] + '"/></svg>';
+          label.prepend(glyph);
+        }
+        body.append(label);
         if (compact) body.append(node('small', '', event.name + ' · ' + event.project));
-        if (event.detail) body.append(node('small', '', event.detail));
-        el.append(time, body, node('small', 'reader-position', '#' + event.position));
-        el.setAttribute('aria-label', [event.name, event.project, event.label, event.detail, when, relative, 'event ' + event.position].filter(Boolean).join(', '));
-        parent.append(el);
+        if (event.detail && event.detail !== title && event.headline === event.label) body.append(node('small', '', event.detail));
+        el.append(time, body);
+        if (event.tied) el.append(node('small', 'reader-position', '#' + event.position));
+        el.setAttribute('aria-label', [event.name, event.project, signal?.[0], title, when, relative, 'event ' + event.position].filter(Boolean).join(', '));
+        return el;
+      }
+      function appendEvents(parent, items) {
+        for (let i = 0; i < items.length;) {
+          const first = items[i], category = routine(first);
+          let end = i + 1;
+          if (category) while (end < items.length && keyFor('mission', first) === keyFor('mission', items[end]) && category === routine(items[end])) end++;
+          const group = items.slice(i, end);
+          i = end;
+          if (group.length === 1) { parent.append(eventRow(first)); continue; }
+          const disclosure = node('details', 'reader-event-group');
+          const key = keyFor('event', first) + ':group';
+          const summary = node('summary', '', group.length + ' ' + category);
+          summary.dataset.readerKey = key;
+          const last = group.at(-1);
+          const bounds = clock(last.time) + ' – ' + clock(first.time);
+          summary.append(node('small', '', compact ? first.name + ' · ' + bounds : bounds));
+          disclosure.append(summary, ...group.map(eventRow));
+          disclosure.open = expanded.has(key) || group.some(event => keyFor('event', event) === activeKey);
+          disclosure.addEventListener('toggle', () => {
+            if (!disclosure.isConnected) return;
+            if (disclosure.open) expanded.add(key); else expanded.delete(key);
+          });
+          parent.append(disclosure);
+        }
+      }
+      if (compact) appendEvents(surface, events);
+      else {
+        for (const event of events) {
+          const key = keyFor('mission', event);
+          if (!lanes.has(key)) lanes.set(key, []);
+          lanes.get(key).push(event);
+        }
+        for (const items of lanes.values()) {
+          const lane = node('section', 'reader-lane');
+          const label = node('h3', '', items[0].name);
+          label.append(node('small', '', items[0].project));
+          const list = node('div', 'reader-lane-events');
+          appendEvents(list, items);
+          lane.append(label, list);
+          surface.append(lane);
+        }
       }
       return surface;
     }
@@ -294,7 +383,7 @@
     function focusKey(key) {
       const target = Array.from(results.querySelectorAll('[data-reader-key]')).find(el => el.dataset.readerKey === key);
       if (!target || target.closest('[inert]')) return false;
-      if (target.closest('#readerEquivalent tbody')) target.closest('details').open = true;
+      if (target.closest('#readerEquivalent tbody, .reader-event-group .reader-event')) target.closest('details').open = true;
       target.focus({preventScroll: true});
       return document.activeElement === target;
     }
@@ -313,7 +402,17 @@
     function update() {
       const state = api.state(), isMap = state.display === 'map';
       placeControl();
-      display.el.value = state.display;
+      if (lastView !== state.display) {
+        for (const tab of tabs) {
+          const selected = tab.dataset.view === state.display;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        }
+        const active = 'reader-view-' + state.display;
+        work.setAttribute('aria-labelledby', active);
+        if (isMap) { stage.setAttribute('role', 'tabpanel'); stage.setAttribute('aria-labelledby', active); }
+        else { stage.removeAttribute('role'); stage.removeAttribute('aria-labelledby'); }
+      }
       if (lastView !== state.display) {
         document.body.dataset.readerDisplay = state.display;
         work.hidden = isMap; svg.toggleAttribute('inert', !isMap);

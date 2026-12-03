@@ -1803,26 +1803,39 @@ body.atlas-enhanced #missionEditor > #empty {
   <div class="project-evidence-body">
     <dl id="projectEvidenceCounts"><div><dt>Missions</dt><dd id="projectEvidenceMissions"></dd></div><div><dt>Delegated agents</dt><dd id="projectEvidenceAgents"></dd></div></dl>
     <p id="projectEvidenceSource"></p>
-    <section><h3>Blockers</h3><ul id="projectEvidenceBlockers"></ul></section>
-    <section><h3>Agent marks</h3><p id="projectEvidenceNoMarks">No agent marks in the available records.</p><div id="projectEvidenceMarks"></div></section>
+    <section class="evidence-blockers"><div class="evidence-section-head"><h3>Blockers</h3><span id="projectEvidencePending"></span></div><ul id="projectEvidenceBlockers"></ul></section>
+    <section class="evidence-agents">
+      <div class="evidence-section-head"><h3>Agents</h3><span id="projectEvidenceResult" role="status"></span></div>
+      <label class="evidence-search"><span class="sr">Find agents</span><input type="search" id="projectEvidenceSearch" placeholder="Find agents" autocomplete="off"></label>
+      <p id="projectEvidenceNoMarks">No agent marks in the available records.</p>
+      <div id="projectEvidenceMarks"></div>
+    </section>
   </div>
 </dialog>
 
 <dialog id="missionHistory" aria-labelledby="historyLabel historyTitle" aria-describedby="historySource">
   <header class="history-heading">
-    <div><span id="historyLabel">Mission history</span><h2 id="historyTitle" tabindex="-1"></h2></div>
+    <div><span id="historyLabel">Mission history</span><h2 id="historyTitle" tabindex="-1"></h2><p id="historyProject"></p></div>
     <button class="btn" type="button" id="historyClose">Close</button>
   </header>
   <div class="history-content">
     <div class="history-context"><p id="historySource"></p><details class="history-import"><summary>Recording source<small class="disclosure-preview">Change recording</small></summary><button class="btn" type="button" id="historyLoad">Load recording</button><input hidden type="file" id="historyFile" accept=".jsonl,.ndjson,.json,.txt"></details></div>
     <p id="historyWarning" hidden></p><p id="historyError" role="alert" hidden></p>
-    <div class="history-toolbar"><p id="historyCount" role="status"></p><button class="btn" id="historyRangeToggle" aria-expanded="false" aria-controls="historyRange">Edit range</button></div>
+    <div class="history-toolbar"><p id="historyCount" role="status"></p><button class="btn" id="historyRangeToggle" aria-expanded="false" aria-controls="historyRange"><span>Range</span><small id="historyRangeSummary"></small></button></div>
     <section id="historyRange" hidden aria-label="Comparison range">
-      <p>Includes events after the start and through the end, in recording order.</p>
+      <p>The start event is excluded and the end event is included.</p>
       <div class="history-range">
-        <div><label for="history-start">After event</label><input id="history-start" type="number" min="0" step="1" aria-describedby="history-start-note"><small id="history-start-note"></small><button class="btn sm" id="history-start-cursor" type="button" aria-label="Set start to current replay position">Use current position</button></div>
-        <div><label for="history-end">Through event</label><input id="history-end" type="number" min="0" step="1" aria-describedby="history-end-note"><small id="history-end-note"></small><button class="btn sm" id="history-end-cursor" type="button" aria-label="Set end to current replay position">Use current position</button></div>
+        <div><strong>Start</strong><span id="history-start-note"></span><button class="btn sm" id="history-start-cursor" type="button" aria-label="Set start to current replay position">Use replay position</button></div>
+        <div><strong>End</strong><span id="history-end-note"></span><button class="btn sm" id="history-end-cursor" type="button" aria-label="Set end to current replay position">Use replay position</button></div>
       </div>
+      <details id="historyAdvanced"><summary>Event numbers<small class="disclosure-preview">Edit exact bounds</small></summary>
+        <div class="history-range">
+          <label>After event <input id="history-start" type="number" min="0" step="1" aria-describedby="history-start-note"></label>
+          <label>Through event <input id="history-end" type="number" min="0" step="1" aria-describedby="history-end-note"></label>
+        </div>
+      </details>
+      <p id="historyRangeError" role="alert" hidden></p>
+      <div class="history-range-actions"><button type="button" class="btn sm" id="historyRangeReset">Entire recording</button><button type="button" class="btn pri" id="historyRangeApply">Apply range</button></div>
     </section>
     <div class="history-workspace">
       <div class="history-feed"><ol id="historyRows" aria-label="Mission events"></ol>
@@ -1950,6 +1963,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="familiar-relationships.js"></script>
 <script src="reader-model.js"></script>
 <script src="reader-navigation.js"></script>
+<script src="event-presentation.js"></script>
 <script src="reader-views.js"></script>
 <script src="mission-history.js"></script>
 <script src="mission-history-ui.js"></script>
@@ -7618,6 +7632,9 @@ function readerTimeline() {
     if (!cached || cached.length !== project.trace.length || cached.last !== project.trace.at(-1)) {
       const events = window.CovenReaderModel.timeline({...project, applied: project.trace.length}, SimModel).map(event => ({
         ...event, project: project.key, id: event.mission, time: event.t,
+        headline: window.CovenEventPresentation.headline(project.trace[event.position - 1], event.label),
+        category: window.CovenEventPresentation.category(project.trace[event.position - 1]),
+        tied: [project.trace[event.position - 2]?.t, project.trace[event.position]?.t].includes(event.t),
       }));
       cached = {length: project.trace.length, last: project.trace.at(-1), events};
       readerEvents.set(project, cached);
@@ -7664,6 +7681,7 @@ function writeReader(replace, extras = {}, hash = location.hash) {
 }
 function changeReader(patch) {
   if (patch.display && patch.display !== readerState.display) {
+    missionHistory.closeTimeline();
     if (cur().detail === 'side' && cur().sel) select(cur().sel, cur().fam, 'card', {history: false, focus: false});
     store.set('coven-compass-reader', patch.display);
   }
@@ -7693,7 +7711,20 @@ function readerOpen(row, event) {
   } finally { atlasRestoringRoute = old; }
   writeReader(false, {readerOrigin: origin, readerPositions: positions}, currentAtlasHash());
   reader.update();
-  if (event) missionHistory.open(project, row.id, row.name, {position: event.position, label: 'Back to Timeline', resume() {
+  if (event) missionHistory.open(project, row.id, row.name, {position: event.position, timeline: true, label: 'Back to Timeline',
+    showMap() {
+      readerState.display = 'map';
+      reader.update();
+    },
+    returnView() {
+      readerState.display = 'timeline';
+      readerState.domain = domain === 'coven' ? 'coven' : null;
+      restoreReaderDomain();
+      writeReader(true, {}, currentAtlasHash());
+      reader.update();
+      reader.restoreFocus(origin.key, origin.scroll);
+    },
+    resume() {
     rememberReader(origin.key, origin.scroll);
     reader.update();
     reader.restoreFocus(origin.key, origin.scroll);

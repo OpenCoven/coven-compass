@@ -64,11 +64,11 @@ const readFocus = element => element.evaluate(el=>el === document.activeElement)
 const scroll = element => element.evaluate(el=>el.scrollTop);
 const settle = page => page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 const capture = (page,name) => page.screenshot({path:join(shots,name+'.png')});
+const currentView = page => page.locator('#readerDisplay [aria-selected="true"]').getAttribute('data-view');
 async function view(page, next) {
-  const display = page.locator('#readerDisplay');
-  assert.equal((await display.evaluate(el=>el.labels[0].querySelector('span').textContent)),'View');
-  await display.selectOption(next);
-  await page.waitForFunction(value=>document.querySelector('#readerDisplay').value===value,next);
+  const display = page.getByRole('tablist', {name:'Workspace view'});
+  await display.locator('[data-view="'+next+'"]').click();
+  assert.equal(await currentView(page), next);
   await settle(page);
 }
 async function inspect(page, button, mission) {
@@ -103,7 +103,7 @@ async function sortByNeeds(page) {
 async function returnToTable(page, mission) {
   const button = page.locator('.reader-mission'+tuple(mission.id));
   for (let i=0; i<14; i++) {
-    if (await page.locator('#readerDisplay').inputValue()==='table' && await button.isVisible() && await readFocus(button)) return;
+    if (await currentView(page)==='table' && await button.isVisible() && await readFocus(button)) return;
     await page.goBack();
     await settle(page);
   }
@@ -117,7 +117,7 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     const rowKey = tuple(mission.id);
     const tableRow = el('tr'+rowKey);
     const missionButton = el('.reader-mission'+rowKey);
-    const display = el('#readerDisplay'), frame = el('#readerScroll');
+    const frame = el('#readerScroll');
     if (source==='recording') {
       await page.goto(new URL(projectPath,base).href);
       await el('#traceFile').setInputFiles(upload);
@@ -128,7 +128,7 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
       await page.goto(new URL('?display=table'+(scope==='coven'?'#/coven':projectPath),base).href);
     }
     await tableRow.waitFor();
-    assert.equal(await display.inputValue(),'table');
+    assert.equal(await currentView(page),'table');
     assert.equal(await el('body').getAttribute('data-atlas-scope'),scope);
     await sortByNeeds(page);
     const needs=tableRow.locator('[data-field="needs"]');
@@ -199,10 +199,31 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
       await trigger.press('Enter');
       await el('#missionHistory[open]').waitFor();
     }
-    assert.equal(Number(await el('.history-event[aria-expanded="true"]').getAttribute('data-position')),position);
-    const payload=JSON.parse(await el('#historyDetail pre').textContent());
+    assert.match(await el('.history-detail-meta').innerText(),new RegExp('Event #'+position+'$'));
+    assert.equal(await el('#missionHistory').getAttribute('data-mode'), mode==='desktop'?'inline':'event');
+    assert.equal(await el('#historyRows li').count(),0,'Timeline evidence keeps one event list');
+    assert.equal(await el('.history-detail-meta time').textContent(),(await trigger.locator('.reader-time').innerText()).split('\n')[0]);
+    const raw=el('#historyDetail .history-source-event');
+    assert.equal(await raw.evaluate(n=>n.open),false);
+    await raw.locator('summary').click();
+    const payloadText=raw.locator('pre').filter({hasText:'gate.requested'});
+    await payloadText.waitFor();
+    const payload=JSON.parse(await payloadText.textContent());
     assert.deepEqual([payload.type,payload.mission,payload.ask],['gate.requested',mission.id,mission.ask]);
-    if (source==='sample' && scope==='coven') await capture(page,'event');
+    if (source==='sample' && scope==='coven') {
+      await capture(page,'event');
+      await el('.history-map-action').click();
+      assert.equal(await currentView(page),'map');
+      await el('#historyResume').click();
+      assert.equal(await currentView(page),'timeline');
+      assert.match(await el('.history-detail-meta').innerText(),new RegExp('Event #'+position+'$'));
+      await el('#historyDetail').getByRole('button',{name:'Set end',exact:true}).click();
+      assert.equal(await el('#missionHistory').getAttribute('data-mode'),'history');
+      assert.equal(await el('#history-end').inputValue(),String(position));
+      assert.ok(await el('#historyRange').isVisible());
+      await el('#historyRangeApply').click();
+      assert.match(await el('#historyRangeSummary').innerText(),/Beginning – /);
+    }
     await el('#historyClose').click();
     await trigger.waitFor();
     await settle(page);
@@ -264,6 +285,35 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
   }));
 }
 
+test('view tabs expose names, accents and keyboard navigation; routine events disclose individually', async()=>withPage(async page=>{
+  await page.goto(new URL('?display=map'+projectPath,base).href);
+  const group=page.getByRole('tablist',{name:'Workspace view'});
+  const map=group.getByRole('tab',{name:'Map'});
+  await map.focus();
+  await map.press('ArrowRight');
+  assert.equal(await currentView(page),'table');
+  const table=group.getByRole('tab',{name:'Table',selected:true});
+  assert.ok(await readFocus(table));
+  await table.press('ArrowRight');
+  const timeline=group.getByRole('tab',{name:'Timeline',selected:true});
+  assert.ok(await readFocus(timeline));
+  const colors=await group.getByRole('tab').evaluateAll(items=>items.map(el=>getComputedStyle(el).getPropertyValue('--view-accent').trim()));
+  assert.equal(new Set(colors).size,4);
+  assert.ok(await timeline.locator('.reader-view-label').isVisible());
+  if(mode==='desktop') {
+    const compare=group.getByRole('tab',{name:'Compare'});
+    await compare.hover();
+    assert.ok(await compare.locator('.reader-view-label').isVisible());
+  }
+  const routine=page.locator('.reader-event-group').first();
+  await routine.waitFor();
+  assert.equal(await routine.evaluate(n=>n.open),false);
+  assert.match(await routine.locator('summary').innerText(),/updates.*\d{2}:\d{2}/s);
+  await routine.locator('summary').press('Enter');
+  assert.ok(await routine.locator('.reader-event').first().isVisible());
+  assert.match(await routine.locator('.reader-event').first().getAttribute('aria-label'),/event \d+/i);
+}));
+
 test('empty Project, explicit view and unavailable source',async()=>withPage(async page=>{
   await page.goto(new URL('?display=compare#/project/brand',base).href);
   for (const next of ['compare','timeline','table']) {
@@ -273,7 +323,7 @@ test('empty Project, explicit view and unavailable source',async()=>withPage(asy
   }
   await page.goto(new URL('?display=map#/project/psyche-build/mission/m-1?view=tasks&detail=side',base).href);
   await page.locator('#mission-tab-tasks[aria-selected="true"]').waitFor();
-  assert.equal(await page.locator('#readerDisplay').inputValue(),'map');
+  assert.equal(await currentView(page),'map');
   const unavailable=new URL('?display=compare#/project/psyche-build',base);
   unavailable.searchParams.set('at',JSON.stringify([project,999999,0]));
   await page.goto(unavailable.href);
@@ -422,7 +472,7 @@ test('filtered selection names the active filter and can clear it',async()=>with
   assert.equal(await search.inputValue(),'absent result');
   await page.goBack();
   await missionButton.waitFor({state:'detached'});
-  assert.equal(await page.locator('#readerDisplay').inputValue(),'table');
+  assert.equal(await currentView(page),'table');
   await page.locator('#readerClear').click();
   assert.equal(await search.inputValue(),'');
   await missionButton.waitFor();
@@ -464,7 +514,10 @@ test('reader interaction timings at matched density',async()=>{
       await page.getByRole('button',{name:'Simulate a Coven with '+projects+' Projects'}).click();
     }
     assert.equal(await el('.ghostfort').count(),projects);
-    const choose=async(display,visible)=>measure(page,'#readerDisplay','change',()=>el('#readerDisplay').selectOption(display),visible);
+    const choose=async(display,visible)=>{
+      const selector='#reader-view-'+display;
+      return measure(page,selector,'click',()=>el(selector).click(),visible);
+    };
     const tableSelector='tr[data-mission] .reader-mission';
     for (let trial=1; trial<=3; trial++) {
       const openTable=await choose('table',tableSelector);
