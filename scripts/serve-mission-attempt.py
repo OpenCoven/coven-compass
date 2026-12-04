@@ -20,7 +20,7 @@ DIST = ASSETS.parents[1] / "dist"
 FILES = {"/attempt.html": "text/html", "/attempt.js": "application/javascript", "/attempt.css": "text/css"}
 
 
-def read_action(endpoint, payload):
+def read_action(endpoint, payload, *, missing_ok=False):
     for path, kind in [(endpoint.parent, stat.S_ISDIR), (endpoint, stat.S_ISSOCK)]:
         info = path.lstat()
         if info.st_uid != os.getuid() or info.st_mode & 0o022 or not kind(info.st_mode):
@@ -32,6 +32,8 @@ def read_action(endpoint, payload):
         connection.sock.connect(str(endpoint))
         connection.request("POST", "/api/v1/actions", json.dumps(payload), {"Content-Type": "application/json"})
         response = connection.getresponse()
+        if response.status == 404 and missing_ok:
+            return None
         if response.status != 200:
             raise ValueError("inspection unavailable")
         raw = response.read(16385)
@@ -72,6 +74,29 @@ def read_attempt(endpoint, selection):
         if not isinstance(report, str) or not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
             raise ValueError("invalid receipt view")
         view.update(report=report, receiptDigest=digest)
+        receipt_id = result.get("receiptId")
+        if receipt_id is not None:
+            if not isinstance(receipt_id, str) or not re.fullmatch(r"receipt-[0-9a-f]{32}", receipt_id):
+                raise ValueError("invalid retained receipt id")
+            accepted = read_action(endpoint, {
+                "action": "coven.automations.mission.report.v1",
+                "expectedPrincipalId": selection["principalId"],
+                "missionId": selection["missionId"],
+            }, missing_ok=True)
+            if accepted is not None:
+                artifact = accepted["artifact"]
+                canonical = json.dumps(report, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                if (accepted["missionId"] != selection["missionId"]
+                        or accepted["principalId"] != selection["principalId"]
+                        or accepted["content"] != report
+                        or artifact["kind"] != "report"
+                        or artifact["ref"] != f"psyche:receipt:{receipt_id}"
+                        or artifact["mediaType"] != "text/markdown"
+                        or artifact["bytes"] != len(report.encode("utf-8"))
+                        or artifact["digest"] != {"algorithm": "sha256", "canonicalization": "jcs-rfc8785",
+                                                  "value": hashlib.sha256(canonical).hexdigest()}):
+                    raise ValueError("mission report differs from verified receipt")
+                view.update(report=accepted["content"], reportSource="mission-evaluator")
     elif view["verdict"] != "unresolved":
         raise ValueError("unknown verdict")
     return json.dumps(view).encode()

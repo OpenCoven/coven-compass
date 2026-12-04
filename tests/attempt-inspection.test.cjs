@@ -25,3 +25,11 @@ test('owner switch discards an older response and refuses a mismatched result', 
   await old;
   assert.ok(views.every(v => v[1] === null));
 });
+
+test('the reader identifies an independently accepted mission report', async () => {
+  const views = [];
+  const accepted = {...verified, reportSource: 'mission-evaluator'};
+  const ui = createInspection(async () => accepted, (...v) => views.push(v));
+  await ui.open(selection);
+  assert.deepEqual(views.at(-1), ['Execution receipt and mission report verified.', accepted]);
+});

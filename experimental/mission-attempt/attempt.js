@@ -21,7 +21,10 @@ function createInspection(read, render) {
       } else if (result.verdict === 'verified' &&
           /^sha256:[0-9a-f]{64}$/.test(result.receiptDigest) &&
           typeof result.report === 'string') {
-        render('Execution receipt verified.', result);
+        const status = result.reportSource === 'mission-evaluator'
+          ? 'Execution receipt and mission report verified.'
+          : 'Execution receipt verified.';
+        render(status, result);
       }
     } catch {
       // The view was cleared before the read.

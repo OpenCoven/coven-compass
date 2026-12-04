@@ -1,6 +1,6 @@
 # Experimental retained-attempt reader
 
-This local tool reads the outcome of one selected attempt from a compatible owner-local Coven producer. It uses the producer's verified receipt and leaves mission acceptance unknown. The Compass static site is built from `dist/`.
+This local tool reads the outcome of one selected attempt from a compatible owner-local Coven producer. It shows when the mission evaluator returns a report that matches the same verified receipt. Earlier producers can still show a verified receipt. The Compass static site is built from `dist/`.
 
 Start the reader with Python 3.10 or newer.
 
