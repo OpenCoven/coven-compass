@@ -112,8 +112,18 @@
     const sort = select('readerSort', 'Sort by', columns.map(key => [key, key === 'needs' ? 'Requests' : fields[key].label]));
     const direction = button('reader-direction', '', () => api.change({descending: !api.state().descending})); direction.id = 'readerDirection';
     const sortGroup = node('div', 'reader-sort'); sortGroup.append(sort.wrap, direction);
-    const measure = select('readerMeasure', 'Resource', measures.map(key => [key, model.resourceFields[key].label]));
-    controls.append(searchLabel, sortGroup, measure.wrap);
+    const measure = node('fieldset', 'reader-measure');
+    measure.id = 'readerMeasure';
+    measure.appendChild(node('legend', 'sr', 'Resource'));
+    const measureOptions = measures.map(key => {
+      const label = node('label'), input = node('input', 'sr');
+      input.type = 'radio'; input.name = 'reader-measure'; input.value = key;
+      input.addEventListener('change', () => api.change({measure: key}));
+      label.append(input, node('span', null, model.resourceFields[key].label));
+      measure.appendChild(label);
+      return input;
+    });
+    controls.append(searchLabel, sortGroup, measure);
     const notice = node('div', 'reader-filter-notice'); notice.id = 'readerFilterNotice';
     const noticeText = node('span'); noticeText.setAttribute('role', 'status');
     const clear = button('', 'Clear filters', () => { search.focus(); api.change({search: '', owner: null}); }); clear.id = 'readerClear';
@@ -185,7 +195,6 @@
     }
     search.addEventListener('input', () => api.change({search: search.value}));
     sort.el.addEventListener('change', () => changeSort(sort.el.value));
-    measure.el.addEventListener('change', () => api.change({measure: measure.el.value}));
     work.addEventListener('focusin', ev => { if (ev.target.dataset.readerKey) activeKey = ev.target.dataset.readerKey; });
     function changeSort(key) {
       const state = api.state();
@@ -336,12 +345,18 @@
       return surface;
     }
     function compareFor(rows, state) {
-      const surface = node('div', 'reader-comparison');
+      const surface = node('div', 'reader-comparison'), chart = node('section', 'reader-chart');
+      const heading = node('div', 'reader-chart-head'), title = node('h3', '', model.resourceFields[state.measure].label + ' by share of limit');
+      title.id = 'readerChartTitle';
+      chart.setAttribute('aria-labelledby', title.id);
+      heading.append(title, node('span', 'reader-chart-key', '100% limit'));
       const list = node('div', 'reader-budgets');
+      chart.append(heading, list);
       // A common scale preserves differences above the limit, including across pages.
       const max = Math.max(1, data.reduce((largest, row) => Math.max(largest, row.resources[state.measure].ratio ?? 0), 0));
       const eq = node('details', 'reader-equivalent'); eq.id = 'readerEquivalent'; eq.open = equivalentOpen;
-      const summary = node('summary', '', 'Table equivalent'); summary.dataset.readerKey = '["equivalent-summary"]';
+      const summary = node('summary'); summary.dataset.readerKey = '["equivalent-summary"]';
+      summary.append(node('span', '', 'Exact values'), node('span', 'disclosure-preview', rows.length + (rows.length === 1 ? ' mission' : ' missions')));
       eq.append(summary);
       eq.addEventListener('toggle', () => { if (eq.isConnected) equivalentOpen = eq.open; });
       const table = node('table', 'reader-values-table'); table.setAttribute('aria-label', model.resourceFields[state.measure].label + ' comparison');
@@ -353,19 +368,26 @@
         const resource = row.resources[state.measure], item = markSelected(node('div', 'reader-budget'), row);
         const identity = node('div', 'reader-identity'); identity.append(missionButton(row), node('small', '', row.project));
         const value = node('span', 'reader-value', resource.text);
+        const reading = node('div', 'reader-budget-reading');
+        reading.appendChild(value);
+        const status = resource.ratio == null ? '' : resource.ratio > 1 ? 'Over limit' :
+          resource.ratio === 1 ? 'At limit' : resource.ratio >= api.warningAt ? 'Near limit' : '';
+        if (status) {
+          item.classList.add(resource.ratio > 1 ? 'reader-over' : 'reader-near');
+          reading.appendChild(node('small', 'reader-budget-state', status));
+        }
         const bar = node('div', 'reader-bar'); bar.setAttribute('aria-hidden', 'true');
         if (resource.ratio != null) {
           const fill = node('i'), limit = node('i', 'reader-limit');
           fill.style.width = (resource.ratio / max * 100) + '%';
           limit.style.left = (100 / max) + '%';
           bar.append(fill, limit);
-          if (resource.ratio > 1) item.classList.add('reader-over');
         } else bar.classList.add('reader-unknown');
-        item.append(identity, value, bar); list.append(item);
+        item.append(identity, reading, bar); list.append(item);
         const record = markSelected(tbody.insertRow(), row), name = node('th'); name.scope = 'row'; name.append(missionButton(row, 'equivalent'));
         record.append(name, node('td', '', row.project), node('td', 'reader-value', resource.text));
       }
-      eq.append(table); surface.append(list, eq);
+      eq.append(table); surface.append(chart, eq);
       return surface;
     }
     function render() {
@@ -457,7 +479,8 @@
       sortGroup.hidden = state.display !== 'table'; sort.el.value = state.sort;
       direction.textContent = state.descending ? '↓' : '↑';
       direction.setAttribute('aria-label', 'Sort ' + (state.descending ? 'ascending' : 'descending'));
-      measure.wrap.hidden = state.display !== 'compare'; measure.el.value = state.measure;
+      measure.hidden = state.display !== 'compare';
+      for (const input of measureOptions) input.checked = input.value === state.measure;
       const selected = state.selected && rows.find(row => row.id === state.selected.id && row.project === state.selected.project);
       const reasons = [];
       if (selected && state.owner && !selected.owners.includes(state.owner)) reasons.push('the familiar filter for ' + state.owner);

@@ -1,116 +1,222 @@
 /*
- * Success criteria editor for New mission and Edit brief (#35 proposal). Ported from #42 onto
- * CovenBriefPolicy: it edits `brief.success` in place. The page derives the policy from the Brief
- * with CovenBriefPolicy.fromBrief, and that policy's summary is the preview (#nmDone).
- *
- *   CovenBriefPolicyEditor.render(doc, brief, onChange) → element
- *
- * onChange() runs after every edit, so the page can refresh its preview and its Save state. The
- * editor never saves, emits an event, grades an attempt or records acceptance. All text is set with
- * textContent.
+ * Shared editor for New mission and Edit brief. Changes stay in brief.success
+ * until the enclosing mission form saves them.
  */
 (function (root, factory) {
-  var api = factory(root && root.CovenBriefPolicy);
+  const api = factory(root && root.CovenBriefPolicy);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.CovenBriefPolicyEditor = api;
 }(typeof window !== 'undefined' ? window : null, function (injected) {
 'use strict';
 
-function render(doc, brief, onChange, policyApi) {
+function render(doc, brief, onChange, policyApi, openSections = new Map()) {
   const BP = policyApi || injected || (typeof require === 'function' ? require('./brief-policy.js') : null);
-  const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = text; return n; };
-  const box = el('div', 'bp-editor');
+  const el = (tag, cls, text) => {
+    const node = doc.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const box = el('section', 'bp-editor');
   box.setAttribute('data-id', 'bp-editor');
-  const changed = () => { drawErrors(); if (onChange) onChange(); };
-  const button = (text, id, click) => { const b = el('button', 'btn sm', text); b.type = 'button'; b.setAttribute('data-id', id); b.addEventListener('click', click); return b; };
-  const errors = el('ul', 'bp-editor-errors');
-  errors.id = 'nmSuccessErrors';
-  errors.setAttribute('aria-live', 'polite');
-  function drawErrors() {
-    errors.textContent = '';
-    if (brief.success === undefined) return;
-    const n = BP.normalizeSuccess(brief.success);
-    if (!n.ok) n.errors.forEach(m => errors.appendChild(el('li', null, m)));
-  }
-
-  if (brief.success === undefined) {
-    box.append(el('p', 'bp-fine', 'Deliverables and minimum targets are required. Add evidence, a rubric or an attempt limit.'),
-      button('Add success criteria', 'bp-add', () => { brief.success = BP.draftSuccess(); redraw('bp-c-review'); changed(); }));
-    return box;
-  }
-  const s = brief.success;
-  const head = el('div', 'bp-editor-head');
-  head.append(el('h4', null, 'Success criteria · local simulation'), button('Remove success criteria', 'bp-remove', () => { delete brief.success; redraw('bp-add'); changed(); }));
+  const head = el('header', 'bp-editor-head');
+  const title = el('h4', null, 'Success criteria');
+  title.id = 'nmCriteriaTitle';
+  box.setAttribute('aria-labelledby', title.id);
+  head.append(title, el('span', 'bp-editor-source', 'Local simulation'));
   box.appendChild(head);
-  const group = name => { const f = el('fieldset'); f.appendChild(el('legend', null, name)); box.appendChild(f); return f; };
-  function field(parent, label, type, value, id, apply, attrs) {
-    const wrap = el('label'), input = el('input');
-    input.type = type; input.setAttribute('data-id', id);
-    Object.keys(attrs || {}).forEach(k => input.setAttribute(k, attrs[k]));
-    if (type === 'checkbox') { input.checked = !!value; wrap.append(input, label); }
-    else { input.value = value === null || value === undefined ? '' : String(value); wrap.append(el('span', null, label), input); }
-    input.addEventListener(type === 'checkbox' ? 'change' : 'input', () => {
-      apply(type === 'checkbox' ? input.checked : type === 'number' ? (input.value.trim() === '' ? NaN : Number(input.value)) : input.value);
-      changed();
-    });
-    parent.appendChild(wrap);
-    return input;
-  }
 
-  const required = group('Required conditions');
-  Object.keys(BP.SUCCESS_CONDITIONS).forEach(k => field(required, BP.SUCCESS_CONDITIONS[k], 'checkbox', s.conditions.indexOf(k) >= 0, 'bp-c-' + k, on => {
-    s.conditions = Object.keys(BP.SUCCESS_CONDITIONS).filter(x => x === k ? on : s.conditions.indexOf(x) >= 0);
-  }));
-  const customLabel = el('label', 'bp-editor-custom'), custom = el('textarea');
-  custom.rows = 2; custom.setAttribute('data-id', 'bp-custom');
-  custom.value = (s.custom || []).join('\n');
-  custom.addEventListener('input', () => { s.custom = custom.value.split('\n').map(t => t.trim()).filter(Boolean); changed(); });
-  customLabel.append(el('span', null, 'Additional required evidence (one condition per line, up to ' + BP.SUCCESS_BOUNDS.custom + ')'), custom);
-  required.appendChild(customLabel);
-
-  const rubric = group('Optional quality rubric'), scores = el('div', 'bp-editor-scores');
-  field(rubric, 'Use quality rubric', 'checkbox', !!s.rubric, 'bp-rubric', on => { s.rubric = on ? BP.draftSuccess().rubric : null; drawScores(); });
-  rubric.appendChild(scores);
-  function drawScores() {
-    scores.textContent = '';
-    if (!s.rubric) return;
-    field(scores, 'Minimum weighted score (%)', 'number', s.rubric.minScore, 'bp-min', v => { s.rubric.minScore = v; }, {min: 0, max: 100, step: 1});
-    s.rubric.criteria.forEach(row => {
-      const c = BP.SUCCESS_CRITERIA[row.id];
-      scores.appendChild(el('p', 'bp-fine', c.label + ' · 0 = ' + c.anchors[0] + ', 50 = ' + c.anchors[50] + ', 100 = ' + c.anchors[100]));
-      field(scores, c.label + ' weight', 'number', row.weight, 'bp-w-' + row.id, v => { row.weight = v; }, {min: 1, max: BP.SUCCESS_BOUNDS.weight, step: 1});
-      field(scores, c.label + ' floor (%)', 'number', row.floor, 'bp-f-' + row.id, v => { row.floor = v; }, {min: 0, max: 100, step: 1});
-    });
-  }
-  drawScores();
-
-  const limits = group('Iteration limits');
-  field(limits, 'Total attempts', 'number', s.maxAttempts, 'bp-attempts', v => { s.maxAttempts = v; }, {min: 1, max: BP.SUCCESS_BOUNDS.attempts, step: 1});
-  field(limits, 'Deadline (UTC, optional)', 'datetime-local', s.deadline ? s.deadline.replace(/Z$/, '') : '', 'bp-deadline', v => { s.deadline = v ? v + 'Z' : null; });
-  limits.appendChild(el('p', 'bp-fine', 'Cost and time across all attempts are the Brief\'s “At most” limits above.'));
-
-  const outcome = group('Optional outcome target'), count = el('div');
-  field(outcome, 'Require verified examples', 'checkbox', s.examples !== null && s.examples !== undefined, 'bp-target', on => { s.examples = on ? 4 : null; drawTarget(); });
-  outcome.appendChild(count);
-  function drawTarget() {
-    count.textContent = '';
-    if (s.examples === null || s.examples === undefined) return;
-    field(count, 'Verified examples', 'number', s.examples, 'bp-examples', v => { s.examples = v; }, {min: 1, max: BP.SUCCESS_BOUNDS.examples, step: 1});
-    count.appendChild(el('p', 'bp-fine', 'Outcome targets aren\'t evaluated yet (#37), so this one stays unknown.'));
-  }
-  drawTarget();
-  box.appendChild(errors);
-  drawErrors();
-  return box;
-
-  // Add and Remove change which controls exist, so the editor is rebuilt in place and keeps focus on the next control.
+  const button = (text, id, click) => {
+    const control = el('button', 'btn sm', text);
+    control.type = 'button';
+    control.setAttribute('data-id', id);
+    control.addEventListener('click', click);
+    return control;
+  };
   function redraw(focusId) {
     const parent = box.parentNode;
     if (!parent) return;
-    const next = render(doc, brief, onChange, BP);
+    const next = render(doc, brief, onChange, BP, openSections);
     parent.replaceChild(next, box);
-    const target = next.querySelector && next.querySelector('[data-id="' + focusId + '"]');
-    if (target) target.focus();
+    next.querySelector('[data-id="' + focusId + '"]')?.focus();
+  }
+
+  if (brief.success === undefined) {
+    const start = el('div', 'bp-editor-empty');
+    start.append(el('p', 'bp-fine', 'Deliverables and minimum targets are required. You can also set evidence, a quality score or attempt limits.'),
+      button('Add criteria', 'bp-add', () => { brief.success = BP.draftSuccess(); redraw('bp-c-review'); onChange?.(); }));
+    box.appendChild(start);
+    return box;
+  }
+
+  const s = brief.success;
+  const fields = new Map(), sections = [];
+  const errors = el('ul', 'bp-editor-errors');
+  errors.id = 'nmSuccessErrors';
+  errors.setAttribute('aria-live', 'polite');
+  errors.setAttribute('tabindex', '-1');
+  function changed() {
+    refresh();
+    onChange?.();
+  }
+  function details(key, name, read, keys) {
+    const group = el('details', 'bp-editor-section');
+    const summary = el('summary');
+    const value = el('span', 'bp-editor-meta');
+    const body = el('div', 'bp-editor-body');
+    summary.append(el('span', 'bp-editor-label', name), value);
+    group.open = openSections.get(key) === true;
+    group.addEventListener('toggle', () => { if (group.isConnected) openSections.set(key, group.open); });
+    group.append(summary, body);
+    sections.push({group, value, read, keys});
+    return {group, body};
+  }
+  function register(input, key, description) {
+    if (description) input.setAttribute('aria-describedby', description);
+    if (key) fields.set(key, {input, description});
+  }
+  function field(parent, {label, value, id, apply, key, type = 'number', min, max, unit, description, labelText}) {
+    const wrap = el('label', type === 'checkbox' ? 'bp-editor-choice' : 'bp-editor-field');
+    const input = el('input');
+    input.type = type;
+    input.setAttribute('data-id', id);
+    if (min !== undefined) input.setAttribute('min', min);
+    if (max !== undefined) input.setAttribute('max', max);
+    if (type === 'checkbox') {
+      input.checked = Boolean(value);
+      wrap.append(input, el('span', null, label));
+    } else {
+      input.value = value == null ? '' : String(value);
+      const control = el('span', 'bp-editor-input');
+      control.appendChild(input);
+      if (unit) {
+        const suffix = el('span', 'bp-editor-unit', unit);
+        suffix.setAttribute('aria-hidden', 'true');
+        control.appendChild(suffix);
+      }
+      wrap.append(el('span', 'bp-editor-label', label), control);
+      if (labelText) input.setAttribute('aria-label', labelText);
+    }
+    register(input, key, description);
+    input.addEventListener(type === 'checkbox' ? 'change' : 'input', () => {
+      apply(type === 'checkbox' ? input.checked : type === 'number' ? (input.value === '' ? NaN : Number(input.value)) : input.value);
+      changed();
+    });
+    parent.appendChild(wrap);
+  }
+
+  const required = el('fieldset', 'bp-editor-required');
+  required.appendChild(el('legend', null, 'Required evidence'));
+  const checks = el('div', 'bp-editor-grid');
+  for (const [key, label] of Object.entries(BP.SUCCESS_CONDITIONS)) {
+    field(checks, {label, type: 'checkbox', value: s.conditions.includes(key), id: 'bp-c-' + key,
+      apply(on) { s.conditions = Object.keys(BP.SUCCESS_CONDITIONS).filter(id => id === key ? on : s.conditions.includes(id)); }});
+  }
+  const custom = details('custom', 'Custom evidence', () => (s.custom?.length || 0) + ' of ' + BP.SUCCESS_BOUNDS.custom + ' added', ['custom']);
+  const customLabel = el('label', 'bp-editor-custom');
+  const note = el('p', 'bp-fine', 'One condition per line. Each can be up to ' + BP.SUCCESS_BOUNDS.customLength + ' characters.');
+  note.id = 'nmCustomEvidenceHint';
+  const input = el('textarea');
+  input.rows = 3;
+  input.placeholder = 'e.g. Changelog reviewed by the release owner';
+  input.setAttribute('data-id', 'bp-custom');
+  input.value = (s.custom || []).join('\n');
+  register(input, 'custom', note.id);
+  input.addEventListener('input', () => { s.custom = input.value.split('\n').map(line => line.trim()).filter(Boolean); changed(); });
+  customLabel.append(el('span', 'bp-editor-label', 'Evidence conditions'), input);
+  custom.body.append(customLabel, note);
+  required.append(checks, custom.group);
+
+  const rubric = details('rubric', 'Quality rubric', () => !s.rubric ? 'Off' : Number.isFinite(s.rubric.minScore) ? s.rubric.minScore + '% minimum' : 'Score required',
+    ['rubric', 'minScore', ...Object.keys(BP.SUCCESS_CRITERIA).flatMap(id => [id + '.weight', id + '.floor'])]);
+  const scores = el('div', 'bp-editor-scores');
+  const rubricDraft = s.rubric || BP.draftSuccess().rubric;
+  field(rubric.body, {label: 'Use quality rubric', type: 'checkbox', value: s.rubric, id: 'bp-rubric', key: 'rubric',
+    apply(on) { s.rubric = on ? rubricDraft : null; drawScores(); }});
+  rubric.body.appendChild(scores);
+  function drawScores() {
+    scores.textContent = '';
+    if (!s.rubric) return;
+    field(scores, {label: 'Minimum weighted score', id: 'bp-min', key: 'minScore', value: s.rubric.minScore,
+      min: 0, max: 100, unit: '%', labelText: 'Minimum weighted score (%)', apply(v) { s.rubric.minScore = v; }});
+    const cards = el('div', 'bp-editor-grid');
+    for (const row of s.rubric.criteria) {
+      const criterion = BP.SUCCESS_CRITERIA[row.id];
+      const card = el('fieldset', 'bp-editor-criterion');
+      const inputs = el('div', 'bp-editor-grid');
+      const scale = el('dl', 'bp-editor-scale');
+      for (const [score, meaning] of Object.entries(criterion.anchors)) {
+        const item = el('div');
+        item.append(el('dt', null, score), el('dd', null, meaning));
+        scale.appendChild(item);
+      }
+      field(inputs, {label: 'Weight', labelText: criterion.label + ' weight', id: 'bp-w-' + row.id, key: row.id + '.weight', value: row.weight,
+        min: 1, max: BP.SUCCESS_BOUNDS.weight, apply(v) { row.weight = v; }});
+      field(inputs, {label: 'Score floor', labelText: criterion.label + ' score floor (%)', id: 'bp-f-' + row.id, key: row.id + '.floor', value: row.floor,
+        min: 0, max: 100, unit: '%', apply(v) { row.floor = v; }});
+      card.append(el('legend', null, criterion.label), inputs, scale);
+      cards.appendChild(card);
+    }
+    scores.appendChild(cards);
+  }
+  drawScores();
+
+  const limits = details('limits', 'Attempt limits', () => [
+    Number.isFinite(s.maxAttempts) ? s.maxAttempts + (s.maxAttempts === 1 ? ' attempt' : ' attempts') : 'Attempts required',
+    s.deadline && s.deadline.replace('T', ' ').replace(/Z$/, ' UTC'),
+  ].filter(Boolean).join(' · '), ['maxAttempts', 'deadline']);
+  const limitFields = el('div', 'bp-editor-grid');
+  field(limitFields, {label: 'Total attempts', id: 'bp-attempts', key: 'maxAttempts', value: s.maxAttempts,
+    min: 1, max: BP.SUCCESS_BOUNDS.attempts, apply(v) { s.maxAttempts = v; }});
+  field(limitFields, {label: 'Deadline (UTC, optional)', id: 'bp-deadline', key: 'deadline', type: 'datetime-local', value: s.deadline?.replace(/Z$/, ''),
+    apply(v) { s.deadline = v ? v + 'Z' : null; }});
+  limits.body.append(limitFields, el('p', 'bp-fine', 'Resource limits apply across all attempts.'));
+
+  const outcome = details('outcome', 'Outcome target', () => s.examples == null ? 'Off' : 'Evaluation unavailable', ['examples']);
+  const count = el('div', 'bp-editor-target');
+  let examplesDraft = s.examples ?? 4;
+  field(outcome.body, {label: 'Require verified examples', type: 'checkbox', id: 'bp-target', value: s.examples != null,
+    apply(on) { s.examples = on ? examplesDraft : null; drawTarget(); }});
+  outcome.body.appendChild(count);
+  function drawTarget() {
+    count.textContent = '';
+    if (s.examples == null) return;
+    field(count, {label: 'Verified examples', id: 'bp-examples', key: 'examples', value: s.examples,
+      min: 1, max: BP.SUCCESS_BOUNDS.examples, description: 'nmOutcomeHint', apply(v) { s.examples = examplesDraft = v; }});
+    const hint = el('p', 'bp-fine', 'Outcome targets await evaluation support. The result stays unknown.');
+    hint.id = 'nmOutcomeHint';
+    count.appendChild(hint);
+  }
+  drawTarget();
+
+  const advanced = el('div', 'bp-editor-advanced');
+  advanced.append(rubric.group, limits.group, outcome.group);
+  const actions = el('footer', 'bp-editor-actions');
+  actions.appendChild(button('Remove criteria', 'bp-remove', () => { delete brief.success; openSections.clear(); redraw('bp-add'); onChange?.(); }));
+  box.append(required, advanced, actions, errors);
+  refresh();
+  return box;
+
+  function refresh() {
+    const result = BP.normalizeSuccess(s);
+    const invalid = new Set((result.issues || []).map(issue => issue.field));
+    const messages = [...new Set(result.errors || [])];
+    const signature = messages.join('\n');
+    if (errors.getAttribute('data-errors') !== signature) {
+      errors.setAttribute('data-errors', signature);
+      errors.textContent = '';
+      for (const message of messages) errors.appendChild(el('li', null, message));
+    }
+    for (const [key, {input: control, description}] of fields) {
+      const bad = invalid.has(key);
+      control.setAttribute('aria-invalid', String(bad));
+      control.setAttribute('aria-describedby', [description, bad && errors.id].filter(Boolean).join(' '));
+    }
+    for (const {group, value, read, keys} of sections) {
+      const bad = keys.some(key => invalid.has(key));
+      group.setAttribute('data-invalid', String(bad));
+      value.textContent = bad ? 'Review input' : read();
+    }
   }
 }
 

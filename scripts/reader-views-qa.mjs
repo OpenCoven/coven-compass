@@ -273,13 +273,18 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
       assert.match(await el('.reader-budget'+tuple('twin')+' .reader-value').innerText(),/unknown|not recorded/i);
       assert.match(await el('.reader-budget'+tuple('uncapped')+' .reader-value').innerText(),/unset|no limit/i);
       assert.match(await el('.reader-budget'+tuple('zero')+' .reader-value').innerText(),/\$0\.00.*0%/);
-      await el('#readerMeasure').selectOption('tokens');
+      assert.equal(await el('.reader-budget'+rowKey+' .reader-budget-state').textContent(),'Over limit');
+      const budget = page.getByRole('radio',{name:'Budget'});
+      await budget.focus();
+      await budget.press('ArrowRight');
+      assert.ok(await page.getByRole('radio',{name:'Tokens'}).isChecked());
       assert.match(await usage.innerText(),/1,234.*1,500/);
-      await el('#readerMeasure').selectOption('minutes');
+      await el('#readerMeasure label').filter({hasText:'Time'}).click();
       assert.match(await usage.innerText(),/min/);
-      await el('#readerMeasure').selectOption('usd');
+      await el('#readerMeasure label').filter({hasText:'Budget'}).click();
     }
     if (source==='sample' && scope==='coven') await capture(page,'compare');
+    assert.match(await el('#readerEquivalent summary').textContent(),/Exact values.*missions?/);
     await el('#readerEquivalent summary').click();
     assert.equal(await el('#readerEquivalent tr'+rowKey+' .reader-value').innerText(),exact);
     await el('#readerEquivalent summary').click();

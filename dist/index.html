@@ -1581,7 +1581,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="priority-approval.css">
 <link rel="stylesheet" href="project-evidence.css">
-<link rel="stylesheet" href="atlas.css?v=ui-polish-3">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-4">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1723,7 +1723,7 @@ body.atlas-enhanced #missionEditor > #empty {
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="nm-context"><span aria-hidden="true" id="nmContextIcon"></span><span class="hd-m" id="emptyName"></span></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close mission form" hidden>×</button></div>
               <div class="mobile-form-body">
-              <div class="nm-sec">
+              <div class="nm-sec" id="nmNameSec">
                 <label class="nm-l nm-name-label" for="nmName">Mission name <span>Required</span></label>
                 <div class="field nm-f"><input id="nmName" type="text" maxlength="60" required placeholder="e.g. Draft the release brief" enterkeyhint="done"></div>
               </div>
@@ -1735,7 +1735,7 @@ body.atlas-enhanced #missionEditor > #empty {
               </div>
               <div class="nm-sec nm-settings"><div class="nm-section-head"><h3 class="nm-l">Mission brief</h3><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
               </div>
-              <div class="em-act"><span class="nm-foot" id="nmFoot" role="status"></span><button class="btn pri" aria-describedby="nmFoot" id="raise" type="submit">Create mission</button></div>
+              <div class="em-act"><span class="nm-foot" id="nmFoot" role="status"></span><button class="btn sm" id="nmCriteriaIssues" type="button" hidden>Review errors</button><button class="btn pri" aria-describedby="nmFoot" id="raise" type="submit">Create mission</button></div>
             </form>
             <div class="plates" id="notes"></div>
             <div class="lcard glass" id="lcard" role="group" aria-label="Selection" hidden></div>
@@ -5852,6 +5852,7 @@ function drawBriefForm(focusId) {
     nm.open = event.currentTarget.closest('details').dataset.k;
     fn(); nm.briefTouched = true;
     if (!id.startsWith('tp-')) nm.tplEdited = true;
+    else nm.successSections?.clear();
     closeBrief(nm.brief); drawBriefForm(id); drawNew();
   };
   const tog = (id, label, on, fn) => { const x = html('button', 'tg', label); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', String(on)); x.addEventListener('click', again(id, fn)); return x; };
@@ -6000,7 +6001,7 @@ function drawBriefForm(focusId) {
   }));
   row('cap', 'cap', 'q', 'Resource limits', Object.keys(b.atMost).map(k => capText(k, b.atMost[k])).join(' · '), Object.keys(CAP).map(k => step('cp-' + k, CAP[k][0], k, b.atMost[k], CAP[k][1], CAP[k][2], v => { b.atMost[k] = v; })));
   group('Review and completion');
-  row('measure', 'gauge', '', 'Success measures', b.measure.length ? b.measure.map(k => MEASURE[k].toLowerCase()).join(', ') : 'Nothing', [tgs('', Object.keys(MEASURE).map(k => tog('m-' + k, MEASURE[k], b.measure.includes(k), () => flip(b.measure, k))))]);
+  row('measure', 'gauge', '', 'Reporting metrics', b.measure.length ? b.measure.map(k => MEASURE[k]).join(' · ') : 'None selected', [tgs('', Object.keys(MEASURE).map(k => tog('m-' + k, MEASURE[k], b.measure.includes(k), () => flip(b.measure, k))))]);
   const output = b.deliver.map(artText).join(' · ') || 'No deliverables set';
   const template = tplLabel() || 'Custom brief';
   const limits = ['minutes', 'usd'].filter(key => b.atMost[key]).map(key => capText(key, b.atMost[key])).join(' · ');
@@ -6021,6 +6022,15 @@ function drawBriefForm(focusId) {
     entry.append(html('dt', null, label), value);
     facts.appendChild(entry);
   }
+  if (window.CovenBriefPolicy) {
+    const rule = html('details', 'nm-completion'), summary = html('summary');
+    const status = html('span', 'disclosure-preview'); status.id = 'nmRuleStatus';
+    summary.append(html('b', null, 'Completion rule'), status);
+    const done = html('ul', 'bp-form-summary'); done.id = 'nmDone';
+    rule.open = !!nm.ruleOpen;
+    rule.addEventListener('toggle', () => { if (box.contains(rule)) nm.ruleOpen = rule.open; });
+    rule.append(summary, done); section.prepend(rule); drawDone();
+  }
   if (window.CovenBriefPolicyEditor) section.appendChild(window.CovenBriefPolicyEditor.render(document, b, () => {
     nm.briefTouched = true; nm.tplEdited = true;
     const label = tplLabel() || 'Custom brief';
@@ -6028,16 +6038,7 @@ function drawBriefForm(focusId) {
     box.querySelector('[data-k="tpl"] .dr-v').textContent = label;
     refreshTemplateSave();
     drawDone(); drawNew();
-  }));
-  if (window.CovenBriefPolicy) {
-    const rule = html('details', 'nm-completion'), summary = html('summary');
-    const status = html('span'); status.id = 'nmRuleStatus';
-    summary.append(html('b', null, 'Completion rule'), status);
-    const done = html('ul', 'bp-form-summary'); done.id = 'nmDone';
-    rule.open = !!nm.ruleOpen;
-    rule.addEventListener('toggle', () => { if (box.contains(rule)) nm.ruleOpen = rule.open; });
-    rule.append(summary, done); section.appendChild(rule); drawDone();
-  }
+  }, undefined, nm.successSections));
   if (focusId) {
     const el = box.querySelector(`[data-id="${focusId}"]`);
     const target = el?.disabled ? el.closest('.stp-controls')?.querySelector('button:enabled') : el;
@@ -6053,6 +6054,7 @@ function drawDone() {
     evidence.replaceChildren(html('b', null, 'Required evidence'), ...lines.map(line => html('p', null, line)));
   }
   const policy = BP.fromBrief(nm.brief, {deliver: artText, floor: floorText});
+  $('nmRuleStatus').dataset.invalid = String(!policy);
   $('nmRuleStatus').textContent = policy ? [plural(policy.required.length, 'condition'), policy.rubric && 'quality rubric', policy.targets.length && 'outcome target'].filter(Boolean).join(' · ') : 'Criteria need attention';
   done.replaceChildren(...BP.summaryClauses(policy).map(clause => html('li', null, clause)));
 }
@@ -6086,17 +6088,18 @@ function drawNew() {
   syncMissionEditor();
   if (!show) return;
   $('nmLeadL').textContent = nm.match && nm.match.k === nm.lead && !nm.leadTouched ? `Mission lead · suggested for “${nm.match.words[0]}”` : 'Mission lead';
-  $('nmTitle').textContent = EM ? 'Edit brief' : 'New mission'; $('raise').textContent = EM ? 'Save brief' : 'Create mission'; $('nmLeadSec').hidden = !!EM;
+  $('nmTitle').textContent = EM ? 'Edit brief' : 'New mission'; $('raise').textContent = EM ? 'Save brief' : 'Create mission'; $('nmLeadSec').hidden = $('nmNameSec').hidden = !!EM;
   setMissionName($('emptyName'), EM ? EM.name : active); $('emptyState').hidden = true;
   $('emptyX').hidden = false;
   const validCriteria = successOk(nm.brief), hasName = !!$('nmName').value.trim();
   const feedback = !ok ? (c.recorded ? 'Imported recording · read-only' : 'Go live to make changes.') : !validCriteria ? 'Check the highlighted success criteria.' : !hasName ? 'Name your mission to continue.' : EM ? 'Ready to save changes.' : 'Ready to create · Local simulation';
   if ($('nmFoot').textContent !== feedback) $('nmFoot').textContent = feedback;
   $('empty').setAttribute('aria-label', EM ? 'Edit brief' : 'New mission');
+  $('nmCriteriaIssues').hidden = validCriteria || $('nmBrief').hidden;
   $('raise').disabled = !ok || !hasName || !validCriteria; $('nmName').disabled = !ok || !!EM;
 }
 function openNew(editId, onCancel) {
-  nm.onCancel = onCancel; nm.ruleOpen = false; nm.library = null; nm.saveOpen = false; nm.copyName = '';
+  nm.onCancel = onCancel; nm.ruleOpen = false; nm.successSections = new Map(); nm.library = null; nm.saveOpen = false; nm.copyName = '';
   nm.fromInspector = false;
   const c = cur(), M = editId ? c.world.missions.get(editId) : null;
   if (!M && c.sel) select(null); if (atlasScope === 'coven') setView();
@@ -6162,6 +6165,16 @@ function setBriefExpanded(expanded) {
   syncMissionEditor();
 }
 $('nmCustomize').onclick = () => setBriefExpanded($('nmBrief').hidden);
+$('nmCriteriaIssues').onclick = () => {
+  const editor = $('nmBrief').querySelector('.bp-editor');
+  const target = editor?.querySelector('[aria-invalid="true"]') || $('nmSuccessErrors');
+  if (!target) return;
+  for (let parent = target.parentElement; parent && parent !== editor; parent = parent.parentElement) {
+    if (parent.tagName === 'DETAILS') parent.open = true;
+  }
+  target.focus({preventScroll: true});
+  target.scrollIntoView({block: 'center'});
+};
 $('nmContextIcon').innerHTML = ICON.folder;
 $('nmWardIcon').innerHTML = ICON.ward;
 function labelMissionLead(button, k) {
@@ -7802,6 +7815,7 @@ function restoreReaderRoute(initial) {
 function mountReader() {
   readerState = window.CovenReaderNavigation.read(new URL(location.href), store.get('coven-compass-reader'));
   reader = window.CovenReaderViews.mount({
+    warningAt: WARN_AT,
     state: () => ({...readerState, owner: sc.hl ? fam(sc.hl).name : '', scope: readerDataScope(), project: active, selected: cur().sel ? {project: active, id: cur().sel} : null}),
     rows: readerRows, events: readerTimeline, change: changeReader, remember: rememberReader,
     openMission: row => readerOpen(row), openEvent: event => readerOpen(event, event),
