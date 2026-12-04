@@ -76,6 +76,13 @@ export const EXCLUDED = [
   {script: 'replay-bookmark-qa.mjs', mode: '--baseline', reason: 'asserts the pre-fix behavior; run it only against the baseline revision'},
 ];
 
+// The full browser walkthrough already runs the scenarios in these focused modes.
+export const SUBSETS = [
+  {script: 'browser-qa.mjs', mode: '--keyboard-only', reason: 'runs compactMissionLabel() and keyboardJourney(), both part of the full run'},
+  {script: 'browser-qa.mjs', mode: '--brief-only', reason: 'runs briefEditor(), part of the full run'},
+  {script: 'browser-qa.mjs', mode: '--projection-only', reason: 'runs projectionScenarios(), which the full run calls for every viewport'},
+];
+
 // Expand the matrix into jobs. c supplies url, revision, file(repoPath), shots(), result(name).
 export function buildJobs(context, {engines = ENGINES, only = []} = {}) {
   const jobs = [];
@@ -278,7 +285,7 @@ async function main() {
     schema: 'compass-browser-qa/1', generated_utc: new Date().toISOString(), revision, worktree_dirty: dirty,
     served_url: options.url, served_check: served, node: process.version, platform: `${os.platform()} ${os.release()} ${os.arch()}`,
     playwright: {version: installed.version, directory: playwrightDir}, browsers, launch_options: launch,
-    filters: {engines: options.engines, only: options.only}, complete, incomplete_reasons: incomplete, excluded: EXCLUDED,
+    filters: {engines: options.engines, only: options.only}, complete, incomplete_reasons: incomplete, excluded: EXCLUDED, subsets: SUBSETS,
     summary: {jobs: results.length, passed: results.length - failed.length, failed: failed.length, duration_ms: Date.now() - started},
     jobs: results,
   };

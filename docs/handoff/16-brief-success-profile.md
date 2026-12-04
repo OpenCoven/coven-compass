@@ -100,7 +100,7 @@ Creating or editing a success policy saves its local Project trace in this tabâ€
 
 The labeled fixtures retain each evaluationâ€™s own policy revision, candidate digest, attempt, evaluator and evidence digests. The local simulation records no protected acceptance receipt.
 
-Serve the checkout and copy `scripts/browser-qa.mjs` beside the external Playwright installation. Run `node browser-qa.mjs <url> <shots-directory> <report.json> <tested-sha> --brief-only`. Run it again with separate output paths and `--webkit`. Each engine exercises desktop, narrow portrait and short landscape, including field validation, focus return, historic policy replay and evidence provenance.
+Serve the checkout and run the [browser matrix](../../scripts/browser-qa-matrix.mjs) with `--only browser-qa`. Each engine exercises desktop, narrow portrait, and short landscape, including field validation, focus return, historic policy replay, and evidence provenance. For a direct Brief-only run, follow the `--brief-only` instructions in the [browser script header](../../scripts/browser-qa.mjs).
 
 ## Not in this slice
 
