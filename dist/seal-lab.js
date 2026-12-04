@@ -497,11 +497,6 @@
     dialog.addEventListener('keydown', event => {
       if (event.key === 'Escape') event.stopPropagation();
     });
-    dialog.addEventListener('click', event => {
-      if (event.target !== dialog) return;
-      const box = dialog.getBoundingClientRect();
-      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
-    });
     dialog.addEventListener('close', () => {
       document.body.classList.remove('csl-open');
       if (opener?.isConnected) opener.focus({preventScroll: true});

@@ -1,4 +1,4 @@
-/* Common surface, focus and disclosure treatment for native dialogs and portaled panels. */
+/* Common surface and focus treatment for native dialogs and portaled panels. */
 :root {
   --modal-inset: clamp(12px, 2.4vw, 22px);
   --modal-outline: color-mix(in srgb, var(--foreground) 15%, var(--card));
@@ -23,43 +23,9 @@ dialog[id]::backdrop, dialog.csl-dialog::backdrop, .modal .modal-bg {
   box-shadow: none;
 }
 :is(dialog, .modal-card, [role="dialog"]) :where(h2, h3, dd, code) { overflow-wrap: anywhere; }
-:is(dialog, .modal-card, [role="dialog"]) :is(button, summary, a[href], textarea, select, input):focus-visible,
-.modal-disclosure:focus-visible {
+:is(dialog, .modal-card, [role="dialog"]) :is(button, summary, a[href], textarea, select, input):focus-visible {
   outline: 2px solid var(--primary-hi, var(--primary));
   outline-offset: -2px;
-}
-:is(dialog, .modal-card, [role="dialog"]) details > summary,
-#empty :is(#nmPermissions,.tp-save-copy,.tp-manage,.nm-completion) > summary,
-.modal-disclosure {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  min-height: 36px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--card-raised);
-  color: var(--foreground);
-  font: inherit;
-  font-weight: 550;
-  text-align: start;
-  cursor: pointer;
-  list-style: none;
-}
-:is(dialog, .modal-card, [role="dialog"]) details > summary::-webkit-details-marker { display: none; }
-:is(dialog, .modal-card, [role="dialog"]) details[open] > summary,
-.modal-disclosure[aria-expanded="true"] { border-color: var(--border-strong); }
-:is(dialog, .modal-card, [role="dialog"]) details > summary:hover,
-.modal-disclosure:hover { background: var(--well); }
-.disclosure-preview {
-  margin-inline-start: auto;
-  color: var(--muted-foreground);
-  font-size: .88em;
-  font-weight: 400;
-  overflow-wrap: anywhere;
 }
 .approval-label { display: inline-flex; align-items: center; gap: 6px; }
 .approval-label .approval-lock { width: 15px; height: 15px; }
@@ -72,7 +38,20 @@ dialog[id]::backdrop, dialog.csl-dialog::backdrop, .modal .modal-bg {
 #approvalDecision .cf-w { font-size: 1.08em; overflow-wrap: anywhere; }
 #approvalDecision .cf-f { border: 0; padding: 12px 0; flex-wrap: wrap; }
 #approvalDecision .cf-f > .btn { min-height: 34px; }
-#approvalDecision .cf-r { border: 0; padding: 9px 10px; gap: 8px 16px; }
+#approvalDecision .approval-evidence[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+#approvalDecision .approval-evidence > .cf-r {
+  margin: 0;
+  padding: 10px 12px;
+  gap: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-block-start: 0;
+  border-end-start-radius: 7px;
+  border-end-end-radius: 7px;
+  background: var(--well);
+}
 #approvalDecision .cf-r > span { flex-wrap: wrap; }
 #approvalDecision .request-other { padding: 6px 0 0; border: 0; }
 .request-other .reply-editor { padding: 4px 2px; }
@@ -85,15 +64,15 @@ dialog[id]::backdrop, dialog.csl-dialog::backdrop, .modal .modal-bg {
 .approval-subject { padding: 0; border: 0; background: transparent; font: inherit; text-align: start; color: var(--foreground); cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 #approvalDialog footer { justify-content: flex-end; }
 @media (pointer: coarse), (max-width: 600px) {
-  :is(dialog, .modal-card, [role="dialog"]) :is(summary, button.btn, .modal-disclosure),
+  :is(dialog, .modal-card, [role="dialog"]) :is(summary, button.btn, .disclosure-control),
   #approvalDecision .cf-f > .btn { min-height: 44px; }
 }
 @media (forced-colors: active) {
-  .modal-disclosure, :is(dialog, .modal-card, [role="dialog"]) details > summary { border-color: ButtonText; }
+  :is(dialog, .modal-card, [role="dialog"]) button.btn { border-color: ButtonText; }
 }
 
 .workspace-tools > summary {
-  width: auto; padding-inline: 8px; border: 1px solid var(--border);
+  display: inline-flex; width: auto; padding-inline: 8px; border: 1px solid var(--border);
   background: var(--card); font: 550 12px/1 var(--f-body);
 }
 /* The approval title receives initial reading focus, distinct from a button. */

@@ -798,6 +798,13 @@ body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views button {
   border-radius: 7px;
   touch-action: manipulation;
 }
+body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control {
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 3px;
+  white-space: nowrap;
+}
+.atlas-mobile-views > .disclosure-control::after { margin-inline-start: 0; }
 body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views button:hover,
 body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views button[aria-expanded="true"] {
   color: #e0d6f2;
@@ -1195,7 +1202,6 @@ body.atlas-enhanced .plan-head .atlas-actions :is(button,a):is(:hover,[aria-expa
 .workspace-urgent { display: flex; align-items: center; gap: 4px; }
 .workspace-tools { flex: none; }
 .workspace-tools > summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: var(--muted-foreground); }
-.workspace-tools > summary::-webkit-details-marker { display: none; }
 .workspace-tools[open] > summary, .workspace-tools > summary:hover { color: var(--foreground); background: var(--card-raised); }
 .workspace-utilities {
   position: absolute; right: 4px; top: calc(100% + 3px); width: min(600px, calc(100% - 8px));
@@ -1608,9 +1614,6 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 #empty .nm-lead-copy b { font-weight: 560; color: var(--foreground); }
 #empty .nm-lead-copy small, #nmLimits { color: var(--muted-foreground); font-size: .9em; }
 #nmPermissions summary, .tp-save-copy > summary, .tp-manage > summary, .nm-completion > summary { display: flex; align-items: center; gap: 8px; min-height: 36px; list-style: none; cursor: pointer; color: var(--muted-foreground); }
-#empty :is(#nmPermissions,.tp-save-copy,.tp-manage,.nm-completion) > summary::-webkit-details-marker { display: none; }
-#empty :is(#nmPermissions,.tp-save-copy,.tp-manage) > summary::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; margin-inline: auto 4px; transform: rotate(-45deg); flex: none; }
-#empty :is(#nmPermissions,.tp-save-copy,.tp-manage)[open] > summary::after { transform: rotate(45deg); }
 #empty .nm-terms { padding: 10px; border-radius: 6px; background: var(--card-raised); }
 #empty .nm-terms li { grid-template-columns: 14px 4.4em 1fr; align-items: baseline; }
 #empty .nm-terms svg { align-self: center; }
@@ -1637,7 +1640,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 #nmBrief .dr-i { grid-column: 1; grid-row: 1 / span 2; }
 #nmBrief .dr-k { grid-column: 2; font-weight: 560; }
 #nmBrief .dr-v { grid-column: 2; grid-row: 2; text-align: start; line-height: 1.4; }
-#nmBrief .dr > summary > .chev { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+#nmBrief .dr > summary::after { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
 #nmBrief .dr[open] > summary { background: color-mix(in srgb,var(--primary) 6%,var(--card)); }
 #nmBrief .dr[open] > summary .dr-i { color: var(--primary); }
 #nmBrief .dr-b { box-shadow: none; background: transparent; padding: 12px; gap: 12px; }
@@ -1657,8 +1660,6 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 #nmBrief .bp-editor { border-top: 1px solid var(--border); padding: clamp(10px, 2.6cqi, 18px); }
 .nm-completion { padding: 9px 9px 0; }
 #empty .nm-completion > summary { min-height: 42px; }
-#empty .nm-completion > summary::after { content: '+' / ''; color: var(--muted-foreground); }
-#empty .nm-completion[open] > summary::after { content: '−' / ''; }
 .nm-completion > summary b { color: var(--foreground); font-weight: 600; }
 #nmBrief .nm-completion [data-invalid="true"] { color: var(--warn); }
 #nmBrief .bp-form-summary { padding: 10px 12px 10px 26px; }
@@ -1726,9 +1727,9 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 .nm-overview dt { margin-bottom: 3px; font-size: .9em; }
 @container brief-group (min-width: 30rem) {
   #nmBrief .dr > summary { grid-template-columns: 18px minmax(8rem, .7fr) minmax(0, 1.3fr) auto; gap: 10px; }
-  #nmBrief .dr-i, #nmBrief .dr-v, #nmBrief .dr > summary > .chev { grid-row: 1; }
+  #nmBrief .dr-i, #nmBrief .dr-v, #nmBrief .dr > summary::after { grid-row: 1; }
   #nmBrief .dr-v { grid-column: 3; justify-self: end; text-align: end; }
-  #nmBrief .dr > summary > .chev { grid-column: 4; }
+  #nmBrief .dr > summary::after { grid-column: 4; }
 }
 @container mission-editor (min-width: 930px) {
   #tp-panel-team { grid-template-columns: repeat(3,minmax(0,1fr)); }

@@ -73,13 +73,6 @@
 }
 .bp-rules > summary { border-radius: 7px; background: var(--card-raised); }
 .bp-rules[open] > summary { border-radius: 7px 7px 0 0; border-bottom: 1px solid var(--bp-line); }
-.bp summary::-webkit-details-marker { display: none; }
-.bp summary::after {
-  content: '+'; display: grid; place-items: center; flex: none; width: 22px; height: 22px;
-  border: 1px solid var(--bp-line); border-radius: 50%; color: var(--primary); font: 16px/1 system-ui;
-  content: '+' / '';
-}
-.bp details[open] > summary::after { content: '−'; content: '−' / ''; }
 .bp summary:hover { background: color-mix(in srgb, var(--primary) 7%, var(--card-raised)); }
 .bp summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -3px; }
 .bp-details-body { display: grid; min-width: 0; padding-inline: 12px; }
@@ -158,8 +151,6 @@
   gap: 4px 10px; min-height: 40px; background: var(--card-raised);
 }
 #missionEditor .bp-editor-section[open] > summary { background: var(--well); }
-#missionEditor .bp-editor-section > summary::after { content: '+' / ''; color: var(--muted-foreground); }
-#missionEditor .bp-editor-section[open] > summary::after { content: '−' / ''; }
 .bp-editor-meta { text-align: end; color: var(--muted-foreground); font-size: .88em; font-weight: 400; }
 .bp-editor-body { padding: 9px 1px 2px; }
 .bp-editor-field, .bp-editor-custom { display: grid; gap: 4px; min-width: 0; }
@@ -199,7 +190,6 @@
   .bp-editor-body > .bp-editor-grid { grid-template-columns: minmax(0,1fr); }
   .bp-editor-field { max-inline-size: none; }
   #missionEditor .bp-editor-section > summary .bp-editor-meta { grid-column: 1; grid-row: 2; text-align: start; }
-  #missionEditor .bp-editor-section > summary::after { grid-column: 3; grid-row: 1 / span 2; }
 }
 @media (max-width: 760px), (pointer: coarse) {
   #missionEditor .bp-editor :is(summary, .bp-editor-choice, .bp-editor-field input, .btn) { min-height: 44px; }

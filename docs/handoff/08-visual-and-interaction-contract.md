@@ -80,6 +80,12 @@ Keep the primary path discoverable by keyboard and touch: overview â†’ Project â
 
 Protect navigation and drawer controls from camera drag handlers. A click immediately after a drag must still operate visible chrome. Closing a dialog should restore focus to a visible control; Escape from the Seal lab must not also deselect the underlying mission. Preserve these behaviors during adapter extraction and in the acceptance pass.
 
+### Expandable sections and modals
+
+Give every expandable section a visible, specific label and make the entire row its control. Use native `<details>/<summary>` or `button.disclosure-control[aria-expanded]`. Add a short preview if it helps the reader decide, such as the event range, agent state, or exact-value row count. Use the [shared disclosure styling](../../dist/disclosure.css) for focus and the plus or minus indicator. Keep text visible on compact screens and suppress browser-default triangles. Tabs switch views, and modal launchers open separate surfaces.
+
+Clicking or tapping a modal backdrop follows the same dismissal path as Escape. It returns keyboard focus to the opener or an appropriate fallback. Inside clicks and drags from content to the backdrop leave the modal open. The [shared handler](../../dist/modal-dismiss.js) applies this behavior to native dialogs opened with `showModal()`.
+
 ## 6. Real data requires additional explicit states
 
 The simulation's complete in-memory world does not model every production transport failure. Add explicit connection/freshness/coverage treatment before live integration. A disconnected or partial roster must not appear as an empty dormant Project. An unavailable count should be unknown or unavailable, not zero. A retained last-known view must show its revision/time and stale status.

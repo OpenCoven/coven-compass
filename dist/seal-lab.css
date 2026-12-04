@@ -92,8 +92,6 @@ body.csl-open { overflow: hidden; }
 .csl-member-progress { color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; }
 .csl-dialog details.csl-disclosure > summary { min-width: 0; justify-content: flex-start; }
 .csl-disclosure summary .disclosure-preview { margin-inline-start: auto; }
-.csl-disclosure summary::after { content: '+' / ''; flex: none; color: var(--muted-foreground); }
-.csl-disclosure[open] summary::after { content: '−' / ''; }
 .csl-disclosure-body { padding: 8px 2px 3px; }
 .csl-scenarios { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
 .csl-scenarios[hidden], .csl-key[hidden], .csl-range-field[hidden] { display: none; }
