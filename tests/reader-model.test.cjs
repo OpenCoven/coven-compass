@@ -13,6 +13,11 @@ test('the same raw usage drives exact comparison values and nearest-limit orderi
   assert.equal(metrics.tokens.text, '0 / 2,000 · 0%');
   assert.equal(metrics.tokens.used, 0);
   assert.equal(metrics.minutes.used, 1.5);
+  const time = reader.resourceFields.minutes;
+  assert.equal(time.compact(242 + 10.13 / 60), '4 h 2 min');
+  assert.equal(time.format(242 + 10.13 / 60), '242 min 10.13 s');
+  assert.equal(time.compact(.15), '<1 min');
+  assert.equal(time.compact(0), '0 min');
   assert.equal(metrics.agents.used, 0);
   assert.equal(metrics.minutes.limit, null);
   assert.match(metrics.minutes.text, /limit unset/i);

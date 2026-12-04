@@ -1417,6 +1417,19 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
   .history-heading > div { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   #historyTitle { font-size: 1.15em; margin: 0; }
 }
+#historyProject { font-size: .85em; color: var(--muted-foreground); overflow-wrap: anywhere; }
+#historyRangeToggle { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; text-align: start; }
+#historyRangeToggle small, .history-exact, .history-actor { color: var(--muted-foreground); }
+#historyAdvanced { margin-block: 12px; }
+#historyAdvanced label { display: grid; gap: 5px; }
+.history-range-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#historyRangeError { color: var(--warn); }
+#historyDetail .history-detail-meta { margin-bottom: 12px; }
+#historyDetail .history-exact { margin-top: 10px; overflow-wrap: anywhere; }
+.history-event { min-height: 44px; padding-block: 6px; }
+#historyRows li[data-category="gate"] .history-mark { color: #efd2a3; }
+#historyRows li[data-category="artifact"] .history-mark { color: #afdccc; }
+
 #historyReturn { position: fixed; z-index: 45; bottom: max(76px, 12dvh); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88vw; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 12px; border: 1px solid var(--border-strong); background: var(--card); border-radius: 8px; }
 /* The selected mission card and playback dock already occupy the bottom edge. */
 body.atlas-adaptive-mobile #historyReturn {
@@ -2128,16 +2141,3 @@ body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="
 body.atlas-enhanced.atlas-adaptive-mobile[data-mobile-layout="landscape"]:has(#plan.atlas-group-selected) #notes .hud {
   width: min(17rem, 44%); bottom: auto; top: 4px; max-height: calc(100% - 8px); overflow-y: auto;
 }
-
-#historyProject { font-size: .85em; color: var(--muted-foreground); overflow-wrap: anywhere; }
-#historyRangeToggle { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; text-align: start; }
-#historyRangeToggle small, .history-exact, .history-actor { color: var(--muted-foreground); }
-#historyAdvanced { margin-block: 12px; }
-#historyAdvanced label { display: grid; gap: 5px; }
-.history-range-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-#historyRangeError { color: var(--warn); }
-#historyDetail .history-detail-meta { margin-bottom: 12px; }
-#historyDetail .history-exact { margin-top: 10px; overflow-wrap: anywhere; }
-.history-event { min-height: 44px; padding-block: 6px; }
-#historyRows li[data-category="gate"] .history-mark { color: #efd2a3; }
-#historyRows li[data-category="artifact"] .history-mark { color: #afdccc; }

@@ -268,12 +268,13 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     if (source==='recording') {
       assert.match(exact,/103%/);
       const overBar=el('.reader-budget'+rowKey+' .reader-bar');
-      const mark=await overBar.locator('.reader-limit').boundingBox(), fill=await overBar.locator('i').first().boundingBox();
-      assert.ok(fill.x+fill.width>mark.x,'over-limit fill extends beyond its limit line');
+      const mark=await overBar.locator('.reader-limit').boundingBox(), fill=await overBar.locator('.reader-bar-fill').boundingBox();
+      const excess=await overBar.locator('.reader-bar-excess').boundingBox();
+      assert.ok(Math.abs(fill.x+fill.width-mark.x)<1 && Math.abs(excess.x-mark.x)<1 && excess.width>0,'excess begins at the common limit line');
       assert.match(await el('.reader-budget'+tuple('twin')+' .reader-value').innerText(),/unknown|not recorded/i);
       assert.match(await el('.reader-budget'+tuple('uncapped')+' .reader-value').innerText(),/unset|no limit/i);
       assert.match(await el('.reader-budget'+tuple('zero')+' .reader-value').innerText(),/\$0\.00.*0%/);
-      assert.equal(await el('.reader-budget'+rowKey+' .reader-budget-state').textContent(),'Over limit');
+      assert.match(await el('.reader-budget'+rowKey+' .reader-budget-state').textContent(),/^Over limit · \+\$0\.08$/);
       const budget = page.getByRole('radio',{name:'Budget'});
       await budget.focus();
       await budget.press('ArrowRight');
@@ -286,7 +287,10 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     if (source==='sample' && scope==='coven') await capture(page,'compare');
     assert.match(await el('#readerEquivalent summary').textContent(),/Exact values.*missions?/);
     await el('#readerEquivalent summary').click();
-    assert.equal(await el('#readerEquivalent tr'+rowKey+' .reader-value').innerText(),exact);
+    const exactRow=el('#readerEquivalent tr'+rowKey);
+    const cells=await exactRow.locator('td').allTextContents();
+    assert.equal(cells[0]+' / '+cells[1]+' · '+cells[2],exact);
+    assert.equal(await exactRow.locator('.reader-exact-project').textContent(),project);
     await el('#readerEquivalent summary').click();
     await inspect(page,el('.reader-budget'+rowKey+' .reader-mission'),mission);
     const briefBudget=el('#inspect .bfl').filter({hasText:'Budget'});

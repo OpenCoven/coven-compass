@@ -346,46 +346,77 @@
     }
     function compareFor(rows, state) {
       const surface = node('div', 'reader-comparison'), chart = node('section', 'reader-chart');
-      const heading = node('div', 'reader-chart-head'), title = node('h3', '', model.resourceFields[state.measure].label + ' by share of limit');
+      const field = model.resourceFields[state.measure];
+      const heading = node('div', 'reader-chart-head'), title = node('h3', '', field.label + ' by share of limit');
       title.id = 'readerChartTitle';
       chart.setAttribute('aria-labelledby', title.id);
-      heading.append(title, node('span', 'reader-chart-key', '100% limit'));
+      // The entire filtered set determines the scale, including rows on other pages.
+      const ratios = data.map(row => row.resources[state.measure].ratio);
+      const largest = ratios.reduce((max, ratio) => Math.max(max, ratio ?? 0), 1);
+      const max = largest > 2 ? Math.ceil(largest * 2) / 2 : Math.ceil(largest * 100) / 100;
+      const overCount = ratios.filter(ratio => ratio > 1).length;
+      const legend = node('div', 'reader-chart-legend');
+      legend.appendChild(node('span', 'reader-chart-key', '100% limit'));
+      if (overCount) legend.appendChild(node('span', 'reader-chart-over-count', overCount + ' over limit'));
+      heading.append(title, legend);
+      const scale = node('div', 'reader-chart-scale');
+      scale.setAttribute('aria-hidden', 'true');
+      scale.append(node('span', '', '0%'), node('span', '', Math.round(max * 100) + '%'));
       const list = node('div', 'reader-budgets');
-      chart.append(heading, list);
-      // A common scale preserves differences above the limit, including across pages.
-      const max = Math.max(1, data.reduce((largest, row) => Math.max(largest, row.resources[state.measure].ratio ?? 0), 0));
+      chart.append(heading, scale, list);
       const eq = node('details', 'reader-equivalent'); eq.id = 'readerEquivalent'; eq.open = equivalentOpen;
       const summary = node('summary'); summary.dataset.readerKey = '["equivalent-summary"]';
       summary.append(node('span', '', 'Exact values'), node('span', 'disclosure-preview', rows.length + (rows.length === 1 ? ' mission' : ' missions')));
       eq.append(summary);
       eq.addEventListener('toggle', () => { if (eq.isConnected) equivalentOpen = eq.open; });
-      const table = node('table', 'reader-values-table'); table.setAttribute('aria-label', model.resourceFields[state.measure].label + ' comparison');
+      const table = node('table', 'reader-values-table'); table.setAttribute('aria-label', field.label + ' comparison');
       const tr = table.createTHead().insertRow(), tbody = table.createTBody();
-      for (const label of [fields.name.label, fields.project.label, model.resourceFields[state.measure].label]) {
+      for (const label of [fields.name.label, 'Used', 'Limit', 'Share']) {
         const th = node('th', '', label); th.scope = 'col'; tr.append(th);
       }
       for (const row of rows) {
         const resource = row.resources[state.measure], item = markSelected(node('div', 'reader-budget'), row);
         const identity = node('div', 'reader-identity'); identity.append(missionButton(row), node('small', '', row.project));
-        const value = node('span', 'reader-value', resource.text);
+        const compact = field.compact || field.format;
+        const used = resource.used === null ? resource.usedText : compact(resource.used);
+        const cap = resource.limit === null ? resource.limitText : compact(resource.limit);
         const reading = node('div', 'reader-budget-reading');
+        const value = node('span', 'reader-value');
+        value.append(used + ' / ' + cap);
+        if (resource.percent !== null) value.append(' · ', node('strong', '', resource.percent + '%'));
         reading.appendChild(value);
         const status = resource.ratio == null ? '' : resource.ratio > 1 ? 'Over limit' :
           resource.ratio === 1 ? 'At limit' : resource.ratio >= api.warningAt ? 'Near limit' : '';
         if (status) {
           item.classList.add(resource.ratio > 1 ? 'reader-over' : 'reader-near');
-          reading.appendChild(node('small', 'reader-budget-state', status));
+          const flag = node('small', 'reader-budget-state', status);
+          if (resource.ratio > 1) {
+            const over = resource.used - resource.limit;
+            const amount = state.measure === 'usd' ? field.format(Math.round(over * 100) / 100) : compact(over);
+            flag.append(node('span', 'reader-over-amount', ' · ' + (state.measure === 'usd' && over < .01 ? '<$0.01' : '+' + amount)));
+          }
+          reading.appendChild(flag);
         }
         const bar = node('div', 'reader-bar'); bar.setAttribute('aria-hidden', 'true');
         if (resource.ratio != null) {
-          const fill = node('i'), limit = node('i', 'reader-limit');
-          fill.style.width = (resource.ratio / max * 100) + '%';
+          const fill = node('i', 'reader-bar-fill'), limit = node('i', 'reader-limit');
+          fill.style.width = (Math.min(resource.ratio, 1) / max * 100) + '%';
           limit.style.left = (100 / max) + '%';
-          bar.append(fill, limit);
+          bar.appendChild(fill);
+          if (resource.ratio > 1) {
+            const excess = node('i', 'reader-bar-excess');
+            excess.style.left = limit.style.left;
+            excess.style.width = ((resource.ratio - 1) / max * 100) + '%';
+            bar.appendChild(excess);
+          }
+          bar.appendChild(limit);
         } else bar.classList.add('reader-unknown');
         item.append(identity, reading, bar); list.append(item);
-        const record = markSelected(tbody.insertRow(), row), name = node('th'); name.scope = 'row'; name.append(missionButton(row, 'equivalent'));
-        record.append(name, node('td', '', row.project), node('td', 'reader-value', resource.text));
+        const record = markSelected(tbody.insertRow(), row), name = node('th');
+        name.scope = 'row';
+        name.append(missionButton(row, 'equivalent'), node('small', 'reader-exact-project', row.project));
+        record.append(name, node('td', 'reader-exact-used', resource.usedText), node('td', 'reader-exact-limit', resource.limitText),
+          node('td', 'reader-exact-share', resource.percent === null ? 'Unknown' : resource.percent + '%'));
       }
       eq.append(table); surface.append(chart, eq);
       return surface;
