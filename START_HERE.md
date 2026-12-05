@@ -125,4 +125,4 @@ python3 scripts/serve-mission-attempt.py --socket /absolute/path/to/coven.sock \
   --mission mission-ID --principal principal-ID
 ```
 
-Open the private URL printed by the reader. The mission details show the current producer state and a link for each retained attempt. The attempt page checks the receipt afresh and reports missing acknowledgment as unresolved. Stop the reader to close the browser entry point. Restart it and use the new private URL to reopen the same mission.
+Open the private URL printed by the reader. The mission details show the current producer state and a link for each retained attempt. The attempt page checks the receipt afresh and reports missing acknowledgment as unresolved. Choose **Back to mission** to recheck the owner-local mission and return keyboard focus to the same attempt. Stop the reader to close the browser entry point. Restart it and use the new private URL to reopen the same mission.

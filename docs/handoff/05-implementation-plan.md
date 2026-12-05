@@ -1,5 +1,7 @@
 # Implementation plan: from visual simulation to canonical orchestration
 
+The retained-attempt Mission view rechecks the owner on return and restores focus to the original attempt. A verified execution receipt establishes report provenance. Mission acceptance requires a separate decision. See the [local reader procedure](../../START_HERE.md#open-a-retained-mission-on-localhost).
+
 ## Current work and acceptance
 
 The [Project directory](https://github.com/OpenCoven/coven-compass/pull/141) supports mission search and restores the originating result on return. The [Project request queue](https://github.com/OpenCoven/coven-compass/pull/142) opens on the selected Project and returns focus to its map tile. In the local simulation, View decision opens the exact applied resolution and restores the Project queue on return. Missing or ambiguous evidence leaves the link unavailable.

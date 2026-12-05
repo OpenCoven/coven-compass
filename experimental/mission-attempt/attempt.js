@@ -68,6 +68,12 @@ if (typeof window !== 'undefined') {
     const keys = ['principalId', 'missionId', 'attemptId'];
     const valid = keys.every(key => params.getAll(key).length === 1 &&
       /^[!-~]{1,255}$/.test(params.get(key)));
+    const back = element('returnMission');
+    back.hidden = !valid || !access || params.get('from') !== 'mission';
+    back.onclick = back.hidden ? null : () => {
+      const launch = new URLSearchParams({access, returnAttempt: params.get('attemptId')});
+      location.replace('/?source=retained#' + launch);
+    };
     if (!valid) return inspector.clear();
     return inspector.open(Object.fromEntries(keys.map(key => [key, params.get(key)])));
   }

@@ -1957,6 +1957,7 @@ body.atlas-enhanced #missionEditor > #empty {
 const requestedSource = new URLSearchParams(location.search).get('source');
 let retainedMission = null;
 let retainedAccess;
+let retainedReturnAttempt;
 const retainedProject = 'Retained missions';
 if (requestedSource === 'retained') {
   const app = document.getElementById('app');
@@ -1979,6 +1980,7 @@ if (requestedSource === 'retained') {
     if (location.hostname !== '127.0.0.1' || supplied.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(supplied[0])) throw Error('Local reader grant required');
     retainedAccess = supplied[0];
     retainedMission = await read();
+    retainedReturnAttempt = launch.get('returnAttempt');
   } catch {
     unavailable();
     return;
@@ -4601,10 +4603,17 @@ function syncInspect(force) {
         link.addEventListener('click', event => {
           if (event.defaultPrevented) return;
           event.preventDefault();
+          selection.set('from', 'mission');
           selection.set('access', retainedAccess);
           location.assign('/attempt.html#' + selection);
         });
         attempts.appendChild(link);
+        if (attemptId === retainedReturnAttempt) requestAnimationFrame(() => {
+          if (link.isConnected && retainedReturnAttempt === attemptId) {
+            link.focus();
+            retainedReturnAttempt = null;
+          }
+        });
       }
       box.appendChild(attempts);
     }
