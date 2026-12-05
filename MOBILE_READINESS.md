@@ -203,6 +203,8 @@ Apple describes transitions among folded/unfolded use, portrait/landscape, and S
 
 The production root and tracked site files matched Compass `aecf76d0260138d4a0507fbd86c2eb30b813042d`. In Chromium and WebKit, Source survey stayed selected as the Brief viewport widened from 390 to 780 to 1200 CSS pixels and its height changed. Close details retained keyboard focus through the transition. Activating it returned focus to Open details on the same mission. The rehearsal used reduced motion at ordinary and doubled CSS scale.
 
+At doubled CSS scale, the release request dialog could place Close above a shortened viewport. The candidate bounds the request and Project evidence dialogs by the available height. The disclosure suite exercises both views at narrow and desktop widths after resizing, including evidence-list scrolling and keyboard focus return.
+
 For the first physical check, open [Source survey in Brief](https://coven-compass.vercel.app/#/project/psyche-build/mission/m-2?view=brief&detail=side) in Safari while the Duo is folded. Unfold without reloading, then close details. Record whether Source survey remains selected and whether focus lands on Open details, if observable. Record the device, OS and browser versions. The Duo was offline during the browser rehearsal.
 
 ### Physical-device release acceptance
