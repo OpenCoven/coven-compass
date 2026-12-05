@@ -185,7 +185,11 @@
       opener = from; openKey = project.key;
       search.value = '';
       $('projectEvidenceBrowser').open = false;
-      marks.replaceChildren(); drawDialog(project, summarize(project, queue)); dialog.showModal();
+      marks.replaceChildren();
+      blockers.replaceChildren();
+      drawDialog(project, summarize(project, queue));
+      dialog.showModal();
+      dialog.querySelector('.project-evidence-body').scrollTop = 0;
       $('closeProjectEvidence').focus({preventScroll:true});
     }
     trigger.onclick = () => open(chosen(), trigger);

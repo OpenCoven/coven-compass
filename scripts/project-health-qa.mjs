@@ -85,10 +85,14 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       await search.fill('worker-2 cody');
       const mark = at('#projectEvidenceMarks details[data-mark-id="worker-2"]');
       const toggle = mark.locator('summary');
-      await toggle.focus(); await toggle.press('Space');
+      await toggle.focus();
+      const scrollTop = () => dialog.locator('.project-evidence-body').evaluate(el=>el.scrollTop);
+      const position = await scrollTop();
+      await toggle.press('Space');
       assert.ok(await mark.evaluate(n=>n.open));
       await toggle.press('Enter');
       assert.equal(await search.inputValue(),'worker-2 cody');
+      assert.ok(Math.abs(await scrollTop()-position)<=1,'returning from agent details preserves the reading position');
       assert.ok(await toggle.evaluate(el=>el===document.activeElement));
       await toggle.press('Enter');
       for (const expected of [/Assignment 2|mission-2/i,/cody/i,/healthy/i,/Review notes|work/i]) assert.match(await mark.innerText(),expected);
@@ -150,8 +154,9 @@ test('requests stay grouped and inspectable from zero through five blockers at d
     await page.goto(new URL('?display=map#/project/'+project,base).href);
     const titles = ['Write outside its locations','Send 1 email to 3 reviewers','Fetch a source outside workspace reach','Go past the token limit','Go past the token limit'];
     const missions = ['Review readiness','Review readiness','Source survey','Release note','Source survey'];
+    const longName = 'Review readiness for accessibility, documentation, and release verification across all supported devices';
     const trace = [{t:start,type:'project.founded',name:project}];
-    for (const mission of new Set(missions)) trace.push({t:start+1000,type:'mission.opened',mission,name:mission});
+    for (const mission of new Set(missions)) trace.push({t:start+1000,type:'mission.opened',mission,name:mission==='Review readiness'?longName:mission});
     titles.forEach((title,i) => trace.push({t:start+2000+i*1000,type:'gate.requested',title,mission:missions[i],ask:'q-'+(i+1),familiar:'cody',detail:'Evidence '+i,...(i<3?{approver:'Sample reviewer'}:{})}));
     await page.locator('#traceFile').setInputFiles({name:'five.jsonl',mimeType:'text/plain',buffer:Buffer.from(trace.map(e=>JSON.stringify(e)).join('\n'))});
     await page.locator('#traceKind').filter({hasText:'loaded'}).waitFor({state:'attached'});
@@ -176,10 +181,12 @@ test('requests stay grouped and inspectable from zero through five blockers at d
       const toggle = request.locator('summary');
       await toggle.press('Enter');
       assert.match(await request.locator('dl').innerText(),mission==='Release note'?/q-4/:/q-5/);
+      assert.match(await request.locator('dl').innerText(),mission==='Release note'?/Evidence 3/:/Evidence 4/);
       await toggle.press('Enter');
       assert.ok(await toggle.evaluate(el=>el===document.activeElement));
     }
     await page.evaluate(()=>document.documentElement.style.zoom='2');
+    assert.ok(await dialog.getByRole('heading',{name:longName}).evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
     await dialog.locator('#projectEvidenceBrowser > summary').press('Enter');
     await page.keyboard.press('Shift+Tab');
     assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
