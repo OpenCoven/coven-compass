@@ -22,7 +22,7 @@ try {
   for (const name of emitted) {
     const actual = readFileSync(join(source, '..', 'dist', name));
     if (!actual.equals(readFileSync(join(output, name)))) {
-      throw new Error(`dist/${name} is stale. Run npm --prefix src run build.`);
+      throw new Error(`dist/${name} is stale. Run (cd src && corepack pnpm run build).`);
     }
     console.log(`Verified dist/${name}`);
   }

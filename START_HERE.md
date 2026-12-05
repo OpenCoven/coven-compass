@@ -8,7 +8,7 @@ Choose an [open issue](https://github.com/OpenCoven/coven-compass/issues) and ch
 
 | If you want to… | Start here | What to verify |
 | --- | --- | --- |
-| Change a mission route | Edit `src/mission-navigation.ts` and run `npm --prefix src run build` to regenerate `dist/mission-navigation.js`. | Run `npm --prefix src run check` and `node --test tests/navigation.test.cjs tests/navigation-notice.test.cjs tests/mission-interactions.test.cjs`. Exercise route reload and focus return in the browser. |
+| Change a mission route | Edit `src/mission-navigation.ts` and run `(cd src && corepack pnpm run build)` to regenerate `dist/mission-navigation.js`. | Run `(cd src && corepack pnpm run check)` and `node --test tests/navigation.test.cjs tests/navigation-notice.test.cjs tests/mission-interactions.test.cjs`. Exercise route reload and focus return in the browser. |
 | Change Project search or review navigation | Find the directory bindings in `dist/atlas-ui.js` and `dist/index.html`. | Use the browser matrix below with `--only atlas-discovery-qa,project-request-review-qa,decision-history-qa`. Check that closing a result or decision restores the original row and focus. |
 | Measure overview performance | Follow the [workload and reference-machine instructions](docs/map-performance.md#reproduction). | Report the served revision, matrix result and budget checker exit code. |
 | Qualify a read-only Project | Follow the [operator procedure and recorded evidence](docs/project-read-qualification.md). | Distinguish synthetic fixture checks, a disposable paired Cave read, and viewing a historical file in the browser. |
@@ -38,7 +38,7 @@ Use Node 24 and Python 3.10+. From an isolated checkout of the revision under re
 
 ```sh
 python3 scripts/install-secret-hooks.py
-npm --prefix src ci
+(cd src && corepack pnpm install --frozen-lockfile)
 node scripts/verify-all.mjs --check
 ```
 
@@ -59,8 +59,8 @@ The runner checks the served files against HEAD, exercises desktop and narrow vi
 The simulation model, atlas layout, crown rendering, annotation placement and viewport geometry are authored in `src/simulation-model.ts`, `src/atlas-layout.ts`, `src/atlas-crown.ts`, `src/atlas-presentation.ts` and `src/atlas-viewport.ts`. The browser and Node tests consume their generated classic scripts in `dist/`. From the repository root, install the pinned development compiler once and run the following after editing a typed module.
 
 ```sh
-npm --prefix src ci
-npm --prefix src run build
+(cd src && corepack pnpm install --frozen-lockfile)
+(cd src && corepack pnpm run build)
 node scripts/verify-all.mjs --check
 ```
 
