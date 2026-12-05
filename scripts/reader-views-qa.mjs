@@ -642,7 +642,7 @@ test('reader interaction timings at matched density',async()=>{
       const names=new Intl.Collator('en',{sensitivity:'base',numeric:true});
       assert.deepEqual(keys,[...keys].sort(names.compare));
       const timeline=await choose('timeline','.reader-event');
-      const compare=await choose('compare','.reader-budget .reader-value');
+      const compare=await choose('compare','.reader-budget .reader-value strong');
       assert.ok(await el('.reader-budget').count()>=7);
       // Return to the same initial sort before timing another trial.
       await view(page,'table'); await sortByNeeds(page);
