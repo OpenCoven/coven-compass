@@ -332,10 +332,6 @@
       }
       const key = keyFor('facts', row); summary.dataset.readerKey = key;
       details.open = expanded.has(key);
-      details.addEventListener('toggle', () => {
-        if (!details.isConnected) return;
-        if (details.open) expanded.add(key); else expanded.delete(key);
-      });
       details.append(summary, dl);
       return details;
     }
@@ -548,7 +544,19 @@
       previous.hidden = next.hidden = !paged;
       previous.disabled = !page; next.disabled = first + rows.length >= data.length;
       range.textContent = paged ? 'Showing ' + (first + 1) + '–' + (first + rows.length) + ' of ' + total : total;
-      const key = document.activeElement?.dataset.readerKey, offset = scroll.scrollTop;
+      const focused = document.activeElement, key = focused?.dataset.readerKey, offset = scroll.scrollTop;
+      // Read native disclosure state before rebuilding, including changes whose toggle event is still pending.
+      for (const details of results.querySelectorAll('.reader-facts')) {
+        const disclosureKey = details.firstElementChild.dataset.readerKey;
+        if (details.open) expanded.add(disclosureKey); else expanded.delete(disclosureKey);
+      }
+      // Capture focus before hiding the controls at the breakpoint.
+      const layoutChanged = work.hasAttribute('data-compact') !== compact;
+      const rowDisclosure = layoutChanged && !compact ? focused?.closest('.reader-facts') : null;
+      const missionKey = rowDisclosure?.parentElement.querySelector('.reader-mission').dataset.readerKey;
+      const headingKey = layoutChanged && !compact && sortGroup.contains(focused) ? JSON.stringify(['sort', state.sort]) : null;
+      const focusCompactSort = layoutChanged && compact && focused?.dataset.readerSort && !primary.has(focused.dataset.readerSort);
+      work.toggleAttribute('data-compact', compact);
       clear.hidden = isTable && !rows.length;
       if (!rows.length) {
         const filtering = state.search || state.owner || (isTable && (state.attentionOnly || filterKeys.some(key => state[key])));
@@ -564,8 +572,9 @@
       } else {
         results.replaceChildren(isTable ? tableFor(rows, state) : state.display === 'timeline' ? timelineFor(rows) : compareFor(rows, state));
       }
-      if (key) {
-        const restored = focusKey(key);
+      if (focusCompactSort) sort.el.focus({preventScroll: true});
+      else if (key || headingKey) {
+        const restored = focusKey(missionKey || headingKey || key);
         if (!restored && isTable) search.focus({preventScroll: true});
       }
       scroll.scrollTop = offset;
@@ -598,6 +607,7 @@
     }
     function syncFilters(state, rows, attentionTotal) {
       const projects = api.projectNames().sort((a, b) => a.localeCompare(b));
+      project.control.hidden = state.scope !== 'coven';
       project.update(projects, state.projectFilter);
       const options = [...new Map(rows.filter(row => row.leadKey).map(row => [row.leadKey, row.lead])).entries()]
         .sort((a, b) => a[1].localeCompare(b[1]));
@@ -692,7 +702,7 @@
       const selected = state.selected && rows.find(row => row.id === state.selected.id && row.project === state.selected.project);
       const reasons = [];
       if (selected && state.owner && !selected.owners.includes(state.owner)) reasons.push('the familiar filter for ' + state.owner);
-      if (selected && state.search && !model.query([selected], {search: state.search}).length) reasons.push('the search “' + state.search + '”');
+      if (selected && state.search && !model.query([selected], {search: state.search, triage: isTable}).length) reasons.push('the search “' + state.search + '”');
       if (isTable && selected && (!model.matchesFilters(selected, state) || (state.attentionOnly && !model.attention(selected)))) reasons.push('the active mission filters');
       notice.hidden = !state.search && !state.owner && !(isTable && (state.attentionOnly || filterKeys.some(key => state[key])));
       noticeText.textContent = reasons.length ? 'The selected mission is hidden by ' + reasons.join(' and ') + '.' : state.owner ? 'Missions for ' + state.owner : '';

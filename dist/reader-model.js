@@ -94,7 +94,10 @@
     const selected = [];
     for (const row of rows) {
       if (terms.length) {
-        const words = [row.id, row.council, row.state, ...Object.values(fields).map(field => field.text(row))].join(' ').toLowerCase();
+        const values = [row.id, row.council, row.state, ...Object.values(fields).map(field => field.text(row))];
+        if (triage) values.push(row.requestTitle, row.blocker, pressure(row).text,
+          row.needs === 0 ? 'None' : row.needs > 0 ? row.needs + ' to review' : 'Unknown');
+        const words = values.join(' ').toLowerCase();
         if (!terms.every(term => words.includes(term))) continue;
       }
       selected.push({row, value: value(row)});

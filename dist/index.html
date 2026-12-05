@@ -7839,7 +7839,11 @@ function mountReader() {
   readerState = window.CovenReaderNavigation.read(new URL(location.href), store.get('coven-compass-reader'));
   reader = window.CovenReaderViews.mount({
     warningAt: WARN_AT, missionStates: Object.entries(SEAL_STATE).map(([key, value]) => [key, value[0]]),
-    state: () => ({...readerState, owner: sc.hl ? fam(sc.hl).name : '', scope: readerDataScope(), project: active, selected: cur().sel ? {project: active, id: cur().sel} : null}),
+    state() {
+      const scope = readerDataScope();
+      return {...readerState, scope, project: active, projectFilter: scope === 'coven' ? readerState.projectFilter : '',
+        owner: sc.hl ? fam(sc.hl).name : '', selected: cur().sel ? {project: active, id: cur().sel} : null};
+    },
     rows: readerRows, projectNames: () => readerProjects().map(project => project.key),
     events: readerTimeline, change: changeReader, remember: rememberReader,
     familiarGlyph: avatar, overview: atlasOverview, recover: () => restoreReaderRoute(false),

@@ -244,3 +244,162 @@ test('Project search narrows a large Coven and opens a matching filter', async (
     assert.ok(projects.length && projects.every(project => project === last));
   });
 });
+
+const permutationSizes = [
+  {width:320, height:640}, {width:667, height:375},
+  {width:820, height:940}, {width:1440, height:900},
+];
+for (const viewport of permutationSizes) {
+  for (const scope of ['Coven', 'Project']) {
+    for (const source of ['sample', 'recording']) {
+      test(scope + ' ' + source + ' triage across reader views at ' + viewport.width, async () => usePage(viewport, async page => {
+        const touch = viewport.width < 1000;
+        const tab = name => page.getByRole('tablist', {name:'Workspace view'}).getByRole('tab', {name, exact:true});
+        const changeView = name => activate(tab(name), touch);
+        const workspace = page.locator('#readerWorkspace');
+        const scroll = page.locator('#readerScroll');
+        const search = page.locator('#readerSearch');
+        const layoutFits = () => scroll.evaluate(el => el.scrollWidth <= el.clientWidth + 1);
+        const t = clock - 60000;
+        const sourceId = source === 'sample' ? 'm-1' : 'permutation';
+        const title = source === 'sample' ? 'Review readiness' : 'Permutation mission';
+        const reason = source === 'sample' ? 'Write outside its locations' : 'Check permutation evidence';
+        if (source === 'sample') {
+          await page.goto(route('?display=table#/' + (scope === 'Coven' ? 'coven' : 'project/psyche-build')));
+        } else {
+          await page.goto(route('?display=table#/project/psyche-build'));
+          await page.locator('#traceFile').setInputFiles(recording([
+            {t, type:'mission.opened', mission:sourceId, name:title, brief:{atMost:{usd:4}}},
+            {t, type:'mission.opened', mission:'planned', name:'Queued work'},
+            {t, type:'mission.opened', mission:'active', name:'Ongoing work'},
+            {t, type:'mission.opened', mission:'stalled', name:'Waiting work'},
+            {t, type:'mission.opened', mission:'sealed', name:'Completed work', brief:{atLeast:{tests:1}}},
+            {t, type:'mission.opened', mission:'broken', name:'Stopped work'},
+            {t:t+1000, type:'council.seated', mission:sourceId, familiar:'astra'},
+            {t:t+1000, type:'council.seated', mission:'active', familiar:'cody'},
+            {t:t+1000, type:'council.seated', mission:'stalled', familiar:'echo'},
+            {t:t+2000, type:'mission.progress', mission:sourceId, usd:5},
+            {t:t+2000, type:'mission.progress', mission:'sealed', tests:1},
+            {t:t+2000, type:'agent.spawned', mission:'active', agent:'active-agent', familiar:'cody'},
+            {t:t+2000, type:'agent.spawned', mission:'stalled', agent:'stalled-agent', familiar:'echo'},
+            {t:t+3000, type:'gate.requested', mission:sourceId, ask:'permutation-ask', title:reason, familiar:'astra'},
+            {t:t+3000, type:'mission.paused', mission:'stalled', reason:'you'},
+            {t:t+3000, type:'mission.paused', mission:'broken', reason:'limit'},
+          ]));
+          await row(page, sourceId).waitFor();
+          if (scope === 'Coven') {
+            const overview = page.locator('#atlasMobileMap').filter({visible:true}).or(page.locator('#atlasOverview').filter({visible:true}));
+            await activate(overview.first(), touch);
+          }
+        }
+        const current = row(page, sourceId);
+        const recordedRows = workspace.locator('.reader-table tbody tr[data-project="psyche-build"]');
+        await current.waitFor();
+        assert.match(await page.locator('.reader-count').innerText(), scope === 'Coven' ? /^Coven ·/ : /^psyche-build ·/);
+        assert.ok(await layoutFits());
+        assert.equal(await current.locator('.reader-mission').innerText(), title);
+
+        if (source === 'recording') {
+          const states = workspace.locator('#readerStateFilter');
+          for (const [id, label] of [
+            ['planned', 'Planned'], ['active', 'Active'], ['stalled', 'Stalled'],
+            ['sealed', 'Sealed'], ['broken', 'Broken'], ['needsYou', 'Needs you'],
+          ]) {
+            await states.selectOption(id);
+            assert.equal(await recordedRows.count(), 1);
+            assert.equal(await recordedRows.getAttribute('data-mission'), id === 'needsYou' ? sourceId : id);
+            const labels = await workspace.locator('.reader-table tbody .reader-state').allTextContents();
+            assert.ok(labels.every(text => text === label));
+          }
+          await states.selectOption('');
+        }
+
+        // The reason visible underneath a title is also a search term.
+        await search.fill(reason);
+        assert.equal(await workspace.locator('.reader-table tbody tr').count(), 1);
+        await search.fill('');
+        await activate(workspace.getByRole('button', {name:/^Needs attention/}), touch);
+        assert.ok(await current.isVisible());
+        if (source === 'recording') {
+          assert.deepEqual(await recordedRows.evaluateAll(rows =>
+            rows.map(row => row.dataset.mission).sort()), ['broken', sourceId, 'stalled']);
+          const details = current.locator('summary');
+          if (await details.isVisible()) await activate(details, touch);
+          assert.ok(await current.getByText('125%', {exact:true}).filter({visible:true}).isVisible());
+        }
+        const request = current.locator('.reader-request');
+        await activate(request, touch);
+        const dialog = page.locator('#reviewQueue');
+        await dialog.waitFor();
+        assert.equal(await dialog.locator('#queueHeading').innerText(), source === 'recording' ? reason : title);
+        const inbox = await dialog.innerText();
+        assert.ok(inbox.includes(reason));
+        if (source === 'recording') assert.ok(inbox.includes(title) && inbox.includes('psyche-build'));
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert.ok(await focused(request));
+
+        await changeView('Timeline');
+        await workspace.locator('.reader-event').first().waitFor();
+        assert.ok(await layoutFits());
+        await changeView('Compare');
+        await workspace.locator('.reader-budget').first().waitFor();
+        assert.ok(await layoutFits());
+        await changeView('Map');
+        assert.ok(await workspace.isHidden());
+        await changeView('Table');
+        await current.waitFor();
+        assert.equal(await workspace.getByRole('button', {name:/^Needs attention/}).getAttribute('aria-pressed'), 'true');
+        await activate(current.locator('.reader-mission'), touch);
+        await page.locator('#missionDetailTitle').filter({hasText:title}).waitFor();
+        assert.ok(await layoutFits());
+        await activate(page.locator('#inspect [data-focus="close-details"]'), touch);
+        assert.ok(await focused(current.locator('.reader-mission')));
+      }));
+    }
+  }
+}
+
+test('a Coven Project filter stays with Coven when changing scope', async () => {
+  await usePage({width:1440,height:900}, async page => {
+    await page.goto(route('?display=table&missionProject=coven-cave#/coven'));
+    assert.match(await page.locator('.reader-count').innerText(), /^Coven · 2 missions$/);
+    await page.locator('#atlasProject').click();
+    assert.match(await page.locator('.reader-count').innerText(), /^psyche-build · 4 missions$/);
+    await row(page, 'm-1').waitFor();
+    assert.equal(await page.locator('.reader-project-filter').isVisible(), false);
+    await page.locator('#atlasOverview').click();
+    assert.match(await page.locator('.reader-count').innerText(), /^Coven · 2 missions$/);
+    assert.equal(await page.locator('.reader-filter-chips button').innerText(), 'Project · coven-cave ×');
+  });
+});
+
+
+test('resizing the table preserves the equivalent keyboard control and row disclosure', async () => {
+  await usePage({width:1440,height:900}, async page => {
+    await page.goto(route('?display=table#/coven'));
+    const projectSort = page.locator('[data-reader-sort="project"]');
+    await projectSort.press('Enter');
+    await page.setViewportSize({width:320,height:640});
+    const compactSort = page.locator('#readerSort');
+    await compactSort.waitFor();
+    assert.equal(await compactSort.inputValue(), 'project');
+    assert.ok(await focused(compactSort));
+    await page.locator('#readerDirection').press('Enter');
+    assert.match(await page.locator('#readerDirection').getAttribute('aria-label'), /ascending/);
+    await page.setViewportSize({width:1440,height:900});
+    await projectSort.waitFor();
+    assert.ok(await focused(projectSort));
+    assert.equal(await projectSort.locator('..').getAttribute('aria-sort'), 'descending');
+    await page.setViewportSize({width:320,height:640});
+    const summary = row(page, 'm-1').locator('summary');
+    await summary.press('Enter');
+    assert.ok(await summary.evaluate(el => el.parentElement.open));
+    await page.setViewportSize({width:1440,height:900});
+    await summary.waitFor({state:'detached'});
+    assert.ok(await focused(row(page, 'm-1').locator('.reader-mission')));
+    await page.setViewportSize({width:320,height:640});
+    await summary.waitFor();
+    assert.ok(await summary.evaluate(el => el.parentElement.open));
+  });
+});

@@ -1564,7 +1564,7 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
   .queue-actions .btn { flex-grow: 1; padding-inline: 6px; }
 }
 @media (max-height: 28rem) {
-  #reviewQueue:has(#queueDetail:not([hidden])) { display: block; overflow-y: auto; }
+  #reviewQueue[open]:has(#queueDetail:not([hidden])) { display: block; overflow-y: auto; }
   .queue-body { overflow: visible; }
 }
 @container left (min-width: 720px) {

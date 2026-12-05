@@ -62,6 +62,8 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
 .reader-search { display: block; min-width: 0; }
 .reader-search input { width: min(240px,100%); font: 400 14px var(--f-body); }
 .reader-workspace .reader-sort { display: none; }
+.reader-workspace[data-compact] .reader-sort:not([hidden]) { display: flex; gap: 2px; }
+.reader-workspace[data-compact] .reader-table :is(th,td):not([data-field="name"],[data-field="state"],[data-field="needs"]) { display: none; }
 .reader-filter-notice { margin: -3px 0 11px; gap: 6px; flex-wrap: wrap; }
 .reader-filter-notice button { border: 0; padding-inline: 4px; background: transparent; color: var(--primary-hi); text-decoration: underline; text-underline-offset: 3px; }
 .reader-table, .reader-values-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: start; }
@@ -174,13 +176,11 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   .reader-workspace[data-view="compare"] .reader-count { grid-column: 1; grid-row: 2; }
   .reader-workspace[data-view="compare"] .reader-heading .psyche-launcher { grid-column: 2; grid-row: 1 / span 2; }
   .reader-controls { gap: 6px; margin-bottom: 10px; }
-  .reader-workspace .reader-sort:not([hidden]) { display: flex; gap: 2px; }
   .reader-control { gap: 4px; }
   .reader-search { flex: 1 1 110px; }
   .reader-search input { width: 100%; min-width: 0; }
   .reader-sort .reader-control > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .reader-workspace .reader-sort select { max-width: 133px; }
-  .reader-table :is(th,td):not([data-field="name"],[data-field="state"],[data-field="needs"]) { display: none; }
   .reader-table th[data-field="name"] { width: 46%; }
   .reader-table th[data-field="state"] { width: 28%; }
   .reader-table th[data-field="needs"] { width: 26%; }
@@ -398,6 +398,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   .reader-workspace[data-view="table"] .reader-sort select { width: clamp(90px, 28cqw, 133px); }
   .reader-attention, .reader-filter-chips { padding-inline: 8px; }
   .reader-filters { order: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1 0 100%; gap: 4px 6px; }
+  .reader-filters:has(> .reader-project-filter[hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reader-filters .reader-control > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .reader-workspace[data-view="table"] :is(.reader-filters, .reader-sort) select {
     font-size: .9em; padding-inline: 6px 16px; background-position: right 7px center, right 3px center;
