@@ -84,3 +84,18 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   .project-evidence-body { padding-inline: 12px; }
   .evidence-search input { min-height: 44px; font-size: 16px; }
 }
+
+#projectEvidenceCounts { gap: 16px; }
+#projectEvidenceCounts > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; padding: 0; background: transparent; border: 0; }
+#projectEvidenceCounts dd { font-size: 1rem; font-weight: 600; }
+#projectEvidenceBlockers li { background: transparent; border: 0; padding: 0 0 8px; border-bottom: 1px solid var(--border); }
+#projectEvidenceBlockers h4 { margin: 4px 0; color: var(--muted-foreground); font-size: .78rem; }
+#projectEvidenceBlockers summary, #projectEvidenceBrowser > summary { padding: 8px; min-height: 40px; align-items: center; }
+#projectEvidenceBlockers summary small { display: block; }
+#projectEvidenceBlockers dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; padding: 8px; background: var(--card-raised); }
+#projectEvidenceBlockers dt, #projectEvidenceBrowseCount { color: var(--muted-foreground); }
+#projectEvidenceBlockers dd { margin: 0; }
+#projectEvidenceBrowser > summary { font-weight: 600; }
+@media (max-width: 500px) {
+  #projectEvidence { height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); }
+}
