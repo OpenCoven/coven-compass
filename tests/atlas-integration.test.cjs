@@ -147,6 +147,29 @@ test('actual snapshot and hash writer keep explicit scope at extreme and mismatc
   assert.equal(writes.length, n, 'Back/Forward restoration does not push another route');
 });
 
+test('a retained mission does not project absent roster and request data as zero', () => {
+  const {context, projects} = scopeFixture();
+  const project = projects[context.active];
+  delete projects.other;
+  const mission = project.world.missions.get('same/id');
+  mission.seats = [];
+  mission.ownerState = 'Reconciling';
+  project.ownerMission = {missionId: mission.id};
+  project.world.agents.clear();
+  project.world.asks = [];
+
+  const snapshot = context.atlasSnapshot(true);
+  assert.equal(snapshot.missions, 1);
+  assert.equal(snapshot.agents, null);
+  assert.equal(snapshot.needs, null);
+  assert.deepEqual(Array.from(snapshot.familiars), []);
+  assert.equal(snapshot.projects[0].agents, null);
+  assert.equal(snapshot.projects[0].needs, null);
+  assert.equal(snapshot.missionItems[0].agents, null);
+  assert.equal(snapshot.missionItems[0].needs, null);
+  assert.equal(snapshot.missionItems[0].stateLabel, 'Reconciling');
+});
+
 test('overview keeps a compact Project marker and accessible health across preview densities', () => {
   const world = {missions: new Map(), agents: new Map()};
   const sc = {}, plan = svgEl('svg');

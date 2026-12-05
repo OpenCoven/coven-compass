@@ -25,3 +25,11 @@ test('owner switch discards an older response and refuses a mismatched result', 
   await old;
   assert.ok(views.every(v => v[1] === null));
 });
+
+test('the reader identifies a mission report bound to the execution receipt', async () => {
+  const views = [];
+  const matched = {...verified, reportSource: 'mission-report'};
+  const ui = createInspection(async () => matched, (...v) => views.push(v));
+  await ui.open(selection);
+  assert.deepEqual(views.at(-1), ['Mission report matches the verified execution receipt.', matched]);
+});

@@ -116,3 +116,13 @@ The lock opens the oldest pending request in scope and keeps that request select
 Use the [shared modal styles](dist/modal-surfaces.css) for dialog surfaces and disclosures. Put the subject in the heading, show the evidence for the immediate action first, and give each optional section a visible button label and a short preview of its contents. Opening or closing a disclosure preserves the draft and keyboard focus. Use the [priority approval journey](scripts/priority-approval-qa.mjs) to check keyboard dismissal, attribution and return focus across screen sizes.
 
 A reader link that depends on multiple imported recordings asks for each original file and checks its digest before restoring the workspace. Canceling recovery returns to the available view.
+## Open a retained mission on localhost
+
+With the experimental Coven and Psyche pair running against the retained owner store, point the Compass reader at that owner's daemon socket and pass the retained mission ID and expected owner principal.
+
+```sh
+python3 scripts/serve-mission-attempt.py --socket /absolute/path/to/coven.sock \
+  --mission mission-ID --principal principal-ID
+```
+
+Open the private URL printed by the reader. The mission details show the current producer state and a link for each retained attempt. The attempt page checks the receipt afresh and reports missing acknowledgment as unresolved. Choose **Back to mission** to recheck the owner-local mission and return keyboard focus to the same attempt. Stop the reader to close the browser entry point. Restart it and use the new private URL to reopen the same mission.

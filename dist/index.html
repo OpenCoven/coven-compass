@@ -1952,11 +1952,74 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="brief-policy-editor.js"></script>
 <script src="projection-source.js"></script>
 <script>
-(() => {
-// Projection mode is explicit (?source=). Any mode other than the simulation stops here,
-// before the simulation boots, so sample data can never stand in for another source.
+(async () => {
+// Select the projection before booting the renderer, so samples cannot stand in for another source.
 const requestedSource = new URLSearchParams(location.search).get('source');
-if (requestedSource !== null && requestedSource.trim().toLowerCase() !== 'simulation') {
+let retainedMission = null;
+let retainedAccess;
+let retainedReturnAttempt;
+const retainedProject = 'Retained missions';
+if (requestedSource === 'retained') {
+  const app = document.getElementById('app');
+  app.hidden = true;
+  const launch = new URLSearchParams(location.hash.slice(1));
+  const supplied = launch.getAll('access');
+  if (supplied.length) history.replaceState(null, '', location.pathname + location.search);
+  const unavailable = () => {
+    app.hidden = true;
+    if (document.getElementById('retainedMissionError')) return;
+    const alert = document.createElement('p');
+    alert.id = 'retainedMissionError';
+    alert.setAttribute('role', 'alert');
+    alert.className = 'retained-mission-error';
+    alert.textContent = 'Retained mission unavailable.';
+    document.body.appendChild(alert);
+  };
+  const read = () => window.CovenProjection.readRetainedMission(window.fetch.bind(window), retainedAccess);
+  try {
+    if (location.hostname !== '127.0.0.1' || supplied.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(supplied[0])) throw Error('Local reader grant required');
+    retainedAccess = supplied[0];
+    retainedMission = await read();
+    retainedReturnAttempt = launch.get('returnAttempt');
+  } catch {
+    unavailable();
+    return;
+  }
+  let readGeneration = 0;
+  const shelter = () => { readGeneration++; app.hidden = true; };
+  const revalidate = async () => {
+    shelter();
+    if (document.hidden) return;
+    const generation = readGeneration;
+    try {
+      const fresh = await read();
+      if (generation !== readGeneration) return;
+      if (['missionId', 'principalId', 'statement', 'submittedAt'].some(key => fresh[key] !== retainedMission[key])) {
+        unavailable();
+        return;
+      }
+      if (fresh.state !== retainedMission.state || JSON.stringify(fresh.attempts) !== JSON.stringify(retainedMission.attempts)) {
+        const project = projects[retainedProject];
+        retainedMission = project.ownerMission = fresh;
+        seek(project, tEnd(project), true);
+        syncInspect(true);
+        refresh();
+      }
+      document.getElementById('retainedMissionError')?.remove();
+      app.hidden = false;
+    } catch {
+      if (generation === readGeneration) unavailable();
+    }
+  };
+  window.addEventListener('pagehide', shelter);
+  window.addEventListener('pageshow', event => { if (event.persisted) revalidate(); });
+  document.addEventListener('visibilitychange', revalidate);
+  app.classList.add('retained-mission-view');
+  app.hidden = document.hidden;
+  if (!location.hash) history.replaceState(null, '', window.CovenMissionNavigation.format({
+    scope: 'mission', project: retainedProject, mission: retainedMission.missionId, detail: 'side', view: 'brief',
+  }));
+} else if (requestedSource !== null && requestedSource.trim().toLowerCase() !== 'simulation') {
   if (window.CovenProjection) window.CovenProjection.renderStandalone(document, window.CovenProjection.selectMode(location.search));
   else {
     document.getElementById('app').hidden = true;
@@ -2380,6 +2443,10 @@ let reader = null, readerPin = null, readerState = null, readerRestoring = false
 let atlasNavigationReady = false, atlasRestoringRoute = false, atlasLastRoute = '';
 function seek(c, t, quiet, through) {
   const {changed, reset, fresh} = SimModel.advance(c, t, through);
+  if (c.ownerMission) {
+    const mission = c.world.missions.get(c.ownerMission.missionId);
+    if (mission) mission.ownerState = c.ownerMission.state[0].toUpperCase() + c.ownerMission.state.slice(1);
+  }
   if (window.CovenMissionNavigation) {
     const cameraBack = c.camBack, result = window.CovenMissionNavigation.normalizeSelection(c);
     if (result.missionRemoved || result.familiarRemoved || result.agentRemoved) {
@@ -2394,7 +2461,17 @@ function seek(c, t, quiet, through) {
   return changed;
 }
 const projects = {};
-Object.keys(SAMPLES).forEach(k => { projects[k] = makeProject(k, sampleTrace(k, Date.now()), false); projects[k].sample = true; seek(projects[k], Date.now(), true); });
+if (retainedMission) {
+  const submittedAt = Date.parse(retainedMission.submittedAt);
+  const project = makeProject(retainedProject, [{
+    t: submittedAt, type: 'mission.opened', mission: retainedMission.missionId, name: retainedMission.statement,
+  }], true);
+  project.ownerMission = retainedMission;
+  projects[retainedProject] = project;
+  seek(project, submittedAt, true);
+} else {
+  Object.keys(SAMPLES).forEach(k => { projects[k] = makeProject(k, sampleTrace(k, Date.now()), false); projects[k].sample = true; seek(projects[k], Date.now(), true); });
+}
 // Keep the original trace timestamps so reloading an authored Brief can replay its revisions.
 const briefSessionKey = 'coven-compass-brief-session-v1';
 function showBriefStorageError(message) {
@@ -2412,7 +2489,7 @@ function saveBriefSession() {
     if (entries.length) showBriefStorageError('This tab could not save your latest Brief for reload.');
   }
 }
-try {
+if (!retainedMission) try {
   const raw = sessionStorage.getItem(briefSessionKey);
   if (raw) {
     const entries = JSON.parse(raw);
@@ -2430,9 +2507,9 @@ try {
 } catch {
   showBriefStorageError('Saved Brief history is unavailable in this tab.');
 }
-window.addEventListener('pagehide', saveBriefSession);
+if (!retainedMission) window.addEventListener('pagehide', saveBriefSession);
 const fromHash = () => { const route = window.CovenMissionNavigation && window.CovenMissionNavigation.parse(location.hash); return route && projects[route.project] ? route.project : null; };
-let active = fromHash() || 'psyche-build';
+let active = fromHash() || (retainedMission ? retainedProject : 'psyche-build');
 const cur = () => projects[active];
 
 // time
@@ -2848,7 +2925,7 @@ function sync() {
       s.seal = {g: svgEl('g', {}, s.face)};
       s.title = svgEl('title', {}, s.node);
       s.node.addEventListener('click', ev => { ev.stopPropagation(); select(id, null, null, {mapItem: s.node}); });
-      atlasFocusable(s.node, M.name + ', mission. Show its agents and tasks', () => select(id));
+      atlasFocusable(s.node, M.name + (c.ownerMission ? ', mission. Open mission details' : ', mission. Show its agents and tasks'), () => select(id));
       s.name = svgEl('text', {class: 'lead-name', 'aria-hidden': 'true'}, s.face);
       s.referenceMark = svgEl('text', {class: 'seal-reference', 'aria-hidden': 'true', y: 4}, s.face);
       s.stateLabel = svgEl('text', {class: 'atlas-mission-state', 'aria-hidden': 'true'}, s.g);
@@ -2908,13 +2985,13 @@ function sync() {
       if (seat.title.textContent !== label) { seat.title.textContent = label; seat.badge.setAttribute('aria-label', label); }
     }
     const council = d.wedges.map(x => x.k).join('+');
-    const stateName = SEAL_STATE[d.state][0];
+    const stateName = M2.ownerState ?? SEAL_STATE[d.state][0];
     ms.ln.classList.toggle('working', d.wedges.some(wedge => wedge.live));
     const resource = d.warn && d.tight ? d.tight.label + ' ' + Math.round(d.tight.frac * 100) + '%' : d.warn ? 'Limit reached' : '';
     ms.stateText.textContent = d.state === 'active' ? 'In progress' : stateName;
     ms.resourceText.textContent = resource ? ' · ' + resource : '';
     ms.title.textContent = M2.name + ', ' + stateName;
-    ms.node.setAttribute('aria-label', M2.name + ', ' + stateName + (resource ? ', ' + resource : '') + '. Show its agents and tasks');
+    ms.node.setAttribute('aria-label', M2.name + ', ' + stateName + (resource ? ', ' + resource : '') + (c.ownerMission ? '. Open mission details' : '. Show its agents and tasks'));
     if (council !== se.council) { se.council = council; buildSeal(se, d); }
     drawSeal(se, d);
     ms.thread.classList.toggle('ask', d.state === 'needsYou');
@@ -3825,13 +3902,14 @@ function drawProjects() {
   box.appendChild(hd('Projects', plural(keys.length, 'project'), null, 'fort'));
   const list = html('div', 'opts');
   keys.forEach(k => {
-    const w = projects[k].world, n = w.agents.size, need = openAsks(w).length, b = optRow(n ? '' : 'off', k === active);
+    const {world: w, ownerMission} = projects[k], n = w.agents.size, need = openAsks(w).length, b = optRow(n || ownerMission ? '' : 'off', k === active);
     const identity = html('span', 'project-identity');
-    identity.append(html('strong', '', k), html('small', '', w.missions.size || n ? plural(w.missions.size, 'mission') + ' · ' + plural(n, 'agent') : 'Dormant'));
+    const observed = ownerMission ? plural(w.missions.size, 'mission') : null;
+    identity.append(html('strong', '', k), html('small', '', observed ?? (w.missions.size || n ? plural(w.missions.size, 'mission') + ' · ' + plural(n, 'agent') : 'Dormant')));
     b.append(identity);
     if (need) b.appendChild(html('span', 'project-pending', need + ' pending'));
     optEnd(b, '', 0, k === active);
-    b.setAttribute('aria-label', `${k}, ${n ? `${plural(w.missions.size, 'mission')}, ${n} agents` : 'dormant'}${need ? `, ${need} waiting on you` : ''}`);
+    b.setAttribute('aria-label', `${k}, ${observed ?? (n ? `${plural(w.missions.size, 'mission')}, ${n} agents` : 'dormant')}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('proj').open = false; atlasOpenProject(k); });
     const km = metaOf(projects[k]); if (km) b.title = `${km.repo}\n${km.root}`;
     list.appendChild(b);
@@ -3852,13 +3930,13 @@ function drawMissions() {
   const c = cur(), w = c.world, box = $('misBody'), ms = [...w.missions.values()]; box.textContent = '';
   box.appendChild(hd('Missions', `${ms.length} in ${active}`, null, 'flag'));
   const list = html('div', 'opts'), all = optRow('', !c.sel);
-  all.append(html('span', 'opt-dots'), html('span', 'opt-n', 'All missions')); optEnd(all, String(w.agents.size), 0, !c.sel);
+  all.append(html('span', 'opt-dots'), html('span', 'opt-n', 'All missions')); optEnd(all, c.ownerMission ? '' : String(w.agents.size), 0, !c.sel);
   all.addEventListener('click', () => { $('mis').open = false; select(null); }); list.appendChild(all);
   ms.forEach(M => {
     const on = c.sel === M.id, b = optRow('', on), dots = html('span', 'opt-dots'), need = openAsks(w).filter(q => q.mission === M.id).length, n = countOf(w, a => a.mission === M.id);
-    { const d = sealOf(w, M); dots.className = 'opt-seal'; dots.innerHTML = sealSvg(d, 20); dots.title = sealLabel(d); }
-    b.append(dots, setMissionName(html('span', 'opt-n'), M.name)); optEnd(b, String(n), need, on);
-    b.setAttribute('aria-label', `${M.name}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(n, 'agent')}${need ? `, ${need} waiting on you` : ''}`);
+    { const d = sealOf(w, M); dots.className = 'opt-seal'; dots.innerHTML = sealSvg(d, 20); dots.title = sealLabel(d, M); }
+    b.append(dots, setMissionName(html('span', 'opt-n'), M.name)); optEnd(b, c.ownerMission ? '' : String(n), need, on);
+    b.setAttribute('aria-label', c.ownerMission ? `${M.name}. ${M.ownerState}.` : `${M.name}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(n, 'agent')}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('mis').open = false; select(M.id); });
     list.appendChild(b);
   });
@@ -3948,7 +4026,7 @@ function sealOf(w, M) {
   return {state, burn, warn: burn >= WARN_AT || state === 'broken', tight, wedges: wd,
     sig: state + '|' + Math.round(burn * 50) + '|' + wd.map(x => [x.k, Math.round(x.share * 90), Math.round(x.progress * 40), x.live ? 1 : 0, x.live, x.blocked ? 1 : 0, x.asking ? 1 : 0].join('.')).join('/')};
 }
-const sealLabel = d => SEAL_STATE[d.state][0] + (d.state === 'stalled' && d.tight && d.burn >= WARN_AT ? ` · ${d.tight.label.toLowerCase()} at ${Math.round(d.tight.frac * 100)}%` : '');
+const sealLabel = (d, mission) => (mission?.ownerState ?? SEAL_STATE[d.state][0]) + (d.state === 'stalled' && d.tight && d.burn >= WARN_AT ? ` · ${d.tight.label.toLowerCase()} at ${Math.round(d.tight.frac * 100)}%` : '');
 // Share and progress use the same clockwise scale on the map, in lists and in the lab.
 function sealSvg(d, px) {
   const svg = svgEl('svg', {class: 'seal2', viewBox: '-47 -47 94 94', width: px, height: px, 'aria-hidden': 'true'});
@@ -4019,15 +4097,17 @@ function syncLeads() {
     if (sl.dataset.sig !== d.sig) {
       sl.dataset.sig = d.sig;
       sl.innerHTML = sealSvg(d, 22);
-      sl.title = sealLabel(d);
+      sl.title = sealLabel(d, M);
     }
     b.dataset.state = d.state;
-    const stateName = SEAL_STATE[d.state][0], state = b.querySelector('.lc-state');
+    const stateName = M.ownerState ?? SEAL_STATE[d.state][0], state = b.querySelector('.lc-state');
     if (state.textContent !== stateName) state.textContent = stateName;
     const tot = countOf(w, a => a.mission === id), wk = countOf(w, a => a.mission === id && a.state === 'work'), g = countOf(w, a => a.mission === id && a.state === 'gate');
     b.setAttribute('aria-pressed', String(c.sel === id));
-    b.setAttribute('aria-label', `${M.name}. ${stateName}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(tot, 'agent')}, ${wk} working` + (g ? `, ${g} at gate` : ''));
-    const n = b.querySelector('.n'), totalLabel = plural(tot, 'agent');
+    const roster = c.ownerMission ? '' : ` Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(tot, 'agent')}, ${wk} working` + (g ? `, ${g} at gate` : '');
+    b.setAttribute('aria-label', `${M.name}. ${stateName}.${roster}`);
+    const n = b.querySelector('.n'), totalLabel = c.ownerMission ? '' : plural(tot, 'agent');
+    n.hidden = !!c.ownerMission;
     if (n.textContent !== totalLabel) n.textContent = totalLabel;
     b.querySelectorAll('.bar b').forEach(sg => {
       const assigned = countOf(w, a => a.seat === sg.dataset.seat);
@@ -4136,7 +4216,7 @@ function fillHudBrief() {
   box.textContent = '';
   if (!st) return row('doc', 'Brief', 'Not set', '');
   const done = st.deliver.filter(x => x.state === 'delivered').length, fm = st.floors.filter(x => x.met).length, w0 = st.worst;
-  { const sd = sealOf(c.world, M); row('gate', 'State', sealLabel(sd), sd.state === 'needsYou' ? 'q' : sd.state === 'sealed' ? 'ok' : sd.warn ? 'warn' : ''); }
+  { const sd = sealOf(c.world, M); row('gate', 'State', sealLabel(sd, M), sd.state === 'needsYou' ? 'q' : sd.state === 'sealed' ? 'ok' : sd.warn ? 'warn' : ''); }
   if (M.tpl) row('layers', 'Template', M.tpl, '');
   row('doc', 'Deliver', st.deliver.length ? st.deliver.map(x => x.label).join(', ') + ' · ' + (st.deliver.length > 1 ? `${done} of ${st.deliver.length} delivered` : ART[st.deliver[0].state].toLowerCase()) : 'Nothing named', done && done === st.deliver.length ? 'ok' : '');
   row('floor', 'At least', st.floors.length ? `${fm} of ${st.floors.length} met` : 'Nothing required', st.floors.length && fm === st.floors.length ? 'ok' : '');
@@ -4371,7 +4451,7 @@ const missionHistory = window.CovenHistoryView({
     if (group === 'mission') return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor"/><path d="M10 4a6 6 0 1 1-5.2 9L10 10Z" fill="currentColor"/></svg>';
     return ({gate: ICON.ward, project: ICON.folder, agent: ICON.gate, artifact: ICON.file, psyche: ICON.speak, you: ICON.speak})[group] || ICON.pulse;
   },
-  readSeal: (w, m) => SEAL_STATE[sealOf(w, m).state][0],
+  readSeal: (w, m) => m.ownerState ?? SEAL_STATE[sealOf(w, m).state][0],
   async importRecording(file) {
     if (await loadTrace(file, $('historyError'))) window.CovenAtlas.openMissionsForProject(active);
   },
@@ -4485,7 +4565,7 @@ function syncInspect(force) {
     const seg = html('div', 'seg i-view'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Mission sections');
     [['brief', 'Brief'], ['council', c.fam ? 'Councils' : 'Council'], ['tasks', 'Tasks'], ['agents', 'Agents']].forEach(([v, label]) => {
       const b = html('button', null, label); b.type = 'button'; b.id = 'mission-tab-' + v; b.dataset.focus = b.id;
-      if (v === 'council') {
+      if (v === 'council' && !c.ownerMission) {
         const n = c.fam ? seats.length : M.seats.length;
         b.appendChild(html('span', 'council-count', String(n)));
         b.title = c.fam ? fam(c.fam).role + ' · ' + plural(n, 'council') : 'Council of ' + n;
@@ -4509,6 +4589,34 @@ function syncInspect(force) {
     if (missionOrder.length > 1) activity.appendChild(stepper);
     header.append(head, activity, seg);
     box.appendChild(header);
+    if (c.ownerMission?.missionId === M.id && !c.fam) {
+      const attempts = html('section', 'retained-attempts');
+      attempts.setAttribute('aria-label', 'Retained mission attempts');
+      attempts.appendChild(html('p', '', 'Owner-local mission · Read-only'));
+      for (const [index, attemptId] of c.ownerMission.attempts.entries()) {
+        const link = html('a', 'btn', c.ownerMission.attempts.length === 1 ? 'Inspect retained attempt' : 'Inspect retained attempt ' + (index + 1));
+        link.dataset.focus = 'inspect-retained-attempt-' + index;
+        const selection = new URLSearchParams({
+          principalId: c.ownerMission.principalId, missionId: M.id, attemptId,
+        });
+        link.href = '/attempt.html#' + selection;
+        link.addEventListener('click', event => {
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          selection.set('from', 'mission');
+          selection.set('access', retainedAccess);
+          location.assign('/attempt.html#' + selection);
+        });
+        attempts.appendChild(link);
+        if (attemptId === retainedReturnAttempt) requestAnimationFrame(() => {
+          if (link.isConnected && retainedReturnAttempt === attemptId) {
+            link.focus();
+            retainedReturnAttempt = null;
+          }
+        });
+      }
+      box.appendChild(attempts);
+    }
     if (request) box.appendChild(missionRequestButton(c, M, request, pending.length, false));
     const sec = html('section'); sec.id = 'mission-section'; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'mission-tab-' + panelView); sec.tabIndex = 0; sec.dataset.focus = 'mission-section';
     const dotBtn = a => { const b = html('button', 'dot'), co = coLead(w, a); b.type = 'button'; b.dataset.focus = 'agent-' + a.id; b.setAttribute('aria-pressed', 'false'); b.appendChild(html('i')); if (co) b.style.setProperty('--hue2', fam(co).hue); b.addEventListener('click', () => pick(a.id, 'panel')); insp.dots.set(a.id, {dot: b, btn: b, co: !!co}); return b; };
@@ -4587,8 +4695,8 @@ function syncInspect(force) {
         }
         g.appendChild(row);
       };
-      if (!st) sec.appendChild(html('p', 'small', 'Set a brief to define this mission’s deliverables, targets and limits.'));
-      else {
+      if (!st && !M.ownerState) sec.appendChild(html('p', 'small', 'Set a brief to define this mission’s deliverables, targets and limits.'));
+      else if (st) {
         const done = st.deliver.filter(x => x.state === 'delivered').length, met = st.floors.filter(x => x.met).length;
         const goals = section('Mission goals', 'doc', (M.tpl || 'Custom') + ' brief');
         let g = group(goals, 'Deliverables', st.deliver.length ? done + ' of ' + st.deliver.length + ' delivered' : '');
@@ -4623,6 +4731,9 @@ function syncInspect(force) {
       if (editable) addAction('edit-brief', st ? 'Edit brief' : 'Set brief', ICON.doc, 'Deliverables and limits', () => {
         openNew(M.id); nm.fromInspector = true;
       });
+    } else if (c.ownerMission) {
+      const unavailableRoster = {council: 'Council membership unavailable.', tasks: 'Task details unavailable.', agents: 'Agent details unavailable.'};
+      sec.appendChild(html('p', 'small', unavailableRoster[panelView]));
     } else if (panelView === 'council') {
       seats.forEach(x => group(fam(x.k).hue, seatLink(x), all.filter(a => a.seat === seatId(x.m.id, x.k))));
       const lent = all.filter(a => !order.has(a.seat)); if (lent.length) group('var(--subtle)', html('span', 'tname', 'Shared, in another squad'), lent);
@@ -4658,8 +4769,8 @@ function syncInspect(force) {
       [['Allowed without asking', f.may], ['Requires approval', f.must]].forEach(([k, v]) => { const r = html('div', 'kv'); r.append(html('dt', null, k), html('dd', null, v)); dl.appendChild(r); });
       wd.append(sm, dl); box.appendChild(wd);
     }
-    addAction('mission-history', 'History', ICON.pulse, 'Compare recorded changes', () => missionHistory.open(c, M.id, M.name));
-    addAction('ask-psyche', editable ? 'Ask Psyche' : 'View chat',
+    if (!M.ownerState) addAction('mission-history', 'History', ICON.pulse, 'Compare recorded changes', () => missionHistory.open(c, M.id, M.name));
+    if (!M.ownerState) addAction('ask-psyche', editable ? 'Ask Psyche' : 'View chat',
       '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10v7H7l-3.5 2.5v-2.5H3z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>',
       editable ? 'Progress and blockers' : 'Replay conversation', () => {
         openPsyche(); setTab('chat', false);
@@ -4685,9 +4796,9 @@ function syncInspect(force) {
   }
   const stateLabel = box.querySelector('.mission-header-state');
   if (stateLabel) {
-    const state = sealOf(w, M).state;
-    stateLabel.dataset.state = state;
-    stateLabel.textContent = SEAL_STATE[state][0];
+    const seal = sealOf(w, M);
+    stateLabel.dataset.state = seal.state;
+    stateLabel.textContent = M.ownerState ?? SEAL_STATE[seal.state][0];
   }
   ['work', 'idle', 'gate'].forEach(st => { const v = all.filter(a => a.state === st).length; insp.nums[st].textContent = v; insp.nums[st].parentElement.classList.toggle('zero', v === 0); });
   all.forEach(a => {
@@ -5061,7 +5172,9 @@ $('traceCopy').addEventListener('click', () => {
 let traceRead = 0;
 async function loadTrace(file, feedback = $('traceErr'), bookmark = null) {
   if (!file) return;
-  const target = cur(), request = ++traceRead;
+  const target = cur();
+  if (target.ownerMission) return;
+  const request = ++traceRead;
   const isCurrent = () => request === traceRead && cur() === target;
   const fail = message => { feedback.textContent = message; feedback.hidden = false; };
   if (file.size > 5e6) return fail('That file is over 5 MB. Trim the trace and try again.');
@@ -6286,7 +6399,7 @@ function drawProject() {
   const mb = sec('flag', 'Missions', ms.length ? '' : 'None yet', ms.length);
   ms.forEach(M => { const row = html('button', 'cs-m'), dots = html('span', 'opt-dots'), n = countOf(w, a => a.mission === M.id), wk = countOf(w, a => a.mission === M.id && a.state === 'work'), q = open.filter(x => x.mission === M.id).length, tx = html('span', 'cs-mt');
     const sd = sealOf(w, M); row.type = 'button'; row.dataset.id = 'cs-m-' + M.id; dots.className = 'opt-seal'; dots.innerHTML = sealSvg(sd, 24);
-    tx.append(setMissionName(html('b'), M.name), html('span', null, sealLabel(sd) + ' · ' + wk + ' of ' + n + ' working' + (M.paused === 'you' ? ' · paused by you' : '')));
+    tx.append(setMissionName(html('b'), M.name), html('span', null, sealLabel(sd, M) + ' · ' + wk + ' of ' + n + ' working' + (M.paused === 'you' ? ' · paused by you' : '')));
     row.append(dots, tx); if (q) row.appendChild(html('span', 'opt-q', q + ' waiting')); row.title = M.tpl || 'Custom brief'; row.insertAdjacentHTML('beforeend', CHEV);
     row.addEventListener('click', () => select(M.id)); mb.appendChild(row); });
   { const add = html('button', 'cs-m add', '+ New mission'); add.type = 'button'; add.dataset.id = 'cs-new'; add.disabled = !canAct(); add.addEventListener('click', () => openNew()); mb.appendChild(add); }
@@ -6501,6 +6614,7 @@ function drawProjectForm() {
     $('czRmSure').hidden = !cz.rm; $('czRmText').textContent = `Remove ${ed}? Its missions and trace go. The folder is not touched.`; }
 }
 function openProjectForm(editKey) {
+  if (cur().ownerMission) return;
   document.querySelectorAll('details.pill[open]').forEach(d => d.open = false);
   const c = cur(); if (c.composing) closeNew(); if (c.sel) select(null); if (atlasScope === 'coven') setView();
   const m = editKey ? metaOf(projects[editKey]) || {} : {};
@@ -6900,7 +7014,7 @@ function timelineUI() {
   const chip = $('traceChip'); chip.textContent = !has ? 'Empty' : sourceLabel; chip.className = 'hd-s ' + (!has ? 'off' : c.recorded ? '' : 'on');
   const clockSource = atlasScope === 'coven' && !c.recorded ? 'Coven simulation' : sourceLabel;
   $('footClock').textContent = !replayable ? '' : live ? clockSource : clockSource + ' · Replay · ' + hms(cursor);
-  $('traceReset').hidden = !c.recorded;
+  $('traceReset').hidden = !c.recorded || !!c.ownerMission;
   drawTrace();
   if ($('traceBox').open && !$('traceEvents').hidden) drawEvents();
 }
@@ -6921,7 +7035,7 @@ $('play').addEventListener('click', () => {
 $('speed').addEventListener('click', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; timelineUI(); });
 $('live').addEventListener('click', goLive);
 $('traceFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; loadTrace(f); });
-$('traceReset').addEventListener('click', () => { const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; readerPin = null; enter(); atlasQueueFit(); atlasWriteRoute(true, true); });
+$('traceReset').addEventListener('click', () => { if (cur().ownerMission) return; const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; readerPin = null; enter(); atlasQueueFit(); atlasWriteRoute(true, true); });
 
 // ------------------------------------------------------------ wiring
 ICON.stop = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3" fill="currentColor"/></svg>'; $('stopIc').innerHTML = ICON.stop;
@@ -7349,6 +7463,7 @@ function atlasOpenMission(k, id, mode, review) {
 }
 let atlasSampleRequest = 0;
 async function atlasSetProjectCount(requested) {
+  if (projects[active]?.ownerMission) return false;
   const count = Number(requested);
   if (!Number.isSafeInteger(count) || count < 0) return false;
   const request = ++atlasSampleRequest, now = Date.now(), prepared = [];
@@ -7543,30 +7658,32 @@ function newMissionFromBrowser(key, onCancel) {
 }
 function atlasSnapshot(includeMissions) {
   window.CovenFamiliarRelationships?.update();
-  const ps = [], missionItems = [], fs = new Map(Object.keys(FAM).map(k => [k, {key: k, name: fam(k).name, color: fam(k).hue, avatar: avatar(k), projects: 0, agents: 0}]));
+  const c = cur();
+  const ps = [], missionItems = [], fs = new Map((c.ownerMission ? [] : Object.keys(FAM)).map(k => [k, {key: k, name: fam(k).name, color: fam(k).hue, avatar: avatar(k), projects: 0, agents: 0}]));
   const missionBrowser = $('atlasMissionBrowser');
   const showMissions = includeMissions || (missionBrowser && !missionBrowser.hidden);
   let missions = 0, agents = 0, needs = 0;
   Object.keys(projects).forEach(k => {
-    const w = projects[k].world, requests = openAsks(w), q = requests.length, by = window.CovenFamiliarRelationships.participants(projects[k]);
+    const project = projects[k];
+    const w = project.world, requests = openAsks(w), q = requests.length, by = window.CovenFamiliarRelationships.participants(project);
     const previewNames = [];
     for (const mission of w.missions.values()) {
       previewNames.push(mission.name);
       if (previewNames.length === 2) break;
     }
-    ps.push({key: k, layoutDemo: !!projects[k].layoutDemo, missions: w.missions.size, agents: w.agents.size, needs: q, previewNames});
+    ps.push({key: k, layoutDemo: !!project.layoutDemo, missions: w.missions.size, agents: project.ownerMission ? null : w.agents.size, needs: project.ownerMission ? null : q, previewNames});
     if (showMissions) w.missions.forEach(M => {
       const seal = sealOf(w, M);
       const pending = requests.filter(q => q.mission === M.id);
       const first = pending[0];
       const requestPreview = first?.title ? (first.fam ? fam(first.fam).name + ' · ' : '') + first.title : '';
-      missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: SEAL_STATE[seal.state][0], agents: countOf(w, a => a.mission === M.id), needs: pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
+      missionItems.push({project: k, id: M.id, name: M.name, state: seal.state, stateLabel: M.ownerState ?? SEAL_STATE[seal.state][0], agents: project.ownerMission ? null : countOf(w, a => a.mission === M.id), needs: project.ownerMission ? null : pending.length, requestPreview, council: M.seats.map(f => fam(f).name).join(', '), seal: includeMissions === 'review' ? '' : sealSvg(seal, 30)});
     });
     missions += w.missions.size; agents += w.agents.size; needs += q;
     by.forEach((n, f) => { if (!fs.has(f)) fs.set(f, {key: f, name: fam(f).name, color: fam(f).hue, avatar: avatar(f), projects: 0, agents: 0}); const item = fs.get(f); item.projects++; item.agents += n; });
   });
-  const c = cur(), M = c.sel && c.world.missions.get(c.sel), scope = atlasScope === 'coven' ? 'coven' : M ? 'mission' : 'project';
-  return {active, scope, projects: ps, familiars: [...fs.values()], missions, missionItems, agents, needs, highlight: sc.hl || null, mission: M ? M.name : null, missionId: M ? M.id : null, detail: c.detail, view: panelView, camera: {locked: cam.locked, formation: missionFormation}};
+  const M = c.sel && c.world.missions.get(c.sel), scope = atlasScope === 'coven' ? 'coven' : M ? 'mission' : 'project';
+  return {active, scope, projects: ps, familiars: [...fs.values()], missions, missionItems, agents: c.ownerMission ? null : agents, needs: c.ownerMission ? null : needs, highlight: sc.hl || null, mission: M ? M.name : null, missionId: M ? M.id : null, detail: c.detail, view: panelView, camera: {locked: cam.locked, formation: missionFormation}};
 }
 // The reader shares the folded worlds, inspector and clock with the map.
 const readerEvents = new WeakMap();
@@ -7885,6 +8002,7 @@ function resumeRecording(project, moment) {
   atlasLastRoute = location.hash;
 }
 function openRecordingBookmark(route) {
+  if (cur().ownerMission) { atlasWriteRoute(true); return; }
   closeRecordingPrompt();
   const loaded = Object.values(projects).find(project => project.recordingDigest === route.digest);
   const moment = loaded && missionHistory.findBookmark(loaded, route);
@@ -7916,7 +8034,7 @@ $('leaveRecording').onclick = () => {
 };
 recordingPrompt.oncancel = event => { event.preventDefault(); $('leaveRecording').click(); };
 recordingPrompt.addEventListener('keydown', event => event.stopPropagation());
-if (window.CovenProjection) window.CovenProjection.register(window.CovenProjection.createSimulationSource({worlds: () => Object.keys(projects).map(k => [k, projects[k].world]), summarize: SimModel.summarize}));
+if (window.CovenProjection && !retainedMission) window.CovenProjection.register(window.CovenProjection.createSimulationSource({worlds: () => Object.keys(projects).map(k => [k, projects[k].world]), summarize: SimModel.summarize}));
 if (window.CovenAtlas) {
   $('overviewProjectCaption').querySelector('button').addEventListener('click', () => openProjectReview($('overviewProjectCaption').dataset.project));
   plan.addEventListener('focusin', ev => {

@@ -307,17 +307,19 @@ test('every fixture scenario maps to a distinct explicit state', async () => {
   assert.match(fixture.about, /^STATIC FIXTURE\. Not live data/);
 });
 
-test('index.html stops before the simulation boots in any non-simulation mode', () => {
+test('projection mode is selected before sample projects load', () => {
   const script = index.indexOf('<script src="projection-source.js"></script>');
-  const inline = index.indexOf('<script>\n(() => {');
+  const inline = index.indexOf('<script>\n(async () => {');
   assert.ok(script > 0 && script < inline, 'projection-source.js loads before the inline application script');
-  const body = index.slice(inline + '<script>\n(() => {'.length);
+  const body = index.slice(inline + '<script>\n(async () => {'.length);
   const guard = body.indexOf("const requestedSource = new URLSearchParams(location.search).get('source');");
   const firstSimulation = body.indexOf('const NS =');
   assert.ok(guard >= 0 && guard < firstSimulation, 'the guard is the first thing the application script does');
   const block = body.slice(guard, firstSimulation);
   assert.match(block, /requestedSource !== null && requestedSource\.trim\(\)\.toLowerCase\(\) !== 'simulation'/);
+  assert.match(block, /readRetainedMission\(/);
   assert.match(block, /renderStandalone\(/);
+  assert.match(index, /if \(retainedMission\) \{\s+const submittedAt[\s\S]*?\} else \{\s+Object.keys\(SAMPLES\)/);
   assert.match(block, /\n {2}return;\n\}/, 'non-simulation modes return before the simulation');
   assert.match(block, /did not load\. No sample data is shown\./, 'a missing module still does not fall back to the simulation');
   assert.match(index, /register\(window\.CovenProjection\.createSimulationSource\(\{worlds: \(\) => Object\.keys\(projects\)\.map\(k => \[k, projects\[k\]\.world\]\), summarize: SimModel\.summarize\}\)\)/);
@@ -399,4 +401,21 @@ test('the view distinguishes a confirmed empty observation from a missing contin
     assert.match(status.textContent, complete ? /no projects in this complete observation/i : /total is unknown/i);
     if (!complete) assert.doesNotMatch(status.textContent, /no projects in this complete observation/i);
   }
+});
+
+test('retained mission read uses the local owner session and rejects unavailable data', async () => {
+  const mission = {missionId: 'mission-a', principalId: 'owner-a', statement: 'Check retention',
+    submittedAt: '2026-12-03T14:00:00.000Z', state: 'reconciling', attempts: ['attempt-a']};
+  const read = P.readRetainedMission(async (url, options) => {
+    assert.equal(url, '/api/retained-mission');
+    assert.equal(options.method, 'GET');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.headers.Authorization, 'Bearer disposable-test-grant');
+    assert.equal(options.cache, 'no-store');
+    assert.equal(options.redirect, 'error');
+    return Response.json(mission);
+  }, 'disposable-test-grant');
+  assert.deepEqual(await read, mission);
+  await assert.rejects(P.readRetainedMission(async () => Response.json({}, {status: 403})));
+  await assert.rejects(P.readRetainedMission(async () => Response.json({...mission, attempts: ['bad\nkey']})));
 });

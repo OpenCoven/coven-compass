@@ -21,7 +21,10 @@ function createInspection(read, render) {
       } else if (result.verdict === 'verified' &&
           /^sha256:[0-9a-f]{64}$/.test(result.receiptDigest) &&
           typeof result.report === 'string') {
-        render('Execution receipt verified.', result);
+        const status = result.reportSource === 'mission-report'
+          ? 'Mission report matches the verified execution receipt.'
+          : 'Execution receipt verified.';
+        render(status, result);
       }
     } catch {
       // The view was cleared before the read.
@@ -52,7 +55,7 @@ if (typeof window !== 'undefined') {
   });
   function refresh() {
     const params = new URLSearchParams(location.hash.slice(1));
-    if (location.hostname !== '127.0.0.1' || document.hidden) return inspector.clear();
+    if (location.hostname !== '127.0.0.1') return inspector.clear();
     if (params.has('access')) {
       const supplied = params.getAll('access');
       access = supplied.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(supplied[0]) ? supplied[0] : null;
@@ -61,9 +64,16 @@ if (typeof window !== 'undefined') {
       clean.hash = params.toString();
       history.replaceState(history.state, '', clean);
     }
+    if (document.hidden) return inspector.clear();
     const keys = ['principalId', 'missionId', 'attemptId'];
     const valid = keys.every(key => params.getAll(key).length === 1 &&
       /^[!-~]{1,255}$/.test(params.get(key)));
+    const back = element('returnMission');
+    back.hidden = !valid || !access || params.get('from') !== 'mission';
+    back.onclick = back.hidden ? null : () => {
+      const launch = new URLSearchParams({access, returnAttempt: params.get('attemptId')});
+      location.replace('/?source=retained#' + launch);
+    };
     if (!valid) return inspector.clear();
     return inspector.open(Object.fromEntries(keys.map(key => [key, params.get(key)])));
   }

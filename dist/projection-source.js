@@ -625,10 +625,26 @@
     });
   }
 
+  async function readRetainedMission(fetcher, access) {
+    const response = await fetcher('/api/retained-mission', {
+      method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error',
+      headers: {Accept: 'application/json', Authorization: 'Bearer ' + access},
+    });
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) throw Error('Mission unavailable');
+    const mission = await response.json();
+    const identifier = value => typeof value === 'string' && /^[!-~]{1,255}$/.test(value);
+    if (!isRecord(mission) || !identifier(mission.missionId) || !identifier(mission.principalId) ||
+        typeof mission.statement !== 'string' || !mission.statement ||
+        !['queued', 'running', 'reconciling', 'cancelling', 'completed', 'cancelled', 'failed', 'rejected', 'revoked', 'unavailable'].includes(mission.state) ||
+        !validTime(Date.parse(mission.submittedAt)) || !Array.isArray(mission.attempts) ||
+        !mission.attempts.every(identifier)) throw Error('Invalid retained mission');
+    return mission;
+  }
+
   return Object.freeze({
     OBSERVATION_SCHEMA: OBSERVATION_SCHEMA, validPilotReference: validPilotReference, validObservationProvenance: validObservationProvenance, observationText: observationText,
     SCHEMA: SCHEMA, MODES: MODES.slice(), FIXTURE_URL: FIXTURE_URL, BRIEF_FIXTURE_URL: BRIEF_FIXTURE_URL, CLIENT_VERSION: CLIENT_VERSION,
-    selectMode: selectMode, createSimulationSource: createSimulationSource, createFixtureSource: createFixtureSource,
+    readRetainedMission: readRetainedMission, selectMode: selectMode, createSimulationSource: createSimulationSource, createFixtureSource: createFixtureSource,
     fromProjectsList: fromProjectsList, isBriefScenario: isBriefScenario, fromBriefCases: fromBriefCases,
     createBriefFixtureSource: createBriefFixtureSource, describe: describe, register: register, current: current,
     renderObservationPicker: renderObservationPicker, renderStandalone: renderStandalone, joinCastles: joinCastles, REFERENCE_MAX_BYTES: REFERENCE_MAX_BYTES,

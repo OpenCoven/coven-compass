@@ -76,7 +76,7 @@ test('summarize counts missions, agents, and only the open gates', () => {
 test('index.html loads the model before its inline script and no longer defines the fold', () => {
   const model = index.indexOf('<script src="simulation-model.js"></script>');
   const seam = index.indexOf('<script src="projection-source.js"></script>');
-  assert.ok(model > 0 && model < seam && seam < index.indexOf('<script>\n(() => {'));
+  assert.ok(model > 0 && model < seam && seam < index.indexOf('<script>\n(async () => {'));
   for (const gone of ['const newWorld = () =>', 'function apply(w, e)', 'function routeLabel(', 'const ROUTE = {']) {
     assert.equal(index.includes(gone), false, `${gone} moved to simulation-model.js`);
   }
