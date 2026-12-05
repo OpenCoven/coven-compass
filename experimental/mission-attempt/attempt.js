@@ -21,8 +21,8 @@ function createInspection(read, render) {
       } else if (result.verdict === 'verified' &&
           /^sha256:[0-9a-f]{64}$/.test(result.receiptDigest) &&
           typeof result.report === 'string') {
-        const status = result.reportSource === 'mission-evaluator'
-          ? 'Execution receipt and mission report verified.'
+        const status = result.reportSource === 'mission-report'
+          ? 'Mission report matches the verified execution receipt.'
           : 'Execution receipt verified.';
         render(status, result);
       }
