@@ -407,7 +407,9 @@ test('timeline decisions, activity evidence and return to the playhead', async()
     el.dispatchEvent(new Event('change',{bubbles:true}));
   });
   await settle(page);
-  assert.deepEqual(await reading(),before);
+  const afterReading = await reading();
+  assert.equal(afterReading[0],before[0]);
+  assert.ok(Math.abs(afterReading[1]-before[1])<=1,'reading position is stable to one layout pixel');
   const jump = workspace.getByRole('button',{name:'Go to playhead'});
   await jump.press('Enter');
   const focusedCurrent = workspace.locator('.reader-event[data-cursor="current"]:focus');

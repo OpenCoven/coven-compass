@@ -428,7 +428,9 @@
     function syncPlayhead() {
       if (lastView !== 'timeline' || !cursorEvent) { playhead.hidden = true; return; }
       const marker = results.querySelector('.reader-event[data-cursor="current"]');
-      const frame = scroll.getBoundingClientRect(), rect = marker?.getBoundingClientRect();
+      const group = marker?.closest('details');
+      const visibleMarker = group && !group.open ? group.firstElementChild : marker;
+      const frame = scroll.getBoundingClientRect(), rect = visibleMarker?.getBoundingClientRect();
       playhead.hidden = Boolean(rect && rect.bottom > frame.top && rect.top < frame.bottom);
     }
     function goToPlayhead() {
@@ -439,13 +441,14 @@
       page = Math.floor(at / size());
       render();
       const marker = results.querySelector('.reader-event[data-cursor="current"]');
+      const group = marker?.closest('details');
+      if (group) group.open = true;
       marker?.focus({preventScroll:true});
       marker?.scrollIntoView({block:'center'});
     }
     function timelineFor(events) {
       const surface = node('div', compact ? 'reader-chronology' : 'reader-lanes');
       const routine = event => {
-        if (event.relative === 'current') return '';
         if (event.type === 'mission.progress') return 'progress updates';
         if (['agent.state', 'agent.spawned', 'agent.retired'].includes(event.type)) return 'agent updates';
         return '';
@@ -491,6 +494,7 @@
           const key = keyFor('event', first) + ':group';
           const summary = node('summary', '', group.length + ' ' + category);
           summary.dataset.readerKey = key;
+          if (group.some(event => event.relative === 'current')) summary.append(node('span', 'reader-relative', 'Replay position'));
           const last = group.at(-1);
           const bounds = clock(last.time) + ' – ' + clock(first.time);
           summary.append(node('small', '', bounds), node('span', 'reader-show-events', 'Show events'), node('span', 'reader-hide-events', 'Hide events'));
@@ -684,7 +688,15 @@
       let restored = focusKey(key);
       if (!restored && kind === 'requests') restored = focusKey(keyFor('mission', {project, id}));
       if (!restored && lastView === 'table') search.focus({preventScroll: true});
-      if (Number.isFinite(offset)) scroll.scrollTop = offset;
+      if (Number.isFinite(offset)) {
+        // Replay can change the page height while the sheet is open. Keep the last row's reading position.
+        if (restored && lastView === 'timeline') {
+          inner.style.removeProperty('--reader-return-space');
+          const missing = offset - (scroll.scrollHeight - scroll.clientHeight);
+          if (missing > 0) inner.style.setProperty('--reader-return-space', Math.min(missing, scroll.clientHeight) + 'px');
+        }
+        scroll.scrollTop = offset;
+      }
       return restored;
     }
     function syncFilters(state, rows, attentionTotal) {
@@ -768,7 +780,7 @@
           }
         }
       }
-      if (query !== lastQuery) { page = 0; scroll.scrollTop = 0; }
+      if (query !== lastQuery) { page = 0; scroll.scrollTop = 0; inner.style.removeProperty('--reader-return-space'); }
       const field = state.display === 'compare' ? state.measure : state.sort;
       const scoped = state.owner ? rows.filter(row => row.owners.includes(state.owner)) : rows;
       const eligible = isTable ? scoped.filter(row => model.matchesFilters(row, state)) : scoped;

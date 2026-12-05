@@ -526,3 +526,5 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
     .reader-workspace[data-view="table"] .reader-card:has(.reader-filter-toggle[aria-expanded="false"]) > :not(.reader-attention, .reader-controls) { grid-column: 1 / -1; }
   }
 }
+
+.reader-workspace[data-view="timeline"] .reader-inner::after { content: ''; display: block; block-size: var(--reader-return-space, 0px); }
