@@ -21,6 +21,10 @@
       descending: p.get('order') !== 'asc',
       measure: ['minutes', 'tokens'].includes(p.get('measure')) ? p.get('measure') : 'usd',
       familiar: p.get('owner') || null,
+      projectFilter: p.get('missionProject') || '',
+      stateFilter: p.get('missionState') || '',
+      leadFilter: p.get('missionLead') || '',
+      attentionOnly: p.get('attention') === '1',
       domain: p.get('domain') === 'coven' ? 'coven' : null,
       moment,
     };
@@ -31,7 +35,8 @@
     for (const [key, value] of Object.entries({
       find: state.search, sort: state.sort !== 'needs' && state.sort,
       order: !state.descending && 'asc', measure: state.measure !== 'usd' && state.measure,
-      owner: state.familiar, domain: state.domain, at: state.moment && JSON.stringify(state.moment),
+      missionProject: state.projectFilter, missionState: state.stateFilter, missionLead: state.leadFilter,
+      attention: state.attentionOnly && '1', owner: state.familiar, domain: state.domain, at: state.moment && JSON.stringify(state.moment),
     })) {
       if (value) p.set(key, value); else p.delete(key);
     }

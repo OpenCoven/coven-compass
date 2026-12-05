@@ -58,6 +58,20 @@
     return Object.values(row.resources || {}).some(value => value.limit != null) ? 'Usage unknown' : 'Limit unset';
   }
 
+  function pressure(row) {
+    const metric = nearest(row);
+    if (metric) return {metric, text: metric.ratio > 1 ? 'Over limit' : ''};
+    const unknown = row.partial || Object.values(row.resources || {}).some(resource => resource.limit != null);
+    return {metric: null, text: unknown ? 'Unknown' : 'No limit'};
+  }
+  function attention(row) {
+    return row.needs > 0 || Boolean(row.blocker);
+  }
+  function matchesFilters(row, {projectFilter, stateFilter, leadFilter} = {}) {
+    return (!projectFilter || row.project === projectFilter) &&
+      (!stateFilter || row.state === stateFilter) && (!leadFilter || row.leadKey === leadFilter);
+  }
+
   function textField(label, value, missing) {
     return {label, unit: 'text', value: row => value(row) || null, text: row => value(row) || missing};
   }
@@ -73,7 +87,7 @@
 
   const collator = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
   const compareId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-  function query(rows, {search = '', sort = 'needs', direction = 'desc'} = {}) {
+  function query(rows, {search = '', sort = 'needs', direction = 'desc', triage = false} = {}) {
     const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const sortField = Object.hasOwn(fields, sort) ? fields[sort] : null;
     const value = sortField?.value || (Object.hasOwn(resourceFields, sort) ? row => row.resources?.[sort]?.ratio : fields.needs.value);
@@ -86,6 +100,9 @@
       selected.push({row, value: value(row)});
     }
     selected.sort((a, b) => {
+      if (triage && sort === 'needs' && direction === 'desc' && attention(a.row) !== attention(b.row)) {
+        return Number(attention(b.row)) - Number(attention(a.row));
+      }
       // Missing values always follow known values. Use the raw IDs for deterministic ties even with duplicate names.
       if ((a.value == null) !== (b.value == null)) return a.value == null ? 1 : -1;
       const order = typeof a.value === 'string' ? collator.compare(a.value, b.value) : compareId(a.value, b.value);
@@ -142,5 +159,5 @@
     }
     return entries;
   }
-  return {resourceFields, usage, resources, nearest, fields, query, timeline};
+  return {resourceFields, usage, resources, nearest, pressure, attention, matchesFilters, fields, query, timeline};
 });

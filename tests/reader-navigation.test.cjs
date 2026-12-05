@@ -4,7 +4,7 @@ const {read, write, sources} = require('../dist/reader-navigation.js');
 
 test('a reader URL round-trips a tied event, filter and order without changing the inspector fragment or projection source', () => {
   const url = new URL('https://example.test/?source=simulation#/project/p/mission/m?view=tasks');
-  const state = {...read(url), display: 'compare', search: 'a & b', descending: false, sort: 'project', measure: 'tokens', domain: 'coven', familiar: 'astra', moment: ['project / one', 7, 0]};
+  const state = {...read(url), display: 'compare', search: 'a & b', descending: false, sort: 'project', measure: 'tokens', domain: 'coven', familiar: 'astra', projectFilter: 'a / b', stateFilter: 'stalled', leadFilter: 'astra', attentionOnly: true, moment: ['project / one', 7, 0]};
   const encoded = write(url, state);
   assert.equal(encoded.hash, '#/project/p/mission/m?view=tasks');
   assert.equal(encoded.searchParams.get('source'), 'simulation');

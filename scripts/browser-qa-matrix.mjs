@@ -51,6 +51,7 @@ export const SCRIPTS = {
   'coven-replay-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
   'filtered-review-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},
   'inbox-event-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
+  'mission-table-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'mission-history-qa.mjs': {engines: ENGINES, parser: 'progress',
     modes: ['desktop', 'keyboard', 'touch', 'landscape'], jobs: (c, e, m) => [[c.url, e, m, c.file(HISTORY), c.shots()]]},
   'mission-journey-qa.mjs': {engines: ENGINES, parser: 'progress', env: c => ({COMPASS_JOURNEY_SHOTS: c.shots()}), jobs: (c, e) => [[c.url, e]]},

@@ -94,7 +94,7 @@ async function sortByNeeds(page) {
   }
   const rows = page.locator('tr[data-project][data-mission]');
   const counts = await rows.locator('[data-field="needs"]').allTextContents();
-  const values = counts.map(text=>Number(text.match(/\d+/)?.[0]));
+  const values = counts.map(text=>text.trim() === 'None' ? 0 : Number(text.match(/\d+/)?.[0]));
   assert.ok(values.length>0 && values.every(Number.isFinite),JSON.stringify(counts));
   assert.deepEqual(values,[...values].sort((a,b)=>b-a));
   const keys=await rows.evaluateAll(nodes=>nodes.map(node=>[node.dataset.project,node.dataset.mission].join('/')));
@@ -351,7 +351,7 @@ test('empty Project, explicit view and unavailable source',async()=>withPage(asy
   for (const next of ['compare','timeline','table']) {
     await view(page,next);
     assert.equal(await page.locator('.reader-mission,.reader-event').count(),0);
-    assert.match(await page.locator('#readerWorkspace').innerText(),/no missions at this replay position|no events recorded for these missions/i);
+    assert.match(await page.locator('#readerWorkspace').innerText(),/no missions (?:in this Project )?at this replay position|no events recorded for these missions/i);
   }
   await page.goto(new URL('?display=map#/project/psyche-build/mission/m-1?view=tasks&detail=side',base).href);
   await page.locator('#mission-tab-tasks[aria-selected="true"]').waitFor();
@@ -505,7 +505,7 @@ test('filtered selection names the active filter and can clear it',async()=>with
   await page.goBack();
   await missionButton.waitFor({state:'detached'});
   assert.equal(await currentView(page),'table');
-  await page.locator('#readerClear').click();
+  await page.getByRole('button', {name:'Clear filters', exact:true}).click();
   assert.equal(await search.inputValue(),'');
   await missionButton.waitFor();
 }));

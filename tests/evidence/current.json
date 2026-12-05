@@ -3,8 +3,8 @@
   "evidence_level": "static + unit (Node with DOM facades). Not browser, device, daemon, packaged CLI, or remote Host.",
   "tests": {
     "files": 35,
-    "tests": 389,
-    "pass": 389,
+    "tests": 390,
+    "pass": 390,
     "fail": 0,
     "cancelled": 0,
     "skipped": 0,

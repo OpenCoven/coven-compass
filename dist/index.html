@@ -7599,18 +7599,27 @@ function readerRows() {
   if (sameReaderWorlds(previousReaderRows, list, true)) return previousReaderRows.values;
   const rows = [];
   for (const project of list) {
-    const w = project.world, requests = new Map(), leads = new Map();
-    for (const request of openAsks(w)) requests.set(request.mission, (requests.get(request.mission) || 0) + 1);
+    const w = project.world, requests = new Map(), leads = new Map(), gated = new Set();
+    for (const request of openAsks(w)) {
+      const pending = requests.get(request.mission);
+      if (pending) pending.count++;
+      else requests.set(request.mission, {count: 1, title: request.title});
+    }
+    for (const agent of w.agents.values()) if (agent.state === 'gate') gated.add(agent.mission);
     for (const task of w.tasks.values()) {
       if (!leads.has(task.mission)) leads.set(task.mission, new Set());
       for (const key of task.leads) leads.get(task.mission).add(key);
     }
     for (const M of w.missions.values()) {
-      const state = sealOf(w, M).state, lead = M.seats[0] && fam(M.seats[0]);
+      const state = sealOf(w, M).state, leadKey = M.seats[0], lead = leadKey && fam(leadKey);
+      const partial = Boolean(project.skippedEvents), pending = requests.get(M.id);
+      const blocker = M.paused === 'limit' ? 'Paused at a resource limit' :
+        M.paused === 'you' ? 'Paused by you' : w.stopped && state !== 'sealed' ? 'Project stopped' :
+        gated.has(M.id) && !pending ? 'Agents waiting at a gate' : '';
       rows.push({project: project.key, id: M.id, name: M.name, state, stateLabel: SEAL_STATE[state][0],
-        needs: requests.get(M.id) || 0, lead: lead?.name || '',
+        needs: pending?.count ?? (partial ? null : 0), requestTitle: pending?.title, partial, blocker, leadKey, lead: lead?.name || '',
         owners: [...new Set([...M.seats, ...(leads.get(M.id) || [])])].map(key => fam(key).name),
-        leadColor: lead?.hue, council: M.seats.map(k => fam(k).name).join(', '),
+        council: M.seats.map(k => fam(k).name).join(', '),
         resources: window.CovenReaderModel.resources(w, M)});
     }
   }
@@ -7696,8 +7705,8 @@ function readerOpen(row, event) {
   atlasRestoringRoute = true;
   try {
     const preserveMoment = !event && project !== cur() && applyReaderMoment(readerMoment());
-    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key, preserveMoment);
     readerState.domain = domain === 'coven' ? 'coven' : null;
+    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key, preserveMoment);
     if (event) jumpTo(event.time, event.position);
     if (project.world.missions.has(row.id)) select(row.id, null, event ? 'card' : 'side', {focus: !event});
     restoreReaderDomain();
@@ -7722,6 +7731,40 @@ function readerOpen(row, event) {
     reader.update();
     reader.restoreFocus(origin.key, origin.scroll);
   }});
+}
+function readerOpenRequests(row) {
+  const project = projects[row.project];
+  if (!project) return;
+  const anchor = cur(), scope = atlasScope, domain = readerState.domain, origin = reader.capture();
+  const clock = {time: cursor, position: anchor.applied, pin: readerPin, live, playing};
+  const selection = {mission: anchor.sel, familiar: anchor.fam, detail: anchor.detail, origin: anchor.selectionOrigin};
+  playing = false; live = false;
+  reviewQueue.open({project: row.project, mission: row.id, name: row.name, closeFromDetail: true,
+    source: project.recorded ? 'Imported recording' : 'Local simulation',
+    restore() {
+      const restoring = atlasRestoringRoute;
+      atlasRestoringRoute = true;
+      try {
+        if (anchor !== cur() || atlasScope !== scope) atlasOpenProject(anchor.key, true);
+        atlasScope = scope;
+        document.body.dataset.atlasScope = scope;
+        readerState.domain = domain;
+        cursor = clock.time;
+        readerPin = clock.pin;
+        seekTimeline(cursor, false, clock.position);
+        select(selection.mission, selection.familiar, selection.detail, {history: false, focus: false});
+        cur().selectionOrigin = selection.origin;
+        if (scope === 'coven') atlasFitScene(true);
+      } finally { atlasRestoringRoute = restoring; }
+      writeReader(true, {}, currentAtlasHash());
+      refresh();
+    },
+    close() {
+      live = clock.live; playing = clock.playing;
+      refresh();
+      reader.restoreFocus(origin.key, origin.scroll);
+      kick();
+    }});
 }
 function applyReaderMoment(moment) {
   if (!moment) return;
@@ -7795,10 +7838,13 @@ function restoreReaderRoute(initial) {
 function mountReader() {
   readerState = window.CovenReaderNavigation.read(new URL(location.href), store.get('coven-compass-reader'));
   reader = window.CovenReaderViews.mount({
-    warningAt: WARN_AT,
+    warningAt: WARN_AT, missionStates: Object.entries(SEAL_STATE).map(([key, value]) => [key, value[0]]),
     state: () => ({...readerState, owner: sc.hl ? fam(sc.hl).name : '', scope: readerDataScope(), project: active, selected: cur().sel ? {project: active, id: cur().sel} : null}),
-    rows: readerRows, events: readerTimeline, change: changeReader, remember: rememberReader,
+    rows: readerRows, projectNames: () => readerProjects().map(project => project.key),
+    events: readerTimeline, change: changeReader, remember: rememberReader,
+    familiarGlyph: avatar, overview: atlasOverview, recover: () => restoreReaderRoute(false),
     openMission: row => readerOpen(row), openEvent: event => readerOpen(event, event),
+    openRequests: readerOpenRequests,
   });
 }
 
