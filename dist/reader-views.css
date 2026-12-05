@@ -448,6 +448,8 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
     .reader-table th[data-field="project"] { width: 14%; }
     .reader-table th[data-field="lead"] { width: 12%; }
     .reader-table th[data-field="state"], .reader-table th[data-field="needs"] { width: 14%; }
+    .reader-table .reader-lead { gap: 3px; font-size: .9em; }
+    .reader-table .reader-lead-glyph { width: 16px; height: 16px; }
     .reader-pressure-reading > span { overflow-wrap: normal; }
   }
 }
