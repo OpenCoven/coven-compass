@@ -165,7 +165,11 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     back.hidden = false;
     byId('historyBookmark').hidden = !state.project.recordingDigest;
     byId('bookmarkStatus').hidden = true;
-    if (wasModal || document.activeElement === document.body) byId('historyResume').focus();
+    if (wasModal || document.activeElement === document.body) {
+      const step = state.origin?.focusMapStep && [next, previous].find(button => !button.disabled);
+      const target = step || byId('historyResume');
+      target.focus({preventScroll: true});
+    }
   }
   async function bookmarkMoment(position, status) {
     if (!state?.project.recordingDigest || !position) return;
