@@ -29,7 +29,7 @@ Use Node 24, Python 3 and Playwright 1.64.1 with its Chromium and WebKit binarie
 
 ```sh
 mkdir -p "$qa" && (cd "$qa" && npm init -y && npm i --save-exact playwright@1.64.1 && npx playwright install chromium webkit)
-npm --prefix src ci
+(cd src && corepack pnpm install --frozen-lockfile)
 node scripts/verify-all.mjs --check
 python3 -m http.server 18575 --bind 127.0.0.1 --directory dist
 ```
