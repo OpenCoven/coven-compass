@@ -133,6 +133,7 @@ test('a backdrop tap dismisses the Project evidence modal at phone width', async
     await opener.tap();
     const dialog = page.locator('#projectEvidence');
     await dialog.waitFor();
+    await dialog.locator('#projectEvidenceBrowser > summary').press('Enter');
     const mark = dialog.locator('#projectEvidenceMarks summary').first();
     await mark.waitFor();
     await toggleWithKeyboard(mark);
