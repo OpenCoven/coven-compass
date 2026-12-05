@@ -80,6 +80,18 @@ Keep the primary path discoverable by keyboard and touch: overview â†’ Project â
 
 Protect navigation and drawer controls from camera drag handlers. A click immediately after a drag must still operate visible chrome. Closing a dialog should restore focus to a visible control; Escape from the Seal lab must not also deselect the underlying mission. Preserve these behaviors during adapter extraction and in the acceptance pass.
 
+### Mission table triage
+
+The Mission table keeps its scope, search, filters, sort and result range together. Needs attention includes recorded pending requests and confirmed blockers, such as a paused mission or a stopped Project. A request count opens the existing Inbox scoped to the Project and mission at the same replay position. A mission name opens the existing inspector. Closing either returns to the row and its scroll position. The table keeps Mission, State and Requests visible in a narrow container and moves secondary values into Mission details.
+
+Resource meters have one scale across the filtered set, with a marker at the recorded limit. Text gives the percentage, any overage, and whether usage or the limit is unavailable. A partial recording with no matching request reports the count as unknown. An intact recording with no matching request reports none. A recording that cannot be verified uses the existing reader recovery path.
+
+### Expandable sections and modals
+
+Give every expandable section a visible, specific label and make the entire row its control. Use native `<details>/<summary>` or `button.disclosure-control[aria-expanded]`. Add a short preview if it helps the reader decide, such as the event range, agent state, or exact-value row count. Use the [shared disclosure styling](../../dist/disclosure.css) for focus and the plus or minus indicator. Keep text visible on compact screens and suppress browser-default triangles. Tabs switch views, and modal launchers open separate surfaces.
+
+Clicking or tapping a modal backdrop follows the same dismissal path as Escape. It returns keyboard focus to the opener or an appropriate fallback. Inside clicks and drags from content to the backdrop leave the modal open. The [shared handler](../../dist/modal-dismiss.js) applies this behavior to native dialogs opened with `showModal()`.
+
 ## 6. Real data requires additional explicit states
 
 The simulation's complete in-memory world does not model every production transport failure. Add explicit connection/freshness/coverage treatment before live integration. A disconnected or partial roster must not appear as an empty dormant Project. An unavailable count should be unknown or unavailable, not zero. A retained last-known view must show its revision/time and stale status.

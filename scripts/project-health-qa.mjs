@@ -75,6 +75,13 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       const ids = await marks.evaluateAll(nodes=>nodes.map(n=>n.dataset.markId));
       assert.equal(ids.length,114);
       assert.equal(new Set(ids).size,114);
+      const search = dialog.getByRole('searchbox',{name:'Find agents'});
+      await search.fill('worker-2 cody');
+      assert.ok(await at('#projectEvidenceMarks details[data-mark-id="worker-2"]').isVisible(),'search combines identity and familiar');
+      assert.ok(await at('#projectEvidenceMarks details:visible').count()<114);
+      await search.fill('unmatched agent');
+      assert.match(await at('#projectEvidenceNoMarks').innerText(),/No agents match/);
+      await search.clear();
       const mark = at('#projectEvidenceMarks details[data-mark-id="worker-2"]');
       const toggle = mark.locator('summary');
       await toggle.focus(); await toggle.press('Space');

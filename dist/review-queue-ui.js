@@ -223,12 +223,12 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
     ev.stopPropagation();
     if (ev.key === 'Escape' && !ev.isComposing) {
       ev.preventDefault();
-      if (queueSelection) returnToQueue(); else closeReviewQueue();
+      if (queueSelection && !scope?.closeFromDetail) returnToQueue(); else closeReviewQueue();
     }
   });
   $('reviewQueue').addEventListener('cancel', ev => {
     ev.preventDefault();
-    if (queueSelection) returnToQueue(); else closeReviewQueue();
+    if (queueSelection && !scope?.closeFromDetail) returnToQueue(); else closeReviewQueue();
   });
 
   return {open, close: closeReviewQueue, sync: syncReviewQueue, deciding(project, id) {

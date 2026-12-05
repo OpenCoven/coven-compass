@@ -94,9 +94,11 @@ for (const width of [1440, 390]) for (const input of ['pointer', 'keyboard']) {
       const map = el('#historyMapNote');
       for (const resolve of [false, true]) {
         await activate(investigate);
-        assert.match(await el('#historySource').innerText(), /coven-cave · proof/);
+        assert.equal(await el('#historyProject').innerText(), 'coven-cave');
+        assert.match(await el('#historySource').innerText(), /Imported recording · proof/);
         assert.ok(await entry.evaluate(e => e === document.activeElement));
-        const source = page.locator('#historyDetail details[open] pre');
+        await activate(el('#historyDetail .history-source-event summary'));
+        const source = el('#historyDetail details[open] pre').filter({hasText:'gate.requested'});
         await source.waitFor();
         const record = JSON.parse(await source.innerText());
         assert.deepEqual([record.type, record.mission, record.ask, record.title], ['gate.requested', mission, id, title]);
@@ -131,7 +133,8 @@ for (const width of [1440, 390]) for (const input of ['pointer', 'keyboard']) {
       await activate(row(other));
       await activate(investigate);
       const otherEntry = button('Show event ' + second.opening + ' on map');
-      assert.match(await el('#historySource').innerText(), /psyche-build · proof/);
+      assert.equal(await el('#historyProject').innerText(), 'psyche-build');
+      assert.match(await el('#historySource').innerText(), /Imported recording · proof/);
       assert.ok(await otherEntry.evaluate(e => e === document.activeElement));
       await activate(otherEntry);
       assert.match(page.url(), /project\/psyche-build\/mission\/proof/);

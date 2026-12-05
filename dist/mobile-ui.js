@@ -166,6 +166,7 @@
       cameraExpanded = !cameraExpanded; updateCameraChoice(); scheduleViewport();
       if (cameraExpanded) focus(document.getElementById('atlasCameraDock').querySelector('button:not(:disabled)'));
     });
+    view.classList.add('disclosure-control');
     view.setAttribute('aria-controls', 'atlasCameraDock');
     chrome.appendChild(nav); document.body.insertBefore(chrome, document.body.firstChild);
     var timeline = document.getElementById('timeline');

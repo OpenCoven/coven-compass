@@ -20,6 +20,18 @@ For other changes, use the [source and focused checks](AGENTS.md#where-to-make-a
 
 The default familiar colors live in `FAM_DEF` in `dist/index.html`. The map and key use the same familiar identity, including saved colors. Workspace surface and selection styles live in `dist/atlas.css`, and the Seal lab uses `dist/seal-lab.css`. Run `node --test tests/familiar-map.test.cjs` when changing these colors.
 
+## Work on the Seal lab
+
+[The lab](dist/seal-lab.js) uses `buildSeal`, `drawSeal`, `buildFamiliarRings` and `drawFamiliarRings` from [the map](dist/index.html). It highlights these same SVG marks. A dashed guide locates a mark that the current sample would leave blank, such as a coral arc below the warning threshold.
+
+Each tab holds its own sample adjustments. Choosing a scenario loads that example, and **Reset example** restores its starting values. Use the shared warning threshold and ring states when editing the sample explanations. The sample never writes to the map or the active recording.
+
+Serve the candidate on port 8000 as described below. The focused checks cover keyboard and touch, labeled marks, live transitions, reset, tab switching and focus return across desktop, portrait and short landscape layouts.
+
+```sh
+node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127.0.0.1:8000/ --out /tmp/compass-lab-results --only seal-legend-qa
+```
+
 ## Verify a clean checkout
 
 Use Node 24 and Python 3.10+. From an isolated checkout of the revision under review, install the local secret hooks and pinned compiler, then run the check that leaves the checkout clean.
@@ -78,7 +90,7 @@ node scripts/browser-qa-matrix.mjs --playwright /tmp/compass-qa --url http://127
 
 ## Work on reader views
 
-Use **View** beside **Coven / Project** to switch between Map, Table, Timeline and Compare. Start in Table and sort by pending requests. Open a mission, follow its familiar in Map, then open a request in Timeline. Back to Timeline returns to the event. Compare shows the resources at that event, including overages. On a phone, open a row’s **Details** for its Project, lead and nearest limit. Each chart also offers a table of exact values.
+Use **View** beside **Coven / Project** to switch between Map, Table, Timeline and Compare. In Table, select **Needs attention** and use the request action beside a mission to open its Inbox. On a phone, **Filters** narrows the list and **Mission details** reveals secondary facts. In Timeline, select **Decisions** to find requests, resolutions and stops. Open an event to inspect its evidence or use **Go to playhead** to return to the current replay position. In Compare, select a resource and switch between **Chart** and **Table** to see its distribution and exact values.
 
 Define a displayed field once in `fields` in [reader-model.js](dist/reader-model.js). Give it a label, unit, typed sort value and readable text for missing data. The table columns, accessible sort controls, narrow row details and text search consume these definitions. For example, a field for council membership can read the row’s existing `council` value and display “No council seated” when it is empty. Resource measurements use `resourceFields` in the same module. A missing usage observation stays unknown; a missing cap stays unset. Preserve zero as an observed value.
 

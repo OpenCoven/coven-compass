@@ -323,42 +323,42 @@ function draftSuccess() {
 
 /** Validates the editor's criteria. Fails closed: each problem is an error a person can read, never a default. */
 function normalizeSuccess(input) {
-  const errors = [], fail = m => { errors.push(m); };
+  const issues = [], fail = (message, field) => { issues.push({message, field}); };
   if (!isRecord(input)) return {ok: false, errors: ['The success criteria must be an object.']};
-  const conditions = Array.isArray(input.conditions) ? input.conditions : (fail('conditions must be a list.'), []);
-  conditions.forEach(k => { if (!Object.prototype.hasOwnProperty.call(SUCCESS_CONDITIONS, k)) fail('Unknown condition ' + JSON.stringify(k) + '.'); });
-  if (new Set(conditions).size !== conditions.length) fail('A condition is listed twice.');
+  const conditions = Array.isArray(input.conditions) ? input.conditions : (fail('Conditions must be a list.', 'conditions'), []);
+  conditions.forEach(k => { if (!Object.prototype.hasOwnProperty.call(SUCCESS_CONDITIONS, k)) fail('Unknown condition ' + JSON.stringify(k) + '.', 'conditions'); });
+  if (new Set(conditions).size !== conditions.length) fail('A condition is listed twice.', 'conditions');
   const custom = input.custom === undefined ? [] : input.custom;
-  if (!Array.isArray(custom)) fail('Additional evidence must be a list.');
+  if (!Array.isArray(custom)) fail('Additional evidence must be a list.', 'custom');
   else {
-    if (custom.length > SUCCESS_BOUNDS.custom) fail('Use at most ' + SUCCESS_BOUNDS.custom + ' additional conditions.');
-    custom.forEach(t => { if (!text(t) || t.trim() !== t || t.length > SUCCESS_BOUNDS.customLength) fail('Each additional condition needs 1 to ' + SUCCESS_BOUNDS.customLength + ' characters.'); });
-    if (new Set(custom).size !== custom.length) fail('An additional condition is listed twice.');
+    if (custom.length > SUCCESS_BOUNDS.custom) fail('Use at most ' + SUCCESS_BOUNDS.custom + ' additional conditions.', 'custom');
+    custom.forEach(t => { if (!text(t) || t.trim() !== t || t.length > SUCCESS_BOUNDS.customLength) fail('Each additional condition needs 1 to ' + SUCCESS_BOUNDS.customLength + ' characters.', 'custom'); });
+    if (new Set(custom).size !== custom.length) fail('An additional condition is listed twice.', 'custom');
   }
   let rubric = null;
   if (input.rubric !== null && input.rubric !== undefined) {
     const rb = input.rubric;
-    if (!isRecord(rb)) fail('rubric must be an object or null.');
+    if (!isRecord(rb)) fail('The rubric must be an object or null.', 'rubric');
     else {
-      if (!whole(rb.minScore, 0, 100)) fail('The minimum weighted score must be a whole percentage from 0 to 100.');
-      const rows = Array.isArray(rb.criteria) && rb.criteria.length ? rb.criteria : (fail('The rubric needs at least one criterion.'), []);
+      if (!whole(rb.minScore, 0, 100)) fail('The minimum weighted score must be a whole percentage from 0 to 100.', 'minScore');
+      const rows = Array.isArray(rb.criteria) && rb.criteria.length ? rb.criteria : (fail('The rubric needs at least one criterion.', 'rubric'), []);
       rows.forEach(c => {
-        if (!isRecord(c) || !Object.prototype.hasOwnProperty.call(SUCCESS_CRITERIA, c.id)) return fail('Unknown rubric criterion.');
+        if (!isRecord(c) || !Object.prototype.hasOwnProperty.call(SUCCESS_CRITERIA, c.id)) return fail('Unknown rubric criterion.', 'rubric');
         const name = SUCCESS_CRITERIA[c.id].label;
-        if (!whole(c.weight, 1, SUCCESS_BOUNDS.weight)) fail(name + ' needs a whole-number weight from 1 to ' + SUCCESS_BOUNDS.weight + '.');
-        if (!whole(c.floor, 0, 100)) fail(name + ' needs a floor from 0 to 100%.');
+        if (!whole(c.weight, 1, SUCCESS_BOUNDS.weight)) fail(name + ' needs a whole-number weight from 1 to ' + SUCCESS_BOUNDS.weight + '.', c.id + '.weight');
+        if (!whole(c.floor, 0, 100)) fail(name + ' needs a floor from 0 to 100%.', c.id + '.floor');
       });
-      if (new Set(rows.filter(isRecord).map(c => c.id)).size !== rows.length) fail('A rubric criterion is listed twice.');
+      if (new Set(rows.filter(isRecord).map(c => c.id)).size !== rows.length) fail('A rubric criterion is listed twice.', 'rubric');
       rubric = {minScore: rb.minScore, criteria: rows.filter(isRecord).map(c => ({id: c.id, weight: c.weight, floor: c.floor}))};
     }
   }
-  if (!whole(input.maxAttempts, 1, SUCCESS_BOUNDS.attempts)) fail('Total attempts must be a whole number from 1 to ' + SUCCESS_BOUNDS.attempts + '.');
+  if (!whole(input.maxAttempts, 1, SUCCESS_BOUNDS.attempts)) fail('Total attempts must be a whole number from 1 to ' + SUCCESS_BOUNDS.attempts + '.', 'maxAttempts');
   const deadline = input.deadline === undefined || input.deadline === '' ? null : input.deadline;
   if (deadline !== null && !(typeof deadline === 'string' && DEADLINE.test(deadline) && Number.isFinite(Date.parse(deadline))
-    && new Date(deadline).toISOString().slice(0, 16) + 'Z' === deadline)) fail('The deadline must be a UTC date and time (YYYY-MM-DDTHH:MMZ).');
+    && new Date(deadline).toISOString().slice(0, 16) + 'Z' === deadline)) fail('The deadline must be a UTC date and time (YYYY-MM-DDTHH:MMZ).', 'deadline');
   const examples = input.examples === undefined ? null : input.examples;
-  if (examples !== null && !whole(examples, 1, SUCCESS_BOUNDS.examples)) fail('Verified examples must be a whole number from 1 to ' + SUCCESS_BOUNDS.examples.toLocaleString('en-US') + '.');
-  if (errors.length) return {ok: false, errors};
+  if (examples !== null && !whole(examples, 1, SUCCESS_BOUNDS.examples)) fail('Verified examples must be a whole number from 1 to ' + SUCCESS_BOUNDS.examples.toLocaleString('en-US') + '.', 'examples');
+  if (issues.length) return {ok: false, errors: issues.map(issue => issue.message), issues};
   return {ok: true, success: {conditions: conditions.slice(), custom: custom.slice(), rubric, maxAttempts: input.maxAttempts, deadline, examples}};
 }
 

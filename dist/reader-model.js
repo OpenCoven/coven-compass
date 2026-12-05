@@ -15,10 +15,16 @@
     const ms = Math.round(n * 60000), wholeMinutes = Math.floor(ms / 60000);
     return (wholeMinutes ? wholeMinutes + ' min ' : '') + number.format((ms % 60000) / 1000) + ' s';
   }
+  function compactMinutes(n) {
+    if (n === 0) return '0 min';
+    if (n < 1) return '<1 min';
+    const minutes = Math.floor(n), hours = Math.floor(minutes / 60), remainder = minutes % 60;
+    return hours ? number.format(hours) + ' h' + (remainder ? ' ' + remainder + ' min' : '') : minutes + ' min';
+  }
   const resourceFields = {
     usd: {label: 'Budget', unit: 'USD', format: n => money.format(n), read: (_w, m) => m.prog?.usd},
     tokens: {label: 'Tokens', unit: 'tokens', format: n => number.format(n), read: (_w, m) => m.prog?.tokens},
-    minutes: {label: 'Time', unit: 'minutes', format: formatMinutes, read: (w, m) =>
+    minutes: {label: 'Time', unit: 'minutes', format: formatMinutes, compact: compactMinutes, read: (w, m) =>
       Number.isFinite(w.t) && Number.isFinite(m.t0) ? Math.max(0, w.t - m.t0) / 60000 : null},
     agents: {label: 'Subagents', unit: 'subagents', format: n => number.format(n), read: (_w, m) => m.spawned}
   };
@@ -31,9 +37,10 @@
       const used = usage(world, mission, key), cap = numeric(mission.brief?.atMost?.[key]);
       const limit = cap > 0 ? cap : null, ratio = limit !== null && used !== null ? used / limit : null;
       const percent = ratio === null ? null : Math.round(100 * ratio);
-      const text = (used === null ? 'Usage unknown' : field.format(used)) + ' / ' +
-        (limit === null ? 'Limit unset' : field.format(limit)) + (percent === null ? '' : ' · ' + percent + '%');
-      result[key] = {key, label: field.label, unit: field.unit, used, limit, ratio, percent, text};
+      const usedText = used === null ? 'Usage unknown' : field.format(used);
+      const limitText = limit === null ? 'Limit unset' : field.format(limit);
+      const text = usedText + ' / ' + limitText + (percent === null ? '' : ' · ' + percent + '%');
+      result[key] = {key, label: field.label, unit: field.unit, used, limit, ratio, percent, text, usedText, limitText};
     }
     return result;
   }
@@ -51,6 +58,20 @@
     return Object.values(row.resources || {}).some(value => value.limit != null) ? 'Usage unknown' : 'Limit unset';
   }
 
+  function pressure(row) {
+    const metric = nearest(row);
+    if (metric) return {metric, text: metric.ratio > 1 ? 'Over limit' : ''};
+    const unknown = row.partial || Object.values(row.resources || {}).some(resource => resource.limit != null);
+    return {metric: null, text: unknown ? 'Unknown' : 'No limit'};
+  }
+  function attention(row) {
+    return row.needs > 0 || Boolean(row.blocker);
+  }
+  function matchesFilters(row, {projectFilter, stateFilter, leadFilter} = {}) {
+    return (!projectFilter || row.project === projectFilter) &&
+      (!stateFilter || row.state === stateFilter) && (!leadFilter || row.leadKey === leadFilter);
+  }
+
   function textField(label, value, missing) {
     return {label, unit: 'text', value: row => value(row) || null, text: row => value(row) || missing};
   }
@@ -66,19 +87,25 @@
 
   const collator = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
   const compareId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-  function query(rows, {search = '', sort = 'needs', direction = 'desc'} = {}) {
+  function query(rows, {search = '', sort = 'needs', direction = 'desc', triage = false} = {}) {
     const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const sortField = Object.hasOwn(fields, sort) ? fields[sort] : null;
     const value = sortField?.value || (Object.hasOwn(resourceFields, sort) ? row => row.resources?.[sort]?.ratio : fields.needs.value);
     const selected = [];
     for (const row of rows) {
       if (terms.length) {
-        const words = [row.id, row.council, row.state, ...Object.values(fields).map(field => field.text(row))].join(' ').toLowerCase();
+        const values = [row.id, row.council, row.state, ...Object.values(fields).map(field => field.text(row))];
+        if (triage) values.push(row.requestTitle, row.blocker, pressure(row).text,
+          row.needs === 0 ? 'None' : row.needs > 0 ? 'Review ' + row.needs : 'Unknown');
+        const words = values.join(' ').toLowerCase();
         if (!terms.every(term => words.includes(term))) continue;
       }
       selected.push({row, value: value(row)});
     }
     selected.sort((a, b) => {
+      if (triage && sort === 'needs' && direction === 'desc' && attention(a.row) !== attention(b.row)) {
+        return Number(attention(b.row)) - Number(attention(a.row));
+      }
       // Missing values always follow known values. Use the raw IDs for deterministic ties even with duplicate names.
       if ((a.value == null) !== (b.value == null)) return a.value == null ? 1 : -1;
       const order = typeof a.value === 'string' ? collator.compare(a.value, b.value) : compareId(a.value, b.value);
@@ -135,5 +162,5 @@
     }
     return entries;
   }
-  return {resourceFields, usage, resources, nearest, fields, query, timeline};
+  return {resourceFields, usage, resources, nearest, pressure, attention, matchesFilters, fields, query, timeline};
 });

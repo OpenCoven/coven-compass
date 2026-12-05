@@ -47,7 +47,7 @@ test('without criteria the editor offers to add them; Add starts from the draft 
   assert.equal(focused, byId(h, 'bp-c-review'));
   assert.ok(byId(h, 'bp-c-review').checked && byId(h, 'bp-c-checks').checked);
   assert.equal(byId(h, 'bp-attempts').value, '3');
-  assert.match(words(h), /Accuracy · 0 = Unsupported, 50 = Partly supported, 100 = Fully supported/);
+  assert.match(words(h), /Accuracy.*0 Unsupported 50 Partly supported 100 Fully supported/);
 });
 
 test('each control edits brief.success and reports the change; invalid input shows its error', () => {
@@ -61,9 +61,12 @@ test('each control edits brief.success and reports the change; invalid input sho
   set('bp-min', '101');
   assert.equal(b.success.rubric.minScore, 101);
   assert.equal(calls.at(-1), false);
+  assert.equal(byId(h, 'bp-min').getAttribute('aria-invalid'), 'true');
+  assert.equal(byId(h, 'bp-min').getAttribute('aria-describedby'), 'nmSuccessErrors');
   assert.match(words(byId(h, 'bp-editor').children.at(-1)), /minimum weighted score must be a whole percentage/);
   set('bp-min', '90');
   assert.equal(calls.at(-1), true);
+  assert.equal(byId(h, 'bp-min').getAttribute('aria-invalid'), 'false');
   assert.equal(words(byId(h, 'bp-editor').children.at(-1)), '');
   set('bp-w-accuracy', '');
   assert.ok(Number.isNaN(b.success.rubric.criteria[0].weight), 'an empty number is invalid, never a default');
@@ -77,13 +80,18 @@ test('each control edits brief.success and reports the change; invalid input sho
   assert.equal(b.success.deadline, null);
   set('bp-target', true, 'change');
   assert.equal(b.success.examples, 4);
-  assert.match(words(h), /aren't evaluated yet \(#37\)/);
+  assert.match(words(h), /Outcome targets await evaluation support/);
   set('bp-examples', '7');
   assert.equal(b.success.examples, 7);
   set('bp-rubric', false, 'change');
   assert.equal(b.success.rubric, null);
   assert.equal(byId(h, 'bp-min'), null);
   assert.equal(calls.at(-1), true);
+  set('bp-rubric', true, 'change');
+  assert.equal(byId(h, 'bp-min').value, '90', 'enabling the rubric again restores the form draft');
+  set('bp-target', false, 'change');
+  set('bp-target', true, 'change');
+  assert.equal(byId(h, 'bp-examples').value, '7', 'enabling the outcome target again restores its draft');
 });
 
 test('Remove deletes the criteria, leaving the Brief\'s own policy, and returns focus to Add', () => {

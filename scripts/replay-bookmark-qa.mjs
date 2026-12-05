@@ -140,7 +140,10 @@ try {
       const jump = button('Show event ' + position + ' on map');
       await jump.waitFor();
       const row = el('#historyDetail');
-      const payload = JSON.parse(await row.locator('details[open] pre').innerText());
+      await activate(row.locator('.history-source-event summary'));
+      const payloadText = row.locator('details[open] pre').filter({hasText:position === 5 ? 'gate.requested' : 'gate.resolved'});
+      await payloadText.waitFor();
+      const payload = JSON.parse(await payloadText.innerText());
       await activate(row.getByRole('button',{name:'Bookmark moment',exact:true}));
       assert.equal(page.url(),url);
       assert.equal(payload.ask,'proof-1');
