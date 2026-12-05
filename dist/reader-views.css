@@ -181,9 +181,6 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   .reader-search input { width: 100%; min-width: 0; }
   .reader-sort .reader-control > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .reader-workspace .reader-sort select { max-width: 133px; }
-  .reader-table th[data-field="name"] { width: 46%; }
-  .reader-table th[data-field="state"] { width: 28%; }
-  .reader-table th[data-field="needs"] { width: 26%; }
   .reader-table :is(td,th) { padding: 5px 4px; }
   .reader-table thead th { padding: 0; }
   .reader-column { padding-inline: 3px; }
@@ -388,9 +385,9 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
 .reader-empty button { display: block; margin-block-start: 8px; }
 
 @container reader (max-width: 650px) {
-  .reader-table th[data-field="name"] { width: 47%; }
+  .reader-table th[data-field="name"] { width: auto; }
   .reader-table th[data-field="state"] { width: 27%; }
-  .reader-table th[data-field="needs"] { width: 26%; }
+  .reader-table th[data-field="needs"] { width: max(26%, 5.6em); }
   .reader-workspace[data-view="table"] .reader-controls { padding-inline: 8px; }
   .reader-workspace[data-view="table"] .reader-search { flex: 1 1 102px; }
   .reader-workspace[data-view="table"] .reader-search input { box-sizing: border-box; }

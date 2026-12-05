@@ -152,6 +152,13 @@ test('128 missions paginate deterministically and retain page, scroll and focus 
     assert.equal(await frame.evaluate(el => el.scrollTop), scroll);
     await page.setViewportSize({width:320,height:640});
     await page.locator('#app').evaluate(el => el.style.setProperty('--fs', '1.35'));
+    await page.locator('#readerSort').waitFor();
+    const requestsHeader = page.locator('[data-reader-sort="needs"]');
+    assert.equal(await requestsHeader.evaluate(el => {
+      const label = document.createRange();
+      label.selectNodeContents(el);
+      return label.getClientRects().length;
+    }), 1, 'Requests stays whole at maximum text size');
     assert.equal(await title.innerText(), long);
     assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).hyphens === 'none'));
     assert.ok(await frame.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
