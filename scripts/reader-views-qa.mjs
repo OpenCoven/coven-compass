@@ -355,7 +355,9 @@ test('view tabs expose names, accents and keyboard navigation; routine events di
   await routine.waitFor();
   assert.equal(await routine.evaluate(n=>n.open),false);
   assert.match(await routine.locator('summary').innerText(),/updates.*\d{2}:\d{2}/s);
+  assert.ok(await routine.getByText('Show events',{exact:true}).isVisible());
   await routine.locator('summary').press('Enter');
+  assert.ok(await routine.getByText('Hide events',{exact:true}).isVisible());
   assert.ok(await routine.locator('.reader-event').first().isVisible());
   assert.match(await routine.locator('.reader-event').first().getAttribute('aria-label'),/event \d+/i);
 }));
@@ -376,6 +378,12 @@ test('timeline decisions, activity evidence and return to the playhead', async()
   const rows = workspace.locator('.reader-event');
   const total = Number((await workspace.locator('.reader-count').innerText()).match(/of (\d+) events/)[1]);
   assert.ok(total > await rows.count());
+  assert.equal(await workspace.locator('.reader-count').innerText(),(await rows.count())+' of '+total+' events');
+  for (const lane of await workspace.locator('.reader-lane').all()) {
+    const positions = await lane.locator('.reader-event').evaluateAll(events=>events.map(el=>Number(el.dataset.position)));
+    assert.deepEqual(positions,[...positions].sort((a,b)=>b-a));
+    assert.ok((await lane.locator('h3').innerText()).includes(project));
+  }
   const titles = await rows.locator('.reader-event-body b').allTextContents();
   assert.deepEqual(new Set(titles),new Set(['Approval requested','Request resolved','Mission paused','Project stopped']));
   assert.ok(await workspace.getByText('Newest first').isVisible());
