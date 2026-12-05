@@ -96,7 +96,7 @@
       if (terms.length) {
         const values = [row.id, row.council, row.state, ...Object.values(fields).map(field => field.text(row))];
         if (triage) values.push(row.requestTitle, row.blocker, pressure(row).text,
-          row.needs === 0 ? 'None' : row.needs > 0 ? row.needs + ' to review' : 'Unknown');
+          row.needs === 0 ? 'None' : row.needs > 0 ? 'Review ' + row.needs : 'Unknown');
         const words = values.join(' ').toLowerCase();
         if (!terms.every(term => words.includes(term))) continue;
       }

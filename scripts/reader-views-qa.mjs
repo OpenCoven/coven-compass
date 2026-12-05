@@ -204,7 +204,8 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     assert.match(await el('.history-detail-meta').innerText(),new RegExp('Event #'+position+'$'));
     assert.equal(await el('#missionHistory').getAttribute('data-mode'), mode==='desktop'?'inline':'event');
     assert.equal(await el('#historyRows li').count(),0,'Timeline evidence keeps one event list');
-    assert.equal(await el('.history-detail-meta time').textContent(),(await trigger.locator('.reader-time').innerText()).split('\n')[0]);
+    const stamp = el('.history-detail-meta time');
+    assert.equal(await stamp.textContent(), (await stamp.getAttribute('datetime')).replace('T',' ').replace(/Z$/,' UTC'));
     const raw=el('#historyDetail .history-source-event');
     assert.equal(await raw.evaluate(n=>n.open),false);
     await raw.locator('summary').click();
@@ -261,19 +262,20 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     if (filteredJourney) await el('#readerSearch').fill('');
     await view(page,'compare');
     const usage=el('.reader-budget'+rowKey+' .reader-value');
-    const expected=mission.usd+' / '+mission.limit;
+    const expected=mission.usd+' of '+mission.limit;
     await usage.filter({hasText:expected}).waitFor();
     assert.ok(await frame.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'Compare fits available width');
-    const exact=await usage.innerText();
+    const percent=await usage.locator('strong').innerText();
     if (source==='recording') {
-      assert.match(exact,/103%/);
+      assert.equal(percent,'103%');
       const overBar=el('.reader-budget'+rowKey+' .reader-bar');
-      const mark=await overBar.locator('.reader-limit').boundingBox(), fill=await overBar.locator('.reader-bar-fill').boundingBox();
+      const cap=await el('.reader-cap-axis').evaluate(axis => { const box=axis.getBoundingClientRect(); return box.left + box.width * parseFloat(getComputedStyle(axis).getPropertyValue('--resource-cap')) / 100; });
+      const fill=await overBar.locator('.reader-bar-fill').boundingBox();
       const excess=await overBar.locator('.reader-bar-excess').boundingBox();
-      assert.ok(Math.abs(fill.x+fill.width-mark.x)<1 && Math.abs(excess.x-mark.x)<1 && excess.width>0,'excess begins at the common limit line');
+      assert.ok(Math.abs(fill.x+fill.width-cap)<1 && Math.abs(excess.x-cap)<1 && excess.width>0,'excess begins at the common limit line');
       assert.match(await el('.reader-budget'+tuple('twin')+' .reader-value').innerText(),/unknown|not recorded/i);
       assert.match(await el('.reader-budget'+tuple('uncapped')+' .reader-value').innerText(),/unset|no limit/i);
-      assert.match(await el('.reader-budget'+tuple('zero')+' .reader-value').innerText(),/\$0\.00.*0%/);
+      assert.match(await el('.reader-budget'+tuple('zero')+' .reader-value').innerText(),/0%[\s\S]*\$0\.00/);
       assert.match(await el('.reader-budget'+rowKey+' .reader-budget-state').textContent(),/^Over limit · \+\$0\.08$/);
       const budget = page.getByRole('radio',{name:'Budget'});
       await budget.focus();
@@ -285,13 +287,25 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
       await el('#readerMeasure label').filter({hasText:'Budget'}).click();
     }
     if (source==='sample' && scope==='coven') await capture(page,'compare');
-    assert.match(await el('#readerEquivalent summary').textContent(),/Exact values.*missions?/);
-    await el('#readerEquivalent summary').click();
+    assert.equal(await el('#readerTitle').innerText(),'Budget usage');
+    const compareFormat=page.getByRole('group',{name:'Comparison format'});
+    const order=el('#readerCompareOrder');
+    await order.selectOption('asc');
+    const ranked=await el('.reader-budget').evaluateAll(rows=>rows.map(row=>row.dataset.project+'/'+row.dataset.mission));
+    const percentages=await el('.reader-budget .reader-value strong').allTextContents();
+    const known=percentages.filter(value=>value.endsWith('%')).map(parseFloat);
+    assert.deepEqual(known,[...known].sort((a,b)=>a-b));
+    assert.ok(percentages.slice(known.length).every(value=>value==='Unknown' || value==='No limit'));
+    await compareFormat.getByRole('button',{name:'Table',exact:true}).click();
+    assert.equal(await order.inputValue(),'asc');
+    assert.deepEqual(await el('#readerEquivalent tbody tr').evaluateAll(rows=>rows.map(row=>row.dataset.project+'/'+row.dataset.mission)),ranked);
     const exactRow=el('#readerEquivalent tr'+rowKey);
     const cells=await exactRow.locator('td').allTextContents();
-    assert.equal(cells[0]+' / '+cells[1]+' · '+cells[2],exact);
+    assert.equal(cells[0]+' of '+cells[1],expected);
+    assert.equal(await exactRow.locator('.reader-exact-share strong').innerText(),percent);
     assert.equal(await exactRow.locator('.reader-exact-project').textContent(),project);
-    await el('#readerEquivalent summary').click();
+    await compareFormat.getByRole('button',{name:'Chart',exact:true}).click();
+    await order.selectOption('desc');
     await inspect(page,el('.reader-budget'+rowKey+' .reader-mission'),mission);
     const briefBudget=el('#inspect .bfl').filter({hasText:'Budget'});
     const values=(await briefBudget.locator('b').innerText()).match(/\$[\d.]+/g).map(v=>Number(v.slice(1)));
@@ -302,7 +316,7 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     await page.goBack();
     await settle(page);
     await page.goForward();
-    await usage.filter({hasText:exact}).waitFor();
+    await usage.filter({hasText:expected}).waitFor();
     assert.equal(page.url(),compareRoute);
     await page.reload();
     if (source==='recording') {
@@ -310,7 +324,7 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
       const [picker]=await Promise.all([page.waitForEvent('filechooser'),el('#chooseRecording').click()]);
       await picker.setFiles(upload);
     }
-    await usage.filter({hasText:exact}).waitFor();
+    await usage.filter({hasText:expected}).waitFor();
     assert.equal(page.url(),compareRoute);
     await returnToTable(page,mission);
     assert.equal(await scroll(frame),originalOffset);
@@ -344,6 +358,61 @@ test('view tabs expose names, accents and keyboard navigation; routine events di
   await routine.locator('summary').press('Enter');
   assert.ok(await routine.locator('.reader-event').first().isVisible());
   assert.match(await routine.locator('.reader-event').first().getAttribute('aria-label'),/event \d+/i);
+}));
+
+test('timeline decisions, activity evidence and return to the playhead', async()=>withPage(async page=>{
+  await page.goto(new URL('?display=timeline'+projectPath,base).href);
+  const extra = [
+    {type:'agent.state', mission:'proof', agent:'reviewer', state:'work', doing:'Proofreading the handoff'},
+    {type:'project.stopped', reason:'you'},
+  ].map((event,index)=>({...event,t:clock+index}));
+  const trace = [...records,...extra];
+  await page.locator('#traceFile').setInputFiles({...upload, buffer:Buffer.from(trace.map(event=>JSON.stringify(event)).join('\n'))});
+  const workspace = page.locator('#readerWorkspace');
+  const modes = workspace.getByRole('group',{name:'Timeline events'});
+  const decisionButton = modes.getByRole('button',{name:'Decisions'});
+  await decisionButton.press('Enter');
+  assert.equal(await decisionButton.getAttribute('aria-pressed'),'true');
+  const rows = workspace.locator('.reader-event');
+  const total = Number((await workspace.locator('.reader-count').innerText()).match(/of (\d+) events/)[1]);
+  assert.ok(total > await rows.count());
+  const titles = await rows.locator('.reader-event-body b').allTextContents();
+  assert.deepEqual(new Set(titles),new Set(['Approval requested','Request resolved','Mission paused','Project stopped']));
+  assert.ok(await workspace.getByText('Newest first').isVisible());
+  await modes.getByRole('button',{name:'All events'}).press('Enter');
+  const activity = rows.filter({hasText:'Proofreading the handoff'});
+  await activity.press('Enter');
+  const evidence = page.locator('#missionHistory[open]');
+  assert.ok(await evidence.getByText('reviewer',{exact:true}).isVisible());
+  assert.equal(await evidence.locator('.history-detail-meta time').getAttribute('datetime'),new Date(clock).toISOString());
+  await page.locator('#historyClose').click();
+  await settle(page);
+  const marker = workspace.locator('.reader-event[data-cursor="current"]');
+  await marker.waitFor();
+  assert.ok(await marker.getByText('Replay position',{exact:true}).isVisible());
+  const frame = page.locator('#readerScroll');
+  await frame.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  const reading = () => frame.evaluate(el=>{
+    const top = el.getBoundingClientRect().top;
+    for (const node of el.querySelectorAll('.reader-event, .reader-event-group > summary')) {
+      const box = node.getBoundingClientRect();
+      if (box.height && box.bottom>top) return [node.dataset.readerKey, Math.round(box.top)];
+    }
+  });
+  const before = await reading();
+  // Advance the replay while the reader stays at an older visible event.
+  await page.locator('#scrub').evaluate(el=>{
+    el.value='1000';
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  await settle(page);
+  assert.deepEqual(await reading(),before);
+  const jump = workspace.getByRole('button',{name:'Go to playhead'});
+  await jump.press('Enter');
+  const focusedCurrent = workspace.locator('.reader-event[data-cursor="current"]:focus');
+  assert.equal(await focusedCurrent.getAttribute('data-position'),String(trace.length));
+  assert.ok(await frame.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
 }));
 
 test('empty Project, explicit view and unavailable source',async()=>withPage(async page=>{
@@ -412,7 +481,7 @@ test('Coven reload verifies both imported Projects before showing comparison val
       const row=page.locator('.reader-budget'+tuple('local',key));
       await row.waitFor();
       assert.equal(await row.locator('.reader-mission').innerText(),'Shared proof');
-      assert.match(await row.locator('.reader-value').innerText(),new RegExp('^\\$'+(i+1)+'\\.00 /'));
+      assert.match(await row.locator('.reader-resource-amount').innerText(),new RegExp('^\\$'+(i+1)+'\\.00 of'));
     }
   }
   await verifySpend();
@@ -573,4 +642,25 @@ test('reader interaction timings at matched density',async()=>{
   });
   await writeFile(timingsFile,JSON.stringify({revision,engine,version:browser.version(),viewport:{width,height},
     unit:'milliseconds from input to second matching animation frame',samples},null,2)+'\n');
+});
+
+test('workspace views align their heading, Psyche launcher and content', async () => {
+  await withPage(async page => {
+    await page.goto(new URL('?display=table#/coven', base).href);
+    const positions = [];
+    for (const display of ['table', 'timeline', 'compare']) {
+      await view(page, display);
+      positions.push(await page.locator('.reader-inner').evaluate(shell => {
+        const bounds = selector => shell.querySelector(selector).getBoundingClientRect();
+        return [bounds('#readerTitle').left, bounds('#readerTitle').top,
+          bounds('.psyche-launcher').right, bounds('.reader-card').left, bounds('.reader-card').right,
+          bounds('#readerSearch').left, bounds('#readerSearch').height,
+          ...(shell.clientWidth >= 1000 ? [bounds('.reader-controls').height] : [])];
+      }));
+    }
+    for (const position of positions.slice(1)) {
+      position.forEach((value, index) => assert.ok(Math.abs(value - positions[0][index]) < 2,
+        'Workspace alignment changed between views: ' + JSON.stringify(positions)));
+    }
+  });
 });

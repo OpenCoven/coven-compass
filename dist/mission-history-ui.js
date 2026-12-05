@@ -217,8 +217,8 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     const event = at(entry.position);
     const heading = element('h3', headline(event));
     heading.id = 'historyEventTitle'; heading.tabIndex = -1;
-    const stamp = element('time', time(entry.time));
-    if (stamp.textContent !== 'Unknown time') stamp.dateTime = new Date(entry.time).toISOString();
+    const stamp = element('time', exact(entry.time).replace('T', ' ').replace(/Z$/, ' UTC'));
+    if (Number.isFinite(entry.time)) stamp.dateTime = exact(entry.time);
     const meta = element('div', null, 'history-detail-meta');
     meta.append(stamp, element('span', 'Event #' + entry.position));
     detail.replaceChildren(heading, meta);
@@ -232,7 +232,8 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       }
       detail.append(changes);
     }
-    if (event.familiar) detail.append(element('p', familiar(event.familiar).name, 'history-actor'));
+    const actor = [event.agent, event.familiar && familiar(event.familiar).name].filter(Boolean).join(' · ');
+    if (actor) detail.append(element('p', actor, 'history-actor'));
     const activity = ['agent.state', 'agent.spawned', 'agent.retired'].includes(event.type);
     const description = activity ? event.doing : event.type === 'artifact.state' ? '' : entry.details;
     if (description && heading.textContent !== description) detail.append(element('p', description, 'history-fields'));

@@ -14,6 +14,12 @@
     timeline: 'M6 3v14M4 5h4M4 10h4M4 15h4M11 5h6m-6 5h4m-4 5h6',
     compare: 'M4 16h12M5 12h3V7H5zm7 0h3V3h-3z'
   };
+  const decisionSignals = {
+    'gate.requested': ['Approval requested', 'M5 9h10v8H5zm2 0V6a3 3 0 1 1 6 0v3'],
+    'gate.resolved': ['Request resolved', 'M3 10l4 4L17 4'],
+    'mission.paused': ['Mission paused', 'M7 4v12m6-12v12'],
+    'project.stopped': ['Project stopped', 'M7 4v12m6-12v12']
+  };
   const eventSignals = {
     gate: ['Approval', 'M5 9h10v8H5zm2 0V6a3 3 0 1 1 6 0v3'],
     limit: ['Resource limit', 'M10 3l8 14H2zm0 5v4m0 2v1'],
@@ -110,7 +116,7 @@
   }
 
   function mount(api) {
-    const model = window.CovenReaderModel, fields = model.fields, columns = Object.keys(fields);
+    const model = window.CovenReaderModel, fields = model.fields, columns = ['name', 'needs', 'project', 'lead', 'state', 'nearest'];
     const headerNav = document.querySelector('#atlasHeader .atlas-nav');
     const stage = document.getElementById('stage'), svg = document.getElementById('plan');
     const mapTabIndex = stage.tabIndex;
@@ -179,10 +185,36 @@
       measure.appendChild(label);
       return input;
     });
+    let compareMode = 'chart';
+    const compareTools = node('div', 'reader-compare-tools');
+    const presentation = node('div', 'reader-compare-mode');
+    presentation.setAttribute('role', 'group');
+    presentation.setAttribute('aria-label', 'Comparison format');
+    for (const [value, label] of [['chart', 'Chart'], ['table', 'Table']]) {
+      const control = button('', label, () => {
+        compareMode = value;
+        for (const choice of presentation.children) choice.setAttribute('aria-pressed', String(choice === control));
+        render();
+      });
+      control.setAttribute('aria-pressed', String(value === compareMode));
+      presentation.append(control);
+    }
+    const ranking = select('readerCompareOrder', 'Order by', [['desc', 'Highest usage'], ['asc', 'Lowest usage']]);
+    ranking.el.addEventListener('change', () => { lastQuery = null; update(); });
+    compareTools.append(presentation, ranking.wrap);
     const filters = node('div', 'reader-filters');
+    filters.id = 'readerFilterFields';
+    const filterToggle = button('reader-filter-toggle', 'Filters', () => {
+      const open = filterToggle.getAttribute('aria-expanded') === 'true';
+      filterToggle.setAttribute('aria-expanded', String(!open));
+    });
+    filterToggle.setAttribute('aria-controls', filters.id);
+    filterToggle.setAttribute('aria-expanded', 'false');
+    const filterCount = node('span', 'reader-filter-count', '0');
+    filterToggle.append(' ', filterCount);
     const project = projectPicker(projectFilter => api.change({projectFilter}));
-    const status = select('readerStateFilter', 'State', [['', 'All states'], ...api.missionStates]);
-    const leads = select('readerLeadFilter', 'Lead', [['', 'All leads']]);
+    const status = select('readerStateFilter', 'State', [['', 'All'], ...api.missionStates]);
+    const leads = select('readerLeadFilter', 'Lead', [['', 'All']]);
     status.el.addEventListener('change', () => api.change({stateFilter: status.el.value}));
     leads.el.addEventListener('change', () => api.change({leadFilter: leads.el.value}));
     filters.append(project.control, status.wrap, leads.wrap);
@@ -191,9 +223,29 @@
     const allMissions = button('', 'All missions', () => api.change({attentionOnly: false}));
     const needsAttention = button('', 'Needs attention', () => api.change({attentionOnly: true}));
     const attentionCount = node('span', 'reader-attention-count');
-    needsAttention.append(' ', attentionCount); tabsFilter.append(allMissions, needsAttention);
+    const attentionGroup = node('div', 'reader-attention-group');
+    needsAttention.append(' ', attentionCount);
+    attentionGroup.append(allMissions, needsAttention); tabsFilter.append(attentionGroup);
     const chips = node('div', 'reader-filter-chips');
-    controls.append(searchLabel, filters, sortGroup, measure);
+    controls.append(searchLabel, filterToggle, filters, sortGroup, measure);
+    let decisionsOnly = false, timelineTotal = 0, cursorEvent = null, inspectedEventKey = null;
+    const timelineTools = node('div', 'reader-timeline-tools');
+    const timelineModes = node('div', 'reader-timeline-modes');
+    timelineModes.setAttribute('role', 'group');
+    timelineModes.setAttribute('aria-label', 'Timeline events');
+    function setTimelineMode(decisions) {
+      decisionsOnly = decisions;
+      update();
+    }
+    const allEvents = button('', 'All events', () => setTimelineMode(false));
+    const decisions = button('', 'Decisions', () => setTimelineMode(true));
+    timelineModes.append(allEvents, decisions);
+    timelineTools.append(timelineModes, node('span', 'reader-order', 'Newest first'));
+    controls.append(timelineTools);
+    const playhead = button('reader-playhead', 'Go to playhead', goToPlayhead);
+    playhead.hidden = true;
+    scroll.addEventListener('scroll', syncPlayhead, {passive: true});
+    controls.append(compareTools);
     const notice = node('div', 'reader-filter-notice'); notice.id = 'readerFilterNotice';
     const noticeText = node('span'); noticeText.setAttribute('role', 'status');
     const resetFilters = () => {
@@ -213,7 +265,7 @@
     document.querySelector('.plan-body').append(work);
 
     let page = 0, data = [], lastRows, lastEvents, lastQuery, lastView;
-    let compact = false, equivalentOpen = false, renderedPage = -1, renderIdentity = '', activeKey = null;
+    let compact = false, renderedPage = -1, renderIdentity = '', activeKey = null;
     const expanded = new Set();
     let leadOptions = '', chipSignature = '';
     const size = () => lastView === 'table' ? tablePageSize : pageSize;
@@ -268,7 +320,7 @@
     function open(kind, row) {
       activeKey = keyFor(kind, row);
       api.remember(activeKey, scroll.scrollTop);
-      if (kind === 'event') api.openEvent(row);
+      if (kind === 'event') { inspectedEventKey = activeKey; api.openEvent(row); }
       else if (kind === 'requests') api.openRequests(row);
       else api.openMission(row);
     }
@@ -316,7 +368,7 @@
     }
     function requestCell(row) {
       if (!(row.needs > 0)) return node('span', 'reader-muted', row.needs === 0 ? 'None' : 'Unknown');
-      const action = button('reader-request', row.needs + ' to review', () => open('requests', row));
+      const action = button('reader-request', 'Review ' + row.needs, () => open('requests', row));
       action.dataset.readerKey = keyFor('requests', row);
       action.setAttribute('aria-label', action.textContent + ' for ' + row.name + ' in ' + row.project);
       return action;
@@ -373,9 +425,25 @@
       }
       return table;
     }
+    function syncPlayhead() {
+      if (lastView !== 'timeline' || !cursorEvent) { playhead.hidden = true; return; }
+      const marker = results.querySelector('.reader-event[data-cursor="current"]');
+      const frame = scroll.getBoundingClientRect(), rect = marker?.getBoundingClientRect();
+      playhead.hidden = Boolean(rect && rect.bottom > frame.top && rect.top < frame.bottom);
+    }
+    function goToPlayhead() {
+      if (!cursorEvent) return;
+      if (decisionsOnly && !decisionSignals[cursorEvent.type]) setTimelineMode(false);
+      const at = data.indexOf(cursorEvent);
+      if (at < 0) return;
+      page = Math.floor(at / size());
+      render();
+      const marker = results.querySelector('.reader-event[data-cursor="current"]');
+      marker?.focus({preventScroll:true});
+      marker?.scrollIntoView({block:'center'});
+    }
     function timelineFor(events) {
       const surface = node('div', compact ? 'reader-chronology' : 'reader-lanes');
-      const lanes = new Map();
       const routine = event => {
         if (event.relative === 'current') return '';
         if (event.type === 'mission.progress') return 'progress updates';
@@ -393,9 +461,10 @@
         el.dataset.position = String(event.position);
         el.dataset.readerKey = keyFor('event', event);
         const body = node('span', 'reader-event-body');
-        const title = event.headline || event.label;
+        const decision = decisionSignals[event.type];
+        const title = event.activity || (decision ? decision[0] : event.type === 'agent.state' ? event.label : event.headline || event.label);
         const label = node('b', '', title);
-        const signal = eventSignals[event.category];
+        const signal = decision || eventSignals[event.category];
         if (signal) {
           const glyph = node('span', 'reader-event-icon');
           glyph.title = signal[0];
@@ -403,11 +472,11 @@
           label.prepend(glyph);
         }
         body.append(label);
-        if (compact) body.append(node('small', '', event.name + ' · ' + event.project));
-        if (event.detail && event.detail !== title && event.headline === event.label) body.append(node('small', '', event.detail));
+        const detail = event.activity ? event.actor : event.detail;
+        if (detail && detail !== title && (event.activity || decision || event.type === 'agent.state' || event.headline === event.label)) body.append(node('small', '', detail));
         el.append(time, body);
-        if (event.tied) el.append(node('small', 'reader-position', '#' + event.position));
-        el.setAttribute('aria-label', [event.name, event.project, signal?.[0], title, when, relative, 'event ' + event.position].filter(Boolean).join(', '));
+        if (keyFor('event', event) === inspectedEventKey || event.relative === 'current') el.append(node('small', 'reader-position', '#' + event.position));
+        el.setAttribute('aria-label', [event.name, event.project, title, detail, when, relative, 'event ' + event.position].filter(Boolean).join(', '));
         return el;
       }
       function appendEvents(parent, items) {
@@ -424,7 +493,7 @@
           summary.dataset.readerKey = key;
           const last = group.at(-1);
           const bounds = clock(last.time) + ' – ' + clock(first.time);
-          summary.append(node('small', '', compact ? first.name + ' · ' + bounds : bounds));
+          summary.append(node('small', '', bounds), node('span', 'reader-show-events', 'Show events'), node('span', 'reader-hide-events', 'Hide events'));
           disclosure.append(summary, ...group.map(eventRow));
           disclosure.open = expanded.has(key) || group.some(event => keyFor('event', event) === activeKey);
           disclosure.addEventListener('toggle', () => {
@@ -434,55 +503,72 @@
           parent.append(disclosure);
         }
       }
-      if (compact) appendEvents(surface, events);
-      else {
-        for (const event of events) {
-          const key = keyFor('mission', event);
-          if (!lanes.has(key)) lanes.set(key, []);
-          lanes.get(key).push(event);
-        }
-        for (const items of lanes.values()) {
-          const lane = node('section', 'reader-lane');
-          const label = node('h3', '', items[0].name);
-          label.append(node('small', '', items[0].project));
-          const list = node('div', 'reader-lane-events');
-          appendEvents(list, items);
-          lane.append(label, list);
-          surface.append(lane);
-        }
+      const lanes = new Map();
+      for (const event of events) {
+        const key = keyFor('mission', event);
+        if (!lanes.has(key)) lanes.set(key, []);
+        lanes.get(key).push(event);
+      }
+      for (const items of lanes.values()) {
+        const lane = node('section', 'reader-lane');
+        const label = node('h3', '', items[0].name);
+        label.append(node('small', '', items[0].project));
+        const list = node('div', 'reader-lane-events');
+        appendEvents(list, items);
+        lane.append(label, list);
+        surface.append(lane);
       }
       return surface;
     }
-    function compareFor(rows, state) {
-      const surface = node('div', 'reader-comparison'), chart = node('section', 'reader-chart');
+    function resourceShare(resource, partial) {
+      if (resource.percent !== null) return resource.percent + '%';
+      return partial || resource.limit !== null ? 'Unknown' : 'No limit';
+    }
+    function resourceStatus(ratio) {
+      if (ratio === null || ratio < api.warningAt) return '';
+      if (ratio > 1) return 'Over limit';
+      return ratio === 1 ? 'At limit' : 'Near limit';
+    }
+    function exactComparison(rows, state) {
       const field = model.resourceFields[state.measure];
-      const heading = node('div', 'reader-chart-head'), title = node('h3', '', field.label + ' by share of limit');
-      title.id = 'readerChartTitle';
-      chart.setAttribute('aria-labelledby', title.id);
-      // The entire filtered set determines the scale, including rows on other pages.
-      const ratios = data.map(row => row.resources[state.measure].ratio);
-      const largest = ratios.reduce((max, ratio) => Math.max(max, ratio ?? 0), 1);
-      const max = largest > 2 ? Math.ceil(largest * 2) / 2 : Math.ceil(largest * 100) / 100;
-      const overCount = ratios.filter(ratio => ratio > 1).length;
-      const legend = node('div', 'reader-chart-legend');
-      legend.appendChild(node('span', 'reader-chart-key', '100% limit'));
-      if (overCount) legend.appendChild(node('span', 'reader-chart-over-count', overCount + ' over limit'));
-      heading.append(title, legend);
-      const scale = node('div', 'reader-chart-scale');
-      scale.setAttribute('aria-hidden', 'true');
-      scale.append(node('span', '', '0%'), node('span', '', Math.round(max * 100) + '%'));
-      const list = node('div', 'reader-budgets');
-      chart.append(heading, scale, list);
-      const eq = node('details', 'reader-equivalent'); eq.id = 'readerEquivalent'; eq.open = equivalentOpen;
-      const summary = node('summary'); summary.dataset.readerKey = '["equivalent-summary"]';
-      summary.append(node('span', '', 'Exact values'), node('span', 'disclosure-preview', rows.length + (rows.length === 1 ? ' mission' : ' missions')));
-      eq.append(summary);
-      eq.addEventListener('toggle', () => { if (eq.isConnected) equivalentOpen = eq.open; });
+      const eq = node('div', 'reader-equivalent'); eq.id = 'readerEquivalent';
       const table = node('table', 'reader-values-table'); table.setAttribute('aria-label', field.label + ' comparison');
       const tr = table.createTHead().insertRow(), tbody = table.createTBody();
       for (const label of [fields.name.label, 'Used', 'Limit', 'Share']) {
         const th = node('th', '', label); th.scope = 'col'; tr.append(th);
       }
+      for (const row of rows) {
+        const resource = row.resources[state.measure];
+        const record = markSelected(tbody.insertRow(), row), name = node('th');
+        name.scope = 'row';
+        name.append(missionButton(row, 'equivalent'), node('small', 'reader-exact-project', row.project));
+        const share = node('td', 'reader-exact-share');
+        share.append(node('strong', '', resourceShare(resource, row.partial)));
+        const status = resourceStatus(resource.ratio);
+        if (status) share.append(node('small', 'reader-budget-state', status));
+        const limit = resource.limit === null ? (row.partial ? 'Unknown' : 'No limit') : resource.limitText;
+        record.append(name, node('td', 'reader-exact-used', resource.usedText), node('td', 'reader-exact-limit', limit), share);
+      }
+      eq.append(table);
+      return eq;
+    }
+    function compareFor(rows, state) {
+      if (compareMode === 'table') return exactComparison(rows, state);
+      const chart = node('section', 'reader-chart');
+      const field = model.resourceFields[state.measure];
+      chart.setAttribute('aria-label', field.label + ' usage chart');
+      const largest = data.reduce((max, row) => Math.max(max, row.resources[state.measure].ratio ?? 0), 1);
+      const max = largest > 2 ? Math.ceil(largest * 2) / 2 : Math.ceil(largest * 100) / 100;
+      chart.style.setProperty('--resource-cap', (100 / max) + '%');
+      const scale = node('div', 'reader-resource-scale');
+      const axis = node('div', 'reader-cap-axis');
+      axis.append(node('span', '', '100% limit'));
+      scale.append(axis);
+      const list = node('div', 'reader-budgets');
+      const guide = node('div', 'reader-chart-guide'); guide.setAttribute('aria-hidden', 'true');
+      guide.append(node('i'));
+      list.append(guide);
+      chart.append(scale, list);
       for (const row of rows) {
         const resource = row.resources[state.measure], item = markSelected(node('div', 'reader-budget'), row);
         const identity = node('div', 'reader-identity'); identity.append(missionButton(row), node('small', '', row.project));
@@ -491,11 +577,12 @@
         const cap = resource.limit === null ? resource.limitText : compact(resource.limit);
         const reading = node('div', 'reader-budget-reading');
         const value = node('span', 'reader-value');
-        value.append(used + ' / ' + cap);
-        if (resource.percent !== null) value.append(' · ', node('strong', '', resource.percent + '%'));
+        value.append(node('strong', '', resourceShare(resource, row.partial)));
+        const amount = resource.ratio !== null ? used + ' of ' + cap :
+          resource.used !== null ? 'Used ' + used : resource.limit !== null ? 'Limit ' + cap : '';
+        if (amount) value.append(node('small', 'reader-resource-amount', amount));
         reading.appendChild(value);
-        const status = resource.ratio == null ? '' : resource.ratio > 1 ? 'Over limit' :
-          resource.ratio === 1 ? 'At limit' : resource.ratio >= api.warningAt ? 'Near limit' : '';
+        const status = resourceStatus(resource.ratio);
         if (status) {
           item.classList.add(resource.ratio > 1 ? 'reader-over' : 'reader-near');
           const flag = node('small', 'reader-budget-state', status);
@@ -508,27 +595,19 @@
         }
         const bar = node('div', 'reader-bar'); bar.setAttribute('aria-hidden', 'true');
         if (resource.ratio != null) {
-          const fill = node('i', 'reader-bar-fill'), limit = node('i', 'reader-limit');
+          const fill = node('i', 'reader-bar-fill');
           fill.style.width = (Math.min(resource.ratio, 1) / max * 100) + '%';
-          limit.style.left = (100 / max) + '%';
           bar.appendChild(fill);
           if (resource.ratio > 1) {
             const excess = node('i', 'reader-bar-excess');
-            excess.style.left = limit.style.left;
+            excess.style.left = 'var(--resource-cap)';
             excess.style.width = ((resource.ratio - 1) / max * 100) + '%';
             bar.appendChild(excess);
           }
-          bar.appendChild(limit);
         } else bar.classList.add('reader-unknown');
         item.append(identity, reading, bar); list.append(item);
-        const record = markSelected(tbody.insertRow(), row), name = node('th');
-        name.scope = 'row';
-        name.append(missionButton(row, 'equivalent'), node('small', 'reader-exact-project', row.project));
-        record.append(name, node('td', 'reader-exact-used', resource.usedText), node('td', 'reader-exact-limit', resource.limitText),
-          node('td', 'reader-exact-share', resource.percent === null ? 'Unknown' : resource.percent + '%'));
       }
-      eq.append(table); surface.append(chart, eq);
-      return surface;
+      return chart;
     }
     function render() {
       const state = api.state(), isTable = state.display === 'table', limit = size();
@@ -537,10 +616,12 @@
       const noun = state.display === 'timeline' ? 'event' : 'mission';
       const total = data.length + ' ' + noun + (data.length === 1 ? '' : 's');
       const label = state.unavailable ? 'Recording unavailable' :
-        (isTable ? (state.scope === 'coven' ? 'Coven' : state.project) + ' · ' : '') + total;
-      if (count.textContent !== label) count.textContent = label;
+        ((isTable || state.display === 'compare') ? (state.scope === 'coven' ? 'Coven' : state.project) + ' · ' : '') + total;
+      const countLabel = state.display === 'timeline' && decisionsOnly && !state.unavailable
+        ? data.length + ' of ' + timelineTotal + ' events' : label;
+      if (count.textContent !== countLabel) count.textContent = countLabel;
       const paged = data.length > limit;
-      pager.hidden = !paged && (!isTable || !rows.length);
+      pager.hidden = !paged;
       previous.hidden = next.hidden = !paged;
       previous.disabled = !page; next.disabled = first + rows.length >= data.length;
       range.textContent = paged ? 'Showing ' + (first + 1) + '–' + (first + rows.length) + ' of ' + total : total;
@@ -561,7 +642,7 @@
       if (!rows.length) {
         const filtering = state.search || state.owner || (isTable && (state.attentionOnly || filterKeys.some(key => state[key])));
         const empty = node('div', 'reader-empty');
-        const text = state.unavailable ? 'Recording unavailable' : filtering ? 'No matching ' + noun + 's' :
+        const text = state.unavailable ? 'Recording unavailable' : state.display === 'timeline' && decisionsOnly && timelineTotal ? 'No decisions in these events.' : filtering ? 'No matching ' + noun + 's' :
           state.display === 'timeline' ? 'No events recorded for these missions.' :
           state.scope === 'coven' ? 'No missions at this replay position.' : 'No missions in this Project at this replay position.';
         empty.append(node('strong', '', text));
@@ -578,6 +659,7 @@
         if (!restored && isTable) search.focus({preventScroll: true});
       }
       scroll.scrollTop = offset;
+      syncPlayhead();
     }
     function goPage(newPage) {
       page = newPage; render(); scroll.scrollTop = 0;
@@ -587,7 +669,7 @@
     function focusKey(key) {
       const target = Array.from(results.querySelectorAll('[data-reader-key]')).find(el => el.dataset.readerKey === key);
       if (!target || target.closest('[inert]')) return false;
-      if (target.closest('#readerEquivalent tbody, .reader-event-group .reader-event')) target.closest('details').open = true;
+      if (target.closest('.reader-event-group .reader-event')) target.closest('details').open = true;
       target.focus({preventScroll: true});
       return document.activeElement === target;
     }
@@ -615,7 +697,7 @@
       const signature = JSON.stringify(options);
       if (leadOptions !== signature) {
         leadOptions = signature;
-        leads.el.replaceChildren(...[['', 'All leads'], ...options].map(([key, label]) => {
+        leads.el.replaceChildren(...[['', 'All'], ...options].map(([key, label]) => {
           const option = node('option', '', label); option.value = key; return option;
         }));
       }
@@ -623,12 +705,14 @@
       status.el.value = state.stateFilter;
       allMissions.setAttribute('aria-pressed', String(!state.attentionOnly));
       needsAttention.setAttribute('aria-pressed', String(state.attentionOnly));
+      attentionCount.style.minInlineSize = Math.max(2, String(rows.length).length) + 'ch';
       attentionCount.textContent = state.unavailable ? '' : String(attentionTotal);
       const active = [
         ['projectFilter', 'Project', state.projectFilter],
         ['stateFilter', 'State', status.el.selectedOptions[0]?.text],
         ['leadFilter', 'Lead', leads.el.selectedOptions[0]?.text],
       ].filter(([key]) => state[key]);
+      filterCount.textContent = String(active.length);
       const identity = JSON.stringify(active);
       if (chipSignature !== identity) {
         chipSignature = identity;
@@ -669,26 +753,46 @@
       const isTable = state.display === 'table';
       const rows = api.rows(), events = state.display === 'timeline' ? api.events() : null;
       const query = JSON.stringify([state.display, state.scope, state.scope === 'coven' ? null : state.project,
-        state.search, state.owner, state.sort, state.descending, state.measure,
+        state.search, state.owner, state.sort, state.descending, state.measure, state.display === 'timeline' && decisionsOnly,
         ...(isTable ? [...filterKeys.map(key => state[key]), state.attentionOnly] : [])]);
       const identity = JSON.stringify([compact, state.selected, state.unavailable, isTable ? api.projectNames() : null]);
       if (rows === lastRows && events === lastEvents && query === lastQuery && identity === renderIdentity && page === renderedPage) return;
+      let readingAnchor;
+      if (events && events !== lastEvents && query === lastQuery && scroll.scrollTop > 0) {
+        const top = scroll.getBoundingClientRect().top;
+        for (const row of results.querySelectorAll('.reader-event, .reader-event-group > summary')) {
+          const box = row.getBoundingClientRect();
+          if (box.height && box.bottom > top) {
+            readingAnchor = {key: row.dataset.readerKey, top: box.top};
+            break;
+          }
+        }
+      }
       if (query !== lastQuery) { page = 0; scroll.scrollTop = 0; }
       const field = state.display === 'compare' ? state.measure : state.sort;
       const scoped = state.owner ? rows.filter(row => row.owners.includes(state.owner)) : rows;
       const eligible = isTable ? scoped.filter(row => model.matchesFilters(row, state)) : scoped;
       const matches = model.query(eligible, {search: state.search, sort: field, triage: isTable,
-        direction: state.display === 'compare' || state.descending ? 'desc' : 'asc'});
+        direction: state.display === 'compare' ? ranking.el.value : state.descending ? 'desc' : 'asc'});
       if (events && (state.search || state.owner)) {
         const allowed = new Set(matches.map(row => keyFor('mission', row)));
         // Closed and renamed missions can still be found by their recorded identity.
         const historical = state.owner ? null : new Set(model.query(events, {search: state.search, sort: 'name'}));
         data = events.filter(event => allowed.has(keyFor('mission', event)) || historical?.has(event));
       } else data = events || (isTable && state.attentionOnly ? matches.filter(model.attention) : matches);
-      if (state.unavailable) data = [];
+      timelineTools.hidden = !events;
+      playhead.hidden = true;
+      if (events) {
+        timelineTotal = data.length;
+        cursorEvent = data.find(event => event.relative === 'current');
+        if (decisionsOnly) data = data.filter(event => decisionSignals[event.type]);
+        allEvents.setAttribute('aria-pressed', String(!decisionsOnly));
+        decisions.setAttribute('aria-pressed', String(decisionsOnly));
+      }
+      if (state.unavailable) { data = []; cursorEvent = null; }
       lastRows = rows; lastEvents = events; lastQuery = query; renderIdentity = identity;
-      title.textContent = {table: 'Missions', timeline: 'Mission timeline', compare: 'Resource comparison'}[state.display];
-      tabsFilter.hidden = filters.hidden = !isTable;
+      title.textContent = {table: 'Missions', timeline: 'Mission timeline', compare: ({usd: 'Budget usage', tokens: 'Token usage', minutes: 'Time usage'})[state.measure]}[state.display];
+      tabsFilter.hidden = filters.hidden = filterToggle.hidden = !isTable;
       if (isTable) syncFilters(state, rows, matches.filter(model.attention).length);
       else chips.hidden = true;
       work.dataset.view = state.display;
@@ -697,7 +801,7 @@
       sortGroup.hidden = state.display !== 'table'; sort.el.value = state.sort;
       direction.textContent = state.descending ? '↓' : '↑';
       direction.setAttribute('aria-label', 'Sort ' + (state.descending ? 'ascending' : 'descending'));
-      measure.hidden = state.display !== 'compare';
+      compareTools.hidden = measure.hidden = state.display !== 'compare';
       for (const input of measureOptions) input.checked = input.value === state.measure;
       const selected = state.selected && rows.find(row => row.id === state.selected.id && row.project === state.selected.project);
       const reasons = [];
@@ -706,12 +810,22 @@
       if (isTable && selected && (!model.matchesFilters(selected, state) || (state.attentionOnly && !model.attention(selected)))) reasons.push('the active mission filters');
       notice.hidden = !state.search && !state.owner && !(isTable && (state.attentionOnly || filterKeys.some(key => state[key])));
       noticeText.textContent = reasons.length ? 'The selected mission is hidden by ' + reasons.join(' and ') + '.' : state.owner ? 'Missions for ' + state.owner : '';
+      if (readingAnchor) {
+        const anchor = readingAnchor.key.replace(/:group$/, '');
+        const index = data.findIndex(event => keyFor('event', event) === anchor);
+        if (index >= 0) page = Math.floor(index / size());
+      }
       render();
+      if (readingAnchor) {
+        const row = [...results.querySelectorAll('[data-reader-key]')].find(el => el.dataset.readerKey === readingAnchor.key);
+        if (row?.getClientRects().length) scroll.scrollTop += row.getBoundingClientRect().top - readingAnchor.top;
+      }
     }
     const resize = new ResizeObserver(([entry]) => {
       const nextCompact = entry.contentRect.width <= 650;
       if (!work.hidden && compact !== nextCompact) { compact = nextCompact; update(); }
     });
+    scroll.after(playhead);
     resize.observe(work);
     update();
     return {update, restoreFocus, capture};

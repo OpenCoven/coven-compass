@@ -7628,7 +7628,10 @@ function readerRows() {
 }
 function readerTimeline() {
   const list = readerProjects();
-  if (previousTimeline?.live === live && sameReaderWorlds(previousTimeline, list, false)) return previousTimeline.values;
+  const pinned = readerPin?.time === cursor ? readerPin.project : null;
+  if (previousTimeline?.pinned === pinned && sameReaderWorlds(previousTimeline, list, false)) return previousTimeline.values;
+  // Across Projects, only the latest applied instant represents the shared playhead.
+  const playheadTime = list.reduce((latest, project) => Math.max(latest, project.trace[project.applied - 1]?.t ?? -Infinity), -Infinity);
   const entries = list.flatMap(project => {
     let cached = readerEvents.get(project);
     if (!cached || cached.length !== project.trace.length || cached.last !== project.trace.at(-1)) {
@@ -7636,14 +7639,15 @@ function readerTimeline() {
         ...event, project: project.key, id: event.mission, time: event.t,
         headline: window.CovenEventPresentation.headline(project.trace[event.position - 1], event.label),
         category: window.CovenEventPresentation.category(project.trace[event.position - 1]),
-        tied: [project.trace[event.position - 2]?.t, project.trace[event.position]?.t].includes(event.t),
+        activity: event.type.startsWith('agent.') ? project.trace[event.position - 1].doing : null,
+        actor: project.trace[event.position - 1].agent,
       }));
       cached = {length: project.trace.length, last: project.trace.at(-1), events};
       readerEvents.set(project, cached);
     }
-    return cached.events.map(event => ({...event, relative: live ? null : event.position > project.applied ? 'later' : event.position === project.applied && (readerPin ? project === readerPin.project : event.time === cursor) ? 'current' : 'earlier'}));
+    return cached.events.map(event => ({...event, relative: event.position > project.applied ? 'later' : event.position === project.applied && (pinned ? project === pinned : event.time === playheadTime) ? 'current' : 'earlier'}));
   }).sort((a, b) => b.time - a.time || a.project.localeCompare(b.project) || b.position - a.position || a.id.localeCompare(b.id));
-  previousTimeline = {...readerCache(list, entries), live};
+  previousTimeline = {...readerCache(list, entries), pinned};
   return entries;
 }
 function readerMoment() {

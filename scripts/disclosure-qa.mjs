@@ -54,16 +54,15 @@ async function toggleWithKeyboard(control) {
 for (const viewport of [{width: 1440, height: 900}, {width: 320, height: 640}, {width: 667, height: 375}]) {
   test('disclosures stay labeled and keyboard operable at ' + viewport.width, async () => {
     await inPage(viewport, '?display=compare#/project/psyche-build', async page => {
-      const exact = page.locator('#readerEquivalent > summary');
-      await exact.waitFor();
-      assert.match(await exact.innerText(), /Exact values.*4 missions/s);
-      await assertDisclosures(page);
-      await toggleWithKeyboard(exact);
+      const format = page.getByRole('group', {name:'Comparison format'});
+      const table = format.getByRole('button', {name:'Table'});
+      await table.press('Space');
+      assert.equal(await table.getAttribute('aria-pressed'), 'true');
       assert.ok(await page.locator('#readerEquivalent table').isVisible());
       await assertDisclosures(page);
-      const rect = await exact.boundingBox();
-      await page.mouse.click(rect.x + rect.width - 7, rect.y + rect.height / 2);
-      assert.ok(await page.locator('#readerEquivalent table').isHidden(), 'pointer on the end of the row also activates it');
+      await format.getByRole('button', {name:'Chart'}).click();
+      assert.ok(await page.locator('.reader-chart').isVisible());
+      assert.equal(await page.locator('#readerEquivalent table').count(), 0);
 
       await page.goto(new URL('#/project/psyche-build', base).href);
       if (viewport.width < 1000) {

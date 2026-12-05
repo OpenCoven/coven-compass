@@ -40,7 +40,7 @@ for (const viewport of [{width:1440,height:900}, {width:320,height:640}, {width:
     const touch = viewport.width < 1000;
     const el = selector => page.locator(selector);
     await page.goto(route('?display=table#/coven'));
-    const request = row(page, 'm-1').getByRole('button', {name:/2 to review/});
+    const request = row(page, 'm-1').getByRole('button', {name:/Review 2/});
     await request.waitFor();
     assert.equal(await el('#readerTitle').innerText(), 'Missions');
     assert.equal(await el('.reader-count').innerText(), 'Coven · 7 missions');
@@ -52,6 +52,13 @@ for (const viewport of [{width:1440,height:900}, {width:320,height:640}, {width:
     assert.equal(await el('.reader-table tbody tr').count(), Number(await attention.locator('span').innerText()));
     assert.equal(await attention.getAttribute('aria-pressed'), 'true');
 
+    assert.ok(await el('.reader-pager').isHidden());
+    assert.equal(await el('.reader-table thead th').nth(1).getAttribute('data-field'), 'needs');
+    const filters = el('.reader-filter-toggle');
+    if (await filters.isVisible()) {
+      assert.ok(await el('.reader-filters').isHidden());
+      await activate(filters, touch);
+    }
     const picker = el('.reader-project-filter > summary');
     await activate(picker, touch);
     const lookup = el('.reader-filter-panel input');
@@ -67,6 +74,11 @@ for (const viewport of [{width:1440,height:900}, {width:320,height:640}, {width:
     assert.equal(await el('.reader-filter-chips').getByRole('button', {name:'Remove Lead filter: Astra'}).count(), 1);
     assert.ok(await el('#readerScroll').evaluate(n => n.scrollWidth <= n.clientWidth + 1));
 
+    if (await filters.isVisible()) {
+      assert.match(await filters.innerText(), /3/);
+      await activate(filters, touch);
+      assert.ok(await el('.reader-filter-chips button').first().isVisible());
+    }
     const details = row(page, 'm-1').locator('summary');
     if (viewport.width === 320) assert.ok(await details.isVisible());
     if (await details.isVisible()) {
@@ -198,7 +210,7 @@ test('cap, uncertainty and replayed requests remain grounded in the selected rec
     await seek(700);
     const attention = page.getByRole('button', {name:/^Needs attention/});
     await attention.click();
-    assert.equal(await row(page, 'check').locator('.reader-request').innerText(), '1 to review');
+    assert.equal(await row(page, 'check').locator('.reader-request').innerText(), 'Review 1');
     assert.match(await row(page, 'unset').innerText(), /Paused by you/);
     assert.equal(await attention.locator('span').innerText(), '2');
     const request = row(page, 'check').locator('.reader-request');
@@ -307,6 +319,8 @@ for (const viewport of permutationSizes) {
         assert.equal(await current.locator('.reader-mission').innerText(), title);
 
         if (source === 'recording') {
+          const toggle = workspace.locator('.reader-filter-toggle');
+          if (await toggle.isVisible()) await activate(toggle, touch);
           const states = workspace.locator('#readerStateFilter');
           for (const [id, label] of [
             ['planned', 'Planned'], ['active', 'Active'], ['stalled', 'Stalled'],
@@ -319,6 +333,7 @@ for (const viewport of permutationSizes) {
             assert.ok(labels.every(text => text === label));
           }
           await states.selectOption('');
+          if (await toggle.isVisible()) await activate(toggle, touch);
         }
 
         // The reason visible underneath a title is also a search term.
