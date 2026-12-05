@@ -1,4 +1,5 @@
 {
+  "installCommand": "",
   "buildCommand": "python3 scripts/scan-secrets.py site dist && sh scripts/with-gitleaks.sh python3 scripts/scan-secrets.py source .",
   "outputDirectory": "dist"
 }
