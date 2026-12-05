@@ -29,6 +29,31 @@ test('modes follow each script header', async () => {
   assert.match(header('project-selection-qa.mjs'), new RegExp(SCRIPTS['project-selection-qa.mjs'].modes.join('\\|')));
 });
 
+test('every QA script flag runs in the matrix or has a documented disposition', async () => {
+  const {buildJobs, EXCLUDED, SUBSETS = []} = await load();
+  const jobs = buildJobs(context);
+  const scheduled = new Set(jobs.flatMap(job => job.args.filter(arg => arg.startsWith('--')).map(flag => job.script + ' ' + flag)));
+  const documented = new Map();
+  for (const {script, mode, reason} of [...EXCLUDED, ...SUBSETS]) {
+    const key = script + ' ' + mode;
+    assert.ok(!scheduled.has(key) && !documented.has(key), key + ' has more than one disposition');
+    assert.ok(reason.trim(), key + ' needs a reason');
+    documented.set(key, reason);
+  }
+  const recognized = new Set();
+  for (const script of qaScripts()) {
+    const source = fs.readFileSync(path.join(root, 'scripts', script), 'utf8');
+    // QA scripts read named flags with argv.includes or compare a positional mode from argv.
+    const flags = /(?:process\.argv\.includes\(\s*|\bmode\s*===\s*)(['"])(--[a-z][a-z-]*)\1/g;
+    for (const [, , flag] of source.matchAll(flags)) {
+      const key = script + ' ' + flag;
+      assert.ok(scheduled.has(key) || documented.has(key), key + ' has no matrix disposition');
+      recognized.add(key);
+    }
+  }
+  for (const key of documented.keys()) assert.ok(recognized.has(key), key + ' no longer appears in the script');
+});
+
 test('the pinned Playwright version matches the install instructions', async () => {
   const {PLAYWRIGHT_VERSION} = await load();
   assert.match(fs.readFileSync(path.join(root, 'scripts/browser-qa.mjs'), 'utf8'), new RegExp('playwright@' + PLAYWRIGHT_VERSION.replace(/\./g, '\\.') + '\\b'));
