@@ -58,7 +58,10 @@ for (const [entry, width, height] of [['map',1440,900], ['strip',1440,900], ['br
       const jump = button('Show event ' + position + ' on map');
       await jump.waitFor();
       assert.ok(await jump.evaluate(e=>e===document.activeElement));
-      const payload=JSON.parse(await page.locator('#historyDetail').locator('details[open] pre').innerText());
+      await activate(el('#historyDetail .history-source-event summary'));
+      const evidence = el('#historyDetail pre').filter({hasText:'gate.requested'});
+      await evidence.waitFor();
+      const payload=JSON.parse(await evidence.innerText());
       assert.equal(payload.mission,'proof'); assert.equal(payload.type,'gate.requested');
       await activate(jump);
       assert.match(await el('#historyMapNote').innerText(),new RegExp('Event '+position+' · gate.requested'));
@@ -177,7 +180,10 @@ for (const [width,height] of (baseline ? [] : [[1440,900],[390,844],[844,390]]))
     await last.click();
     await page.getByRole('button',{name:'Inspect opening event'}).click();
     const event=page.getByRole('button',{name:'Show event 36 on map'});
-    const record=JSON.parse(await page.locator('#historyDetail').locator('details[open] pre').innerText());
+    await page.locator('#historyDetail .history-source-event summary').click();
+    const evidence = page.locator('#historyDetail pre').filter({hasText:'gate.requested'});
+    await evidence.waitFor();
+    const record=JSON.parse(await evidence.innerText());
     assert.equal(record.ask,'item-27');
     await event.click(); await page.locator('#historyResume').click();
     await page.getByRole('button',{name:'Back to Inbox'}).click();
@@ -247,7 +253,10 @@ async function firstVisit(page, input) {
   }
   assert.equal(await page.locator('#queueAsk').count(), 0);
   await choose(button('Inspect opening event'));
-  const payload = JSON.parse(await page.locator('#historyDetail details[open] pre').innerText());
+  await choose(page.locator('#historyDetail .history-source-event summary'));
+  const evidence = page.locator('#historyDetail pre').filter({hasText:'gate.requested'});
+  await evidence.waitFor();
+  const payload = JSON.parse(await evidence.innerText());
   assert.equal(payload.type, 'gate.requested');
   assert.equal(payload.detail, '/native/ios/Config');
   await choose(button('Back to Inbox'));

@@ -52,7 +52,9 @@ try {
         const selected=l('.history-event[aria-expanded="true"]');
         const position=Number(await selected.getAttribute('data-position'));
         assert.equal(position,expectedPosition);
-        assert.match(await l('#historySource').innerText(),new RegExp(' · '+key+' · '));
+        assert.equal(await l('#historyProject').innerText(),key);
+        assert.equal(await l('#historyDetail .history-source-event').getAttribute('open'),null);
+        await act(l('#historyDetail .history-source-event summary'));
         await l('#historyDetail pre').filter({hasText:'gate.resolved'}).waitFor();
         const payload=JSON.parse(await l('#historyDetail pre').textContent());
         assert.equal(payload.type,'gate.resolved');

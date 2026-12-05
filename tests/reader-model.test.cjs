@@ -13,6 +13,11 @@ test('the same raw usage drives exact comparison values and nearest-limit orderi
   assert.equal(metrics.tokens.text, '0 / 2,000 · 0%');
   assert.equal(metrics.tokens.used, 0);
   assert.equal(metrics.minutes.used, 1.5);
+  const time = reader.resourceFields.minutes;
+  assert.equal(time.compact(242 + 10.13 / 60), '4 h 2 min');
+  assert.equal(time.format(242 + 10.13 / 60), '242 min 10.13 s');
+  assert.equal(time.compact(.15), '<1 min');
+  assert.equal(time.compact(0), '0 min');
   assert.equal(metrics.agents.used, 0);
   assert.equal(metrics.minutes.limit, null);
   assert.match(metrics.minutes.text, /limit unset/i);
@@ -84,4 +89,22 @@ test('replay folds once for all lanes, preserves tied event positions and closed
   assert.deepEqual(reader.timeline({trace, applied: 0}, sim), []);
   const exact = reader.timeline({trace, applied: 4}, sim);
   assert.equal(exact.at(-1).type, 'gate.requested');
+});
+
+test('mission triage uses positive requests and recorded blockers, with unknown counts last', () => {
+  const {attention, matchesFilters, pressure, query} = require('../dist/reader-model.js');
+  const rows = [
+    {id: 'none', project: 'a', name: 'No requests', state: 'active', leadKey: 'cody', needs: 0, resources: {}},
+    {id: 'unknown', project: 'a', name: 'Partial log', state: 'active', needs: null, partial: true, resources: {}},
+    {id: 'paused', project: 'a', name: 'Paused work', state: 'planned', needs: 0, blocker: 'Project stopped'},
+    {id: 'review', project: 'b', name: 'Request', state: 'active', leadKey: 'cody', needs: 1},
+  ];
+  assert.deepEqual(rows.filter(attention).map(row => row.id), ['paused', 'review']);
+  assert.deepEqual(query(rows, {triage: true}).map(row => row.id), ['review', 'paused', 'none', 'unknown']);
+  assert.deepEqual(rows.filter(row => matchesFilters(row, {projectFilter: 'a', stateFilter: 'active', leadFilter: 'cody'})).map(row => row.id), ['none']);
+  assert.equal(pressure(rows[0]).text, 'No limit');
+  assert.equal(pressure(rows[1]).text, 'Unknown');
+  assert.equal(pressure({resources: {usd: {limit: 2, ratio: null}}}).text, 'Unknown');
+  assert.equal(pressure({resources: {usd: {limit: 2, ratio: 1}}}).text, '');
+  assert.equal(pressure({resources: {usd: {limit: 2, ratio: 1.001}}}).text, 'Over limit');
 });

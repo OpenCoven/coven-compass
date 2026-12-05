@@ -1,0 +1,69 @@
+/* Shared by native disclosures and buttons that expand a section in place. */
+:where(details > summary), button:where(.disclosure-control[aria-expanded]) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  min-block-size: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card-raised);
+  color: var(--foreground);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  list-style: none;
+}
+details > summary::marker { content: ''; }
+details > summary::-webkit-details-marker { display: none; }
+
+:is(details > summary, button.disclosure-control[aria-expanded])::after {
+  content: '+' / '';
+  flex: none;
+  inline-size: 10px;
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font: 500 14px/1 system-ui;
+  text-align: center;
+}
+:is(details[open] > summary, button.disclosure-control[aria-expanded="true"])::after {
+  content: '−' / '';
+}
+:where(details[open] > summary), button:where(.disclosure-control[aria-expanded="true"]) {
+  border-color: var(--border-strong);
+}
+:where(details > summary):hover, button:where(.disclosure-control[aria-expanded]):hover {
+  background: var(--well);
+}
+:is(details > summary, button.disclosure-control[aria-expanded]):focus-visible {
+  outline: 2px solid var(--primary-hi, var(--primary));
+  outline-offset: -2px;
+}
+
+.disclosure-preview {
+  min-inline-size: 0;
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font-size: .88em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+:is(details > summary, .disclosure-control) > .disclosure-preview {
+  text-align: end;
+}
+:is(details > summary, button.disclosure-control[aria-expanded]):has(> .disclosure-preview:not([hidden]))::after {
+  margin-inline-start: 0;
+}
+.request-other > button.disclosure-control {
+  inline-size: 100%;
+  font: inherit;
+  font-weight: 550;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  :where(details > summary, button.disclosure-control[aria-expanded]) { min-block-size: 44px; }
+}
+@media (forced-colors: active) {
+  :where(details > summary, button.disclosure-control[aria-expanded]) { border-color: ButtonText; }
+  :is(details > summary, button.disclosure-control[aria-expanded]):focus-visible { outline-color: Highlight; }
+}

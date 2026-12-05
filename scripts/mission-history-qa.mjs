@@ -74,6 +74,7 @@ try {
   async function inspect(n) { await activate(row(n)); return detail.innerText(); }
   assert.equal(await loc('#historyRange').isVisible(), false);
   await activate(loc('#historyRangeToggle'));
+  await activate(loc('#historyAdvanced summary'));
   const range = async (which, n) => {
     const input = loc('#history-' + which);
     if (keyboard) {
@@ -85,15 +86,21 @@ try {
   };
   await range('start', 1);
   await range('end', 2);
+  assert.ok(await row(9).isVisible(), 'draft bounds leave current results alone');
+  await activate(loc('#historyRangeApply'));
   assert.match(await inspect(2), /Cody joined the council/);
+  await activate(loc('#historyRangeToggle'));
   await activate(btn('Set end to current replay position'));
   assert.equal(await loc('#history-end').inputValue(), '9');
+  await activate(loc('#historyRangeApply'));
   assert.match(await inspect(9), /Release review → Publication review/);
-  await inspect(8); await activate(btn('End here'));
+  await inspect(8); await activate(btn('Set end'));
+  await activate(loc('#historyAdvanced summary'));
   await range('start', 4);
+  await activate(loc('#historyRangeApply'));
   assert.match(await inspect(5), /worker-1[\s\S]*No recorded agent → Draft notes \(draft\)/);
   assert.match(await inspect(6), /worker-1[\s\S]*Draft notes \(draft\) → Check sources \(check\)/);
-  assert.match(await inspect(7), /06:20:05Z[\s\S]*Approve publication[\s\S]*Waiting for decision/);
+  assert.match(await inspect(7), /Approve publication[\s\S]*Waiting for decision/);
   assert.match(await inspect(8), /Waiting for decision → Allowed/);
   assert.match(await inspect(7), /Active → Needs you/);
   assert.match(await inspect(8), /Needs you → Active/);
@@ -106,7 +113,7 @@ try {
   await activate(btn('Return to History'));
   assert.ok(await focused(pending));
   await inspect(6);
-  const disclosure = detail.locator('summary');
+  const disclosure = detail.locator('.history-source-event summary');
   await activate(disclosure);
   const payload = detail.locator('pre').filter({hasText:'agent.assigned'});
   await payload.waitFor();
@@ -132,8 +139,10 @@ try {
   const afterMap = await scroll();
   assert.ok(afterMap.every((value, i) => Math.abs(value - beforeMap[i]) < 2), 'history restores its scroll position');
   assert.deepEqual(await Promise.all(['start','end'].map(k => loc('#history-' + k).inputValue())), ['4','8']);
+  await activate(loc('#historyRangeToggle'));
   await activate(btn('Set start to current replay position'));
   assert.equal(await loc('#history-start').inputValue(), '6');
+  await activate(loc('#historyRangeApply'));
   assert.match(await loc('#historyRows').innerText(), /Decision recorded/);
   if (keyboard) await page.keyboard.press('Escape'); else await activate(btn('Close'));
   assert.ok(await focused(btn('History')));

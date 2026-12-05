@@ -67,7 +67,7 @@ h1,h2,h3,p,dl,dd{margin:0}
 .btn[aria-pressed="true"]{border-color:var(--primary);color:var(--primary)}
 .btn:disabled{opacity:.42;filter:none;transform:none}
 .chev{width:10px;height:10px;flex:none;transition:transform .2s}
-[aria-expanded="true"]>.chev,details[open]>summary .chev{transform:rotate(180deg)}
+[aria-expanded="true"]>.chev{transform:rotate(180deg)}
 .seg{display:flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:var(--radius);background:var(--background);box-shadow:var(--shadow-inset)}
 .seg button{min-height:26px;padding:0 11px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--muted-foreground);border:1px solid transparent;border-radius:calc(var(--radius) - 2px)}
 .seg button:hover{color:var(--foreground)}
@@ -101,9 +101,6 @@ h1,h2,h3,p,dl,dd{margin:0}
 @media (forced-colors:active){#stage:is(:focus-visible,:has(>#plan:focus-visible))::after{background:Highlight;forced-color-adjust:none}}
 #plan{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 .pill{position:relative}
-.pill summary{list-style:none}
-.pill summary::-webkit-details-marker{display:none}
-.pill summary b{font-weight:500;color:var(--primary)}
 .pill-body{position:absolute;left:0;top:calc(100% + 8px);width:min(300px,calc(100vw - 64px));padding:4px 14px}
 .pill-body.pad{padding:12px 14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .small{font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
@@ -226,7 +223,6 @@ h1,h2,h3,p,dl,dd{margin:0}
 .dot:hover{background:var(--card-raised)}
 .dot[aria-pressed="true"]{background:var(--card-raised);box-shadow:inset 0 0 0 1px var(--border-strong)}
 .fold summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--muted-foreground);border-radius:var(--radius)}
-.fold summary::-webkit-details-marker{display:none}
 .fold summary:hover{color:var(--foreground)}
 .fold dl{margin-top:8px}
 .i-agent,.pop{padding:11px 12px}
@@ -372,8 +368,9 @@ h1,h2,h3,p,dl,dd{margin:0}
 .btn.sm.icon{width:28px;padding:0}
 
 /* ================= Ward and Trace popovers ================= */
-.pill summary>svg:first-child{width:14px;height:14px;color:var(--muted-foreground)}
+.pill summary b{font-weight:500;color:var(--primary)}
 .pill summary .ok{width:6px;height:6px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.pill summary>svg:first-child{width:14px;height:14px;color:var(--muted-foreground)}
 .pill-body{width:min(340px,calc(100vw - 48px));padding:14px;display:flex;flex-direction:column;gap:13px;border:1px solid transparent;
   background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;animation:drop .18s cubic-bezier(.2,.8,.2,1);transform-origin:top left}
 .pill-body::before{content:"";position:absolute;left:24px;top:-5px;width:9px;height:9px;transform:rotate(45deg);background:var(--card-raised);border-left:1px solid var(--border-strong);border-top:1px solid var(--border-strong)}
@@ -624,7 +621,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .pill[open]>summary.btn{background:rgba(255,255,255,.085)}
 .pill>summary .m{font-weight:400;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .pill>summary .m:empty{display:none}
-.pill>summary .chev{color:var(--subtle)}
 .pill>summary .nm{max-width:20ch;overflow:hidden;text-overflow:ellipsis}
 .pill>summary .qd{width:5px;height:5px;border-radius:50%;background:var(--attention);box-shadow:0 0 0 3px var(--attention-halo)}
 .crumb-sep{color:var(--subtle);font-size:calc(13px * var(--fs,1) * var(--fsl,1));-webkit-user-select:none;user-select:none}
@@ -642,14 +638,11 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .dr{border-top:1px solid var(--border)}
 .dr:first-child{border-top:0}
 .dr>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:calc(38px * var(--fs,1));padding:0 12px 0 14px;cursor:pointer;font-size:calc(13px * var(--fs,1) * var(--fsl,1));transition:background-color .12s}
-.dr>summary::-webkit-details-marker{display:none}
 .dr>summary:hover{background:rgba(255,255,255,.035)}
 .dr-k{flex:none}
 .dr-v{flex:1;min-width:0;text-align:right;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;transition:opacity .15s}
 .dr-v.q{color:var(--attention);font-weight:500}
 .dr[open]>summary .dr-v.pv{opacity:0}
-.dr>summary .chev{color:var(--subtle);transform:rotate(-90deg)}
-.dr[open]>summary .chev{transform:rotate(0deg)}
 .dr-b{display:flex;flex-direction:column;gap:9px;padding:0 14px 13px;animation:fade .2s ease-out}
 .dr-b ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
 .dr-b li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:calc(26px * var(--fs,1));font-size:calc(13px * var(--fs,1) * var(--fsl,1))}
@@ -743,8 +736,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .n-age{font-family:var(--f-mono);font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));color:var(--subtle);white-space:nowrap}
 .n-m{grid-column:2/4;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n-m b{font-weight:500;color:var(--hue,var(--foreground))}
-.nrow>.chev{grid-row:1/3;grid-column:4;color:var(--subtle);transform:rotate(-90deg)}
-.nrow[aria-expanded="true"]>.chev{transform:rotate(0deg)}
+.nrow::after{grid-row:1/3;grid-column:4}
 @keyframes nflash{from{background:var(--primary-soft)}}
 .nrow.flash{animation:nflash 1.3s ease-out}
 .cf{position:absolute;left:8px;right:8px;z-index:4;border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
@@ -791,14 +783,11 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 /* ================= trace: peek at an event, read and change its JSON ================= */
 .evs{display:flex;flex-direction:column}
 .ev>summary{list-style:none;display:flex;align-items:center;gap:9px;min-height:calc(28px * var(--fs,1));margin:0 -6px;padding:0 6px;border-radius:calc(var(--radius) - 1px);cursor:pointer;transition:background-color .12s}
-.ev>summary::-webkit-details-marker{display:none}
 .ev>summary:hover,.ev[open]>summary{background:rgba(255,255,255,.05)}
 .ev-t{flex:none;font-family:var(--f-mono);font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
 .ev-k{flex:1;min-width:0;font-family:var(--f-mono);font-size:calc(11.5px * var(--fs,1) * var(--fsl,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev.q .ev-k{color:var(--attention)}
 .ev-w{flex:none;max-width:10ch;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ev>summary .chev{color:var(--subtle);transform:rotate(-90deg)}
-.ev[open]>summary .chev{transform:rotate(0deg)}
 @media (pointer:coarse){.ev>summary{min-height:40px}}
 .je-w{display:flex;flex-direction:column;gap:7px;margin:5px 0 9px}
 .je{position:relative;border-radius:var(--radius);background:var(--well);box-shadow:var(--shadow-inset);outline:1px solid transparent;transition:outline-color .15s}
@@ -875,7 +864,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .ctl button:disabled{opacity:.4;background:none}
 .ctl button+button{position:relative}
 .ctl:not(.vsw) button+button::before{content:"";position:absolute;left:-1.5px;top:5px;bottom:5px;width:1px;background:var(--border)}
-.ctl #footBtn span{font-family:var(--f-mono);font-size:calc(11.5px * var(--fs,1) * var(--fsl,1));font-weight:400;padding-right:2px}
+.ctl #footClock{font-family:var(--f-mono);font-size:calc(11.5px * var(--fs,1) * var(--fsl,1));font-weight:400;padding-right:2px}
 /* the camera switcher shows icons; a name opens beside the one in use, or under the pointer */
 .vsw button span{display:inline-block;max-width:0;margin-left:-6px;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .24s cubic-bezier(.2,.8,.2,1),margin-left .24s cubic-bezier(.2,.8,.2,1),opacity .18s}
 .vsw button:hover span,.vsw button:focus-visible span,.vsw button[aria-pressed="true"] span{max-width:5em;margin-left:0;opacity:1}
@@ -903,7 +892,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 #ward>summary>svg:first-child{color:var(--primary)}
 #ward>summary.q>svg:first-child{color:var(--attention)}
 .pill>summary .m.q{font-weight:500;color:var(--attention)}
-#ward>summary .chev{display:none}
 /* the trace shows its rhythm: activity over time, dimmed past the playhead, the newest bar breathing while live */
 .spark{display:inline-flex;align-items:flex-end;gap:1.5px;height:13px}
 .spark i{width:2px;min-height:2px;border-radius:1px;background:var(--primary);transition:opacity .2s}
@@ -1051,7 +1039,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .n-v{grid-column:3;grid-row:2;justify-self:end;font-family:var(--f-mono);font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));color:var(--attention);white-space:nowrap}
 .nitem .n-age{justify-self:end;align-self:start;padding-top:3px}
 .nitem .n-t{white-space:normal;text-wrap:balance}
-.nitem .nrow>.chev{align-self:center}
 .notif .nitem .cf{margin:0;border:0;border-radius:0;background:none;box-shadow:none;animation:fade .18s ease-out}
 .cf-l{padding:4px 12px 10px calc(46px * var(--fs,1))}
 .cf-l p{margin:0;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));line-height:1.45;color:var(--muted-foreground);text-wrap:pretty}
@@ -1122,9 +1109,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .rd-t{min-width:0;font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rd-m{min-width:0;font-size:calc(11.5px * var(--fs,1) * var(--fsl,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rd-h.fold .rd-m{grid-column:2/4}
-.rd-h.fold>.chev{grid-row:1/3;grid-column:4;transform:rotate(-90deg)}
-.rd-h>.chev{color:var(--subtle)}
-.rd-h[aria-expanded="true"]>.chev{transform:rotate(180deg)}
 .rd-d{display:inline-flex;align-items:center}
 .rd-d i{width:7px;height:7px;margin-left:-2px;border-radius:50%;border:1px solid var(--hue,var(--primary));background:var(--card)}
 .rd-d i.in{background:var(--hue,var(--primary))}
@@ -1156,11 +1140,8 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .fm-list{display:flex;flex-direction:column}
 .fm{border-bottom:1px solid var(--border)}
 .fm>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto 10px;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;list-style:none;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));transition:background-color .12s}
-.fm>summary::-webkit-details-marker{display:none}
 .fm>summary:hover{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
 .fm[open]>summary{box-shadow:0 1px 0 var(--border)}
-.fm>summary>.chev{color:var(--subtle);transform:rotate(-90deg);transition:transform .15s}
-.fm[open]>summary>.chev{transform:none}
 .fm-s{display:flex;flex-direction:column;min-width:0;gap:1px}
 .fm-s b{font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--hue,var(--foreground))}
 .fm-s span{font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1206,7 +1187,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .plan-head>.stop-pop{right:10px;top:calc(100% + 6px);z-index:9}
 .key-fs{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 @container left (max-width:1240px){.live-ctl .summary{display:none}}
-@container left (max-width:1120px){.ctl .attn .w,#stopTxt,#traceKind{display:none}.ctl .stopb.on #stopTxt{display:inline}.plan-head,.plan-head .view{gap:4px}}
+@container left (max-width:1120px){.ctl .attn .w,#traceKind{display:none}.plan-head,.plan-head .view{gap:4px}}
 @container left (max-width:1010px){.pill>summary .nm{max-width:10ch}#misN,.vsw button span{display:none}}
 @container left (max-width:900px){.plan-head{flex-wrap:wrap}.plan-head .view{display:contents}}
 
@@ -1243,8 +1224,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .round .rd-h:hover{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04)),var(--surface-hi)}
 .round .rd-h .rd-i{grid-row:1/3}
 .round .rd-h .rd-m{grid-column:2/5}
-.round .rd-h>.chev{grid-row:1/3;grid-column:5;transform:rotate(-90deg);transition:transform .15s;color:var(--muted-foreground)}
-.round .rd-h[aria-expanded="true"]>.chev{transform:none}
+.round .rd-h::after{grid-row:1/3;grid-column:5}
 .rd-x{font-size:calc(11.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .rd-h:hover .rd-x{color:var(--foreground)}
 .rd-bar{display:block;height:2px;border-radius:0}
@@ -1254,12 +1234,10 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .rd-end{display:inline-flex;align-items:center;justify-content:center;gap:6px;align-self:center;min-height:26px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .rd-end .chev{transform:rotate(180deg)}
 .rd-end:hover{color:var(--foreground);border-color:var(--border-strong)}
-@media (prefers-reduced-motion:reduce){.round .rd-h>.chev{transition:none}}
 
 /* ================= the top row speaks in icons; the key is a dialog with a compartment per kind of meaning ================= */
 .ctl .attn .w{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-#stopTxt{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-.ctl .stopb.on #stopTxt{display:inline}
+
 .ctl .attn,.ctl .stopb,.ctl .live-btn{padding:0 7px}
 .ctl .live-btn i{width:8px;height:8px}
 .ctl .live-btn[aria-pressed="false"] i{background:none;box-shadow:inset 0 0 0 1.5px var(--attention)}
@@ -1581,10 +1559,11 @@ body.atlas-enhanced #missionEditor > #empty {
 <link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="priority-approval.css">
 <link rel="stylesheet" href="project-evidence.css">
-<link rel="stylesheet" href="atlas.css?v=ui-polish-2">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-4">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
+<link rel="stylesheet" href="disclosure.css">
 <link rel="stylesheet" href="modal-surfaces.css">
 </head><body>
 <p id="briefStorageWarning" class="brief-storage-warning" role="alert" hidden></p>
@@ -1598,31 +1577,31 @@ body.atlas-enhanced #missionEditor > #empty {
         <div class="plan-head" id="workspaceBar">
           <div class="workspace-urgent">
             <div class="ctl need-ctl"><button class="attn" type="button" id="needBtn" aria-pressed="false" aria-controls="notif" hidden><span class="in-i" id="needIc"></span><span id="needTxt"></span></button></div>
-            <div class="ctl stop-ctl"><button class="stopb" type="button" id="stopBtn" aria-expanded="false" aria-controls="stopPop" hidden><i></i><span id="stopTxt">Stop</span></button></div>
+            <div class="ctl stop-ctl"><button class="stopb disclosure-control" type="button" id="stopBtn" aria-expanded="false" aria-controls="stopPop" hidden><i></i><span id="stopTxt">Stop</span></button></div>
           </div>
           <details class="workspace-tools" id="workspaceTools">
             <summary title="Project tools" aria-label="Project tools">Tools</summary>
             <div class="workspace-utilities">
           <div class="ctl crumb">
           <details class="pill" id="proj">
-            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3v9h4V9h2v3h4V3h-2v2H8V3H6v2H4V3Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr">Project: </span><span class="nm" id="projName"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3v9h4V9h2v3h4V3h-2v2H8V3H6v2H4V3Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr">Project: </span><span class="nm" id="projName"></span></summary>
             <div class="pill-body glass" id="projBody"></div>
           </details>
           <span class="crumb-sep" id="crumbSep" aria-hidden="true">/</span>
           <details class="pill" id="mis">
-            <summary class="btn"><span class="sr">Mission: </span><span class="cdots" id="misDots" aria-hidden="true"></span><span class="nm" id="misName">All</span><span class="m" id="misN"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><span class="sr">Mission: </span><span class="cdots" id="misDots" aria-hidden="true"></span><span class="nm" id="misName">All</span><span class="m" id="misN"></span></summary>
             <div class="pill-body glass" id="misBody"></div>
           </details>
           </div>
           <div class="ctl" id="wardCtl">
           <details class="pill" id="ward">
-            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2l4 1.5v3.2c0 2.4-1.6 4.3-4 5.3-2.4-1-4-2.9-4-5.3V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Ward</span><span class="m q" id="wardN"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2l4 1.5v3.2c0 2.4-1.6 4.3-4 5.3-2.4-1-4-2.9-4-5.3V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Ward</span><span class="m q" id="wardN"></span></summary>
             <div class="pill-body glass" id="wardBody"></div>
           </details>
           </div>
           <div class="ctl">
           <details class="pill" id="traceBox">
-            <summary class="btn"><span class="spark" id="traceSpark" aria-hidden="true"></span><span>Trace</span><span class="m" id="traceKind"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <summary class="btn"><span class="spark" id="traceSpark" aria-hidden="true"></span><span>Trace</span><span class="m" id="traceKind"></span></summary>
             <div class="pill-body glass" id="traceBody" popover="manual">
               <div class="trace-heading"><span data-i="pulse"></span><h2>Trace</h2><span id="traceChip"></span><button type="button" id="traceClose" aria-label="Close trace" title="Close trace">×</button></div>
               <div class="trace-nav" role="group" aria-label="Trace view">
@@ -1670,7 +1649,7 @@ body.atlas-enhanced #missionEditor > #empty {
             </div>
             <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="keyModal" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
             <div class="ctl"><button type="button" id="lock" aria-pressed="false" aria-label="Lock the view"></button></div>
-            <div class="ctl"><button type="button" id="footBtn" aria-pressed="true" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span id="footClock" hidden></span></button></div>
+            <div class="ctl"><button type="button" id="footBtn" class="disclosure-control" aria-expanded="true" aria-controls="timeline leads" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span>Timeline</span><span id="footClock" class="disclosure-preview" hidden></span></button></div>
           </div>
             </div>
           </details>
@@ -1723,7 +1702,7 @@ body.atlas-enhanced #missionEditor > #empty {
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="nm-context"><span aria-hidden="true" id="nmContextIcon"></span><span class="hd-m" id="emptyName"></span></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close mission form" hidden>×</button></div>
               <div class="mobile-form-body">
-              <div class="nm-sec">
+              <div class="nm-sec" id="nmNameSec">
                 <label class="nm-l nm-name-label" for="nmName">Mission name <span>Required</span></label>
                 <div class="field nm-f"><input id="nmName" type="text" maxlength="60" required placeholder="e.g. Draft the release brief" enterkeyhint="done"></div>
               </div>
@@ -1735,7 +1714,7 @@ body.atlas-enhanced #missionEditor > #empty {
               </div>
               <div class="nm-sec nm-settings"><div class="nm-section-head"><h3 class="nm-l">Mission brief</h3><button class="btn sm" id="nmCustomize" type="button" aria-haspopup="dialog" aria-controls="nmBrief" aria-expanded="false">Customize</button></div><div id="nmPreview"><b id="nmOutput"></b><span id="nmLimits"></span></div><div class="nm-rows" id="nmBrief" hidden></div></div>
               </div>
-              <div class="em-act"><span class="nm-foot" id="nmFoot" role="status"></span><button class="btn pri" aria-describedby="nmFoot" id="raise" type="submit">Create mission</button></div>
+              <div class="em-act"><span class="nm-foot" id="nmFoot" role="status"></span><button class="btn sm" id="nmCriteriaIssues" type="button" hidden>Review errors</button><button class="btn pri" aria-describedby="nmFoot" id="raise" type="submit">Create mission</button></div>
             </form>
             <div class="plates" id="notes"></div>
             <div class="lcard glass" id="lcard" role="group" aria-label="Selection" hidden></div>
@@ -1753,7 +1732,7 @@ body.atlas-enhanced #missionEditor > #empty {
           <span class="clock" id="clock"></span>
           <button class="btn ghost" type="button" id="speed" aria-label="Replay speed">30×</button>
           <button type="button" class="live-btn" id="live" aria-pressed="true"><i aria-hidden="true"></i><span>Live</span></button>
-          <button class="btn icon ghost" type="button" id="footHide" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="btn ghost" type="button" id="footHide" aria-label="Hide the timeline and missions">Hide timeline</button>
         </div>
       </div>
       <div class="leads" id="leads" aria-label="Missions"></div>
@@ -1803,26 +1782,39 @@ body.atlas-enhanced #missionEditor > #empty {
   <div class="project-evidence-body">
     <dl id="projectEvidenceCounts"><div><dt>Missions</dt><dd id="projectEvidenceMissions"></dd></div><div><dt>Delegated agents</dt><dd id="projectEvidenceAgents"></dd></div></dl>
     <p id="projectEvidenceSource"></p>
-    <section><h3>Blockers</h3><ul id="projectEvidenceBlockers"></ul></section>
-    <section><h3>Agent marks</h3><p id="projectEvidenceNoMarks">No agent marks in the available records.</p><div id="projectEvidenceMarks"></div></section>
+    <section class="evidence-blockers"><div class="evidence-section-head"><h3>Blockers</h3><span id="projectEvidencePending"></span></div><ul id="projectEvidenceBlockers"></ul></section>
+    <section class="evidence-agents">
+      <div class="evidence-section-head"><h3>Agents</h3><span id="projectEvidenceResult" role="status"></span></div>
+      <label class="evidence-search"><span class="sr">Find agents</span><input type="search" id="projectEvidenceSearch" placeholder="Find agents" autocomplete="off"></label>
+      <p id="projectEvidenceNoMarks">No agent marks in the available records.</p>
+      <div id="projectEvidenceMarks"></div>
+    </section>
   </div>
 </dialog>
 
 <dialog id="missionHistory" aria-labelledby="historyLabel historyTitle" aria-describedby="historySource">
   <header class="history-heading">
-    <div><span id="historyLabel">Mission history</span><h2 id="historyTitle" tabindex="-1"></h2></div>
+    <div><span id="historyLabel">Mission history</span><h2 id="historyTitle" tabindex="-1"></h2><p id="historyProject"></p></div>
     <button class="btn" type="button" id="historyClose">Close</button>
   </header>
   <div class="history-content">
     <div class="history-context"><p id="historySource"></p><details class="history-import"><summary>Recording source<small class="disclosure-preview">Change recording</small></summary><button class="btn" type="button" id="historyLoad">Load recording</button><input hidden type="file" id="historyFile" accept=".jsonl,.ndjson,.json,.txt"></details></div>
     <p id="historyWarning" hidden></p><p id="historyError" role="alert" hidden></p>
-    <div class="history-toolbar"><p id="historyCount" role="status"></p><button class="btn" id="historyRangeToggle" aria-expanded="false" aria-controls="historyRange">Edit range</button></div>
+    <div class="history-toolbar"><p id="historyCount" role="status"></p><button class="btn disclosure-control" id="historyRangeToggle" aria-expanded="false" aria-controls="historyRange"><span>Range</span><small id="historyRangeSummary" class="disclosure-preview"></small></button></div>
     <section id="historyRange" hidden aria-label="Comparison range">
-      <p>Includes events after the start and through the end, in recording order.</p>
+      <p>The start event is excluded and the end event is included.</p>
       <div class="history-range">
-        <div><label for="history-start">After event</label><input id="history-start" type="number" min="0" step="1" aria-describedby="history-start-note"><small id="history-start-note"></small><button class="btn sm" id="history-start-cursor" type="button" aria-label="Set start to current replay position">Use current position</button></div>
-        <div><label for="history-end">Through event</label><input id="history-end" type="number" min="0" step="1" aria-describedby="history-end-note"><small id="history-end-note"></small><button class="btn sm" id="history-end-cursor" type="button" aria-label="Set end to current replay position">Use current position</button></div>
+        <div><strong>Start</strong><span id="history-start-note"></span><button class="btn sm" id="history-start-cursor" type="button" aria-label="Set start to current replay position">Use replay position</button></div>
+        <div><strong>End</strong><span id="history-end-note"></span><button class="btn sm" id="history-end-cursor" type="button" aria-label="Set end to current replay position">Use replay position</button></div>
       </div>
+      <details id="historyAdvanced"><summary>Event numbers<small class="disclosure-preview">Edit exact bounds</small></summary>
+        <div class="history-range">
+          <label>After event <input id="history-start" type="number" min="0" step="1" aria-describedby="history-start-note"></label>
+          <label>Through event <input id="history-end" type="number" min="0" step="1" aria-describedby="history-end-note"></label>
+        </div>
+      </details>
+      <p id="historyRangeError" role="alert" hidden></p>
+      <div class="history-range-actions"><button type="button" class="btn sm" id="historyRangeReset">Entire recording</button><button type="button" class="btn pri" id="historyRangeApply">Apply range</button></div>
     </section>
     <div class="history-workspace">
       <div class="history-feed"><ol id="historyRows" aria-label="Mission events"></ol>
@@ -1929,6 +1921,7 @@ body.atlas-enhanced #missionEditor > #empty {
   </section>
 </div>
 
+<script src="modal-dismiss.js"></script>
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
 <script src="mobile-ui.js?v=mission-editor-1"></script>
@@ -1950,6 +1943,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="familiar-relationships.js"></script>
 <script src="reader-model.js"></script>
 <script src="reader-navigation.js"></script>
+<script src="event-presentation.js"></script>
 <script src="reader-views.js"></script>
 <script src="mission-history.js"></script>
 <script src="mission-history-ui.js"></script>
@@ -4762,7 +4756,7 @@ function syncInspect(force) {
     }
     box.appendChild(sec);
     if (c.fam) {
-      const f = fam(c.fam), wd = html('details', 'fold'), sm = html('summary'), dl = html('dl'); sm.innerHTML = 'Ward' + CHEV;
+      const f = fam(c.fam), wd = html('details', 'fold'), sm = html('summary'), dl = html('dl'); sm.textContent = 'Ward';
       [['Allowed without asking', f.may], ['Requires approval', f.must]].forEach(([k, v]) => { const r = html('div', 'kv'); r.append(html('dt', null, k), html('dd', null, v)); dl.appendChild(r); });
       wd.append(sm, dl); box.appendChild(wd);
     }
@@ -4931,7 +4925,7 @@ let wardSig = '', traceSig = '';
 const hd = (title, meta, status, icon, tone) => { const h = html('div', 'hd'); if (icon) { const ic = html('span', 'hd-i' + (tone ? ' ' + tone : '')); ic.innerHTML = ICON[icon]; h.appendChild(ic); } h.append(html('span', 'hd-t', title), html('span', 'hd-m', meta || '')); if (status) h.appendChild(html('span', 'hd-s ' + status[1], status[0])); return h; };
 const dr = (key, label, value, body, o = {}) => {
   const d = html('details', 'dr' + (o.tone ? ' t-' + o.tone : '')), sm = html('summary'), b = html('div', 'dr-b'), ic = html('span', 'dr-i'); d.dataset.k = key; ic.innerHTML = ICON[o.icon] || '';
-  sm.append(ic, html('span', 'dr-k', label), html('span', 'dr-v' + (o.cls ? ' ' + o.cls : ''), value)); sm.insertAdjacentHTML('beforeend', ICON.chev);
+  sm.append(ic, html('span', 'dr-k', label), html('span', 'dr-v' + (o.cls ? ' ' + o.cls : ''), value));
   b.append(...body); d.append(sm, b); d.open = !!o.open; return d;
 };
 const ul = (items, cls) => { const u = html('ul'); items.forEach(t => u.appendChild(html('li', cls, t))); return u; };
@@ -5120,7 +5114,7 @@ function eventRow(c, e) {
   copy.appendChild(html('strong', null, missionHistory.eventTitle(e)));
   if (subject) copy.appendChild(html('span', null, String(subject)));
   sm.append(copy, html('time', 'ev-t', hms(e.t)));
-  sm.insertAdjacentHTML('beforeend', ICON.chev); d.appendChild(sm);
+  d.appendChild(sm);
   d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.je-w')) d.appendChild(jsonEditor(c, e)); });
   return d;
 }
@@ -5304,7 +5298,7 @@ function requestConfirmation(c, q, fromQueue = false) {
   } else pop.append(lead, refs, foot);
   if (ok) {
     const other = html('div', 'request-other');
-    const summary = html('button', 'modal-disclosure', 'Other response');
+    const summary = html('button', 'disclosure-control', 'Other response');
     const hint = html('span', 'disclosure-preview'), panel = html('div', 'reply-editor');
     summary.type = 'button';
     panel.id = pop.id + '-reply-' + encodeURIComponent(q.id);
@@ -5362,12 +5356,11 @@ function drawNeeds() {
   const age = q => { const m = Math.max(0, Math.round((w.t - q.t) / 60000)); return m ? `${m} min` : 'now'; };
   const item = q => {
     const M = w.missions.get(q.mission), f = fam(q.fam), on = c.expanded.has(q.id), x = requestCap(w, q);
-    const wrap = html('div', 'nitem' + (on ? ' open' : '')), e = html('button', 'nrow'), ic = html('span', 'n-ic'), m = html('span', 'n-m');
+    const wrap = html('div', 'nitem' + (on ? ' open' : '')), e = html('button', 'nrow disclosure-control'), ic = html('span', 'n-ic'), m = html('span', 'n-m');
     wrap.style.setProperty('--hue', f.hue); e.type = 'button'; ic.innerHTML = ICON[kindOf(q.title)]; e.setAttribute('aria-expanded', String(on));
     m.append(html('b', null, f.name), ' · ', setMissionName(html('span'), M ? M.name : 'No mission'));
     e.append(ic, html('span', 'n-t', x ? `Go past ${capText(x.k, x.max)}` : q.title), html('span', 'n-age', age(q)), m);
     if (x) e.appendChild(html('span', 'n-v', `${fmtN(x.k, x.used)} used`));
-    e.insertAdjacentHTML('beforeend', CHEV);
     e.addEventListener('click', () => { const was = c.expanded.has(q.id); c.expanded.clear(); if (!was) { c.expanded.add(q.id); raiseNote(q.id); } drawNeeds(); const n = needEls.get(q.id); if (n) n.focus(); });
     const hot = v => q.agents.forEach(id => { const s2 = sc.agents.get(id); if (s2) s2.el.classList.toggle('is-hot', v); });
     e.addEventListener('mouseenter', () => hot(true)); e.addEventListener('mouseleave', () => hot(false));
@@ -5505,7 +5498,7 @@ function drawFams(focusId) {
     const f = FAM[k], d = html('details', 'fm'), sm = html('summary'), body = html('div', 'fm-b'); d.style.setProperty('--hue', f.hue); d.open = famsOpen.has(k);
     const seats = [...c.world.missions.values()].filter(m => m.seats.includes(k)).length, n = countOf(c.world, a => a.fam === k), meta = html('span', 'fm-s');
     meta.append(html('b', null, f.name), html('span', null, f.roles.join(' · ')));
-    sm.innerHTML = avatar(k); sm.append(meta, html('span', 'fm-l', seats ? `${plural(seats, 'council')} · ${n}` : 'Not seated here')); sm.insertAdjacentHTML('beforeend', CHEV);
+    sm.innerHTML = avatar(k); sm.append(meta, html('span', 'fm-l', seats ? `${plural(seats, 'council')} · ${n}` : 'Not seated here'));
     d.addEventListener('toggle', () => { if (d.open) famsOpen.add(k); else famsOpen.delete(k); });
     const swap = (key, v) => { const other = Object.keys(FAM_DEF).find(x => x !== k && FAM[x][key] === v); if (other) FAM[other][key] = f[key]; f[key] = v; };
     const picked = key => { famSec[k] = null; famChanged(`s-${k}-${key}`); };          // a choice is made: the section folds and its row shows the result
@@ -5513,7 +5506,7 @@ function drawFams(focusId) {
       const s2 = html('details', 'dr fm-dr'), sm2 = html('summary'), b2 = html('div', 'dr-b flush'), mk = html('span', 'dr-i fm-mk');
       if (typeof mark === 'string') mk.innerHTML = mark; else mk.appendChild(mark);
       sm2.dataset.id = `s-${k}-${key}`; s2.open = famSec[k] === key;
-      sm2.append(mk, html('span', 'dr-k', label), html('span', 'dr-v', value)); sm2.insertAdjacentHTML('beforeend', ICON.chev);
+      sm2.append(mk, html('span', 'dr-k', label), html('span', 'dr-v', value));
       s2.addEventListener('toggle', () => { if (s2.open) { famSec[k] = key; body.querySelectorAll('.fm-dr[open]').forEach(o => { if (o !== s2) o.open = false; }); } else if (famSec[k] === key) famSec[k] = null; });
       fill(b2); s2.append(sm2, b2); body.appendChild(s2);
     };
@@ -5674,12 +5667,12 @@ function drawStream() {
     const who = [...new Set(r.targets.map(x => x.familiar))], label = routeLabel(w, r), open = shown.has(r.id) ? shown.get(r.id) : !r.done;
     const wait = r.done ? [] : r.targets.filter(tg => !reps.some(x => x.from === tg.familiar && x.mission === tg.mission && (x.agent || '') === (tg.agent || '')));
     // one header, in the same place whether the round is open or closed: click it to show or hide what is under it
-    const g = html('div', 'round' + (r.done ? '' : ' live') + (open ? ' open' : '')), head = html('button', 'rd-h'), ic = html('span', 'rd-i'), dots = html('span', 'rd-d'), tg2 = html('span', 'rd-x', open ? 'Hide' : 'Show');
+    const g = html('div', 'round' + (r.done ? '' : ' live') + (open ? ' open' : '')), head = html('button', 'rd-h disclosure-control'), ic = html('span', 'rd-i'), dots = html('span', 'rd-d'), tg2 = html('span', 'rd-x', open ? 'Hide' : 'Show');
     head.type = 'button'; head.dataset.r = r.id; head.setAttribute('aria-expanded', String(open)); ic.innerHTML = ICON[ROUTE[r.mode]];
     who.slice(0, 5).forEach(k => { const d = html('i'); d.style.setProperty('--hue', fam(k).hue); if (r.done || reps.some(x => x.from === k)) d.className = 'in'; dots.appendChild(d); });
     const meta = r.done ? `${r.mode === 'broadcast' ? 'Broadcast to' : 'To'} ${label} · ${reps.length} ${reps.length === 1 ? 'reply' : 'replies'} · ${hm(r.t)}`
       : wait.length ? `${n - wait.length} of ${n} replied · waiting on ${[...new Set(wait.map(tg => tg.agent || (who.length === 1 ? (w.missions.get(tg.mission) || {name: fam(tg.familiar).name}).name : fam(tg.familiar).name)))].slice(0, 3).join(', ')}${wait.length > 3 ? '…' : ''}` : 'Everyone has replied';
-    head.append(ic, html('span', 'rd-t', you ? you.text : 'A round'), dots, tg2, html('span', 'rd-m', meta)); head.insertAdjacentHTML('beforeend', CHEV);
+    head.append(ic, html('span', 'rd-t', you ? you.text : 'A round'), dots, tg2, html('span', 'rd-m', meta));
     head.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} this round: ${you ? you.text : ''}. ${meta}`);
     head.addEventListener('click', () => flip(r.id, !open)); g.appendChild(head);
     if (!r.done) { const mt = html('span', 'meter rd-bar'), bar = html('i'); bar.style.width = (n ? (n - wait.length) / n * 100 : 0) + '%'; mt.appendChild(bar); g.appendChild(mt); }
@@ -5942,6 +5935,7 @@ function drawBriefForm(focusId) {
     nm.open = event.currentTarget.closest('details').dataset.k;
     fn(); nm.briefTouched = true;
     if (!id.startsWith('tp-')) nm.tplEdited = true;
+    else nm.successSections?.clear();
     closeBrief(nm.brief); drawBriefForm(id); drawNew();
   };
   const tog = (id, label, on, fn) => { const x = html('button', 'tg', label); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', String(on)); x.addEventListener('click', again(id, fn)); return x; };
@@ -6090,7 +6084,7 @@ function drawBriefForm(focusId) {
   }));
   row('cap', 'cap', 'q', 'Resource limits', Object.keys(b.atMost).map(k => capText(k, b.atMost[k])).join(' · '), Object.keys(CAP).map(k => step('cp-' + k, CAP[k][0], k, b.atMost[k], CAP[k][1], CAP[k][2], v => { b.atMost[k] = v; })));
   group('Review and completion');
-  row('measure', 'gauge', '', 'Success measures', b.measure.length ? b.measure.map(k => MEASURE[k].toLowerCase()).join(', ') : 'Nothing', [tgs('', Object.keys(MEASURE).map(k => tog('m-' + k, MEASURE[k], b.measure.includes(k), () => flip(b.measure, k))))]);
+  row('measure', 'gauge', '', 'Reporting metrics', b.measure.length ? b.measure.map(k => MEASURE[k]).join(' · ') : 'None selected', [tgs('', Object.keys(MEASURE).map(k => tog('m-' + k, MEASURE[k], b.measure.includes(k), () => flip(b.measure, k))))]);
   const output = b.deliver.map(artText).join(' · ') || 'No deliverables set';
   const template = tplLabel() || 'Custom brief';
   const limits = ['minutes', 'usd'].filter(key => b.atMost[key]).map(key => capText(key, b.atMost[key])).join(' · ');
@@ -6111,6 +6105,15 @@ function drawBriefForm(focusId) {
     entry.append(html('dt', null, label), value);
     facts.appendChild(entry);
   }
+  if (window.CovenBriefPolicy) {
+    const rule = html('details', 'nm-completion'), summary = html('summary');
+    const status = html('span', 'disclosure-preview'); status.id = 'nmRuleStatus';
+    summary.append(html('b', null, 'Completion rule'), status);
+    const done = html('ul', 'bp-form-summary'); done.id = 'nmDone';
+    rule.open = !!nm.ruleOpen;
+    rule.addEventListener('toggle', () => { if (box.contains(rule)) nm.ruleOpen = rule.open; });
+    rule.append(summary, done); section.prepend(rule); drawDone();
+  }
   if (window.CovenBriefPolicyEditor) section.appendChild(window.CovenBriefPolicyEditor.render(document, b, () => {
     nm.briefTouched = true; nm.tplEdited = true;
     const label = tplLabel() || 'Custom brief';
@@ -6118,16 +6121,7 @@ function drawBriefForm(focusId) {
     box.querySelector('[data-k="tpl"] .dr-v').textContent = label;
     refreshTemplateSave();
     drawDone(); drawNew();
-  }));
-  if (window.CovenBriefPolicy) {
-    const rule = html('details', 'nm-completion'), summary = html('summary');
-    const status = html('span'); status.id = 'nmRuleStatus';
-    summary.append(html('b', null, 'Completion rule'), status);
-    const done = html('ul', 'bp-form-summary'); done.id = 'nmDone';
-    rule.open = !!nm.ruleOpen;
-    rule.addEventListener('toggle', () => { if (box.contains(rule)) nm.ruleOpen = rule.open; });
-    rule.append(summary, done); section.appendChild(rule); drawDone();
-  }
+  }, undefined, nm.successSections));
   if (focusId) {
     const el = box.querySelector(`[data-id="${focusId}"]`);
     const target = el?.disabled ? el.closest('.stp-controls')?.querySelector('button:enabled') : el;
@@ -6143,6 +6137,7 @@ function drawDone() {
     evidence.replaceChildren(html('b', null, 'Required evidence'), ...lines.map(line => html('p', null, line)));
   }
   const policy = BP.fromBrief(nm.brief, {deliver: artText, floor: floorText});
+  $('nmRuleStatus').dataset.invalid = String(!policy);
   $('nmRuleStatus').textContent = policy ? [plural(policy.required.length, 'condition'), policy.rubric && 'quality rubric', policy.targets.length && 'outcome target'].filter(Boolean).join(' · ') : 'Criteria need attention';
   done.replaceChildren(...BP.summaryClauses(policy).map(clause => html('li', null, clause)));
 }
@@ -6176,17 +6171,18 @@ function drawNew() {
   syncMissionEditor();
   if (!show) return;
   $('nmLeadL').textContent = nm.match && nm.match.k === nm.lead && !nm.leadTouched ? `Mission lead · suggested for “${nm.match.words[0]}”` : 'Mission lead';
-  $('nmTitle').textContent = EM ? 'Edit brief' : 'New mission'; $('raise').textContent = EM ? 'Save brief' : 'Create mission'; $('nmLeadSec').hidden = !!EM;
+  $('nmTitle').textContent = EM ? 'Edit brief' : 'New mission'; $('raise').textContent = EM ? 'Save brief' : 'Create mission'; $('nmLeadSec').hidden = $('nmNameSec').hidden = !!EM;
   setMissionName($('emptyName'), EM ? EM.name : active); $('emptyState').hidden = true;
   $('emptyX').hidden = false;
   const validCriteria = successOk(nm.brief), hasName = !!$('nmName').value.trim();
   const feedback = !ok ? (c.recorded ? 'Imported recording · read-only' : 'Go live to make changes.') : !validCriteria ? 'Check the highlighted success criteria.' : !hasName ? 'Name your mission to continue.' : EM ? 'Ready to save changes.' : 'Ready to create · Local simulation';
   if ($('nmFoot').textContent !== feedback) $('nmFoot').textContent = feedback;
   $('empty').setAttribute('aria-label', EM ? 'Edit brief' : 'New mission');
+  $('nmCriteriaIssues').hidden = validCriteria || $('nmBrief').hidden;
   $('raise').disabled = !ok || !hasName || !validCriteria; $('nmName').disabled = !ok || !!EM;
 }
 function openNew(editId, onCancel) {
-  nm.onCancel = onCancel; nm.ruleOpen = false; nm.library = null; nm.saveOpen = false; nm.copyName = '';
+  nm.onCancel = onCancel; nm.ruleOpen = false; nm.successSections = new Map(); nm.library = null; nm.saveOpen = false; nm.copyName = '';
   nm.fromInspector = false;
   const c = cur(), M = editId ? c.world.missions.get(editId) : null;
   if (!M && c.sel) select(null); if (atlasScope === 'coven') setView();
@@ -6252,6 +6248,16 @@ function setBriefExpanded(expanded) {
   syncMissionEditor();
 }
 $('nmCustomize').onclick = () => setBriefExpanded($('nmBrief').hidden);
+$('nmCriteriaIssues').onclick = () => {
+  const editor = $('nmBrief').querySelector('.bp-editor');
+  const target = editor?.querySelector('[aria-invalid="true"]') || $('nmSuccessErrors');
+  if (!target) return;
+  for (let parent = target.parentElement; parent && parent !== editor; parent = parent.parentElement) {
+    if (parent.tagName === 'DETAILS') parent.open = true;
+  }
+  target.focus({preventScroll: true});
+  target.scrollIntoView({block: 'center'});
+};
 $('nmContextIcon').innerHTML = ICON.folder;
 $('nmWardIcon').innerHTML = ICON.ward;
 function labelMissionLead(button, k) {
@@ -7028,7 +7034,8 @@ function drawStop() {
   const w = cur().world, b = $('stopBtn'), on = !!w.stopped, pop = $('stopPop');
   b.hidden = !w.agents.size && !on; b.classList.toggle('on', on); b.disabled = !canAct(); $('stopTxt').textContent = on ? 'Stopped · Resume' : 'Stop';
   b.setAttribute('aria-label', on ? `Stopped. Resume ${active}` : `Stop every agent in ${active}`); b.title = b.getAttribute('aria-label'); if (on || !canAct() || b.hidden) pop.hidden = true;
-  b.setAttribute('aria-expanded', String(!pop.hidden)); plan.classList.toggle('halted', on);
+  if (on) b.removeAttribute('aria-expanded'); else b.setAttribute('aria-expanded', String(!pop.hidden));
+  plan.classList.toggle('halted', on);
 }
 $('stopBtn').addEventListener('click', () => {
   const c = cur(); if (!canAct()) return;
@@ -7099,7 +7106,7 @@ setFs(fsz);
 // the timeline and the mission strip fold away together; missions stay reachable from the toolbar
 function setLean(v) {
   const on = !!v, b = $('footBtn'), label = on ? 'Show the timeline and missions' : 'Hide the timeline and missions';
-  $('app').classList.toggle('lean', on); b.setAttribute('aria-pressed', String(!on)); b.setAttribute('aria-label', label); b.title = label;
+  $('app').classList.toggle('lean', on); b.setAttribute('aria-expanded', String(!on)); b.setAttribute('aria-label', label); b.title = label;
   b.classList.toggle('wide', on); $('footClock').hidden = !on; store.set('coven-compass-lean', on); drawLeadCard(); kick();
 }
 $('footBtn').addEventListener('click', () => setLean(!$('app').classList.contains('lean')));
@@ -7700,18 +7707,27 @@ function readerRows() {
   if (sameReaderWorlds(previousReaderRows, list, true)) return previousReaderRows.values;
   const rows = [];
   for (const project of list) {
-    const w = project.world, requests = new Map(), leads = new Map();
-    for (const request of openAsks(w)) requests.set(request.mission, (requests.get(request.mission) || 0) + 1);
+    const w = project.world, requests = new Map(), leads = new Map(), gated = new Set();
+    for (const request of openAsks(w)) {
+      const pending = requests.get(request.mission);
+      if (pending) pending.count++;
+      else requests.set(request.mission, {count: 1, title: request.title});
+    }
+    for (const agent of w.agents.values()) if (agent.state === 'gate') gated.add(agent.mission);
     for (const task of w.tasks.values()) {
       if (!leads.has(task.mission)) leads.set(task.mission, new Set());
       for (const key of task.leads) leads.get(task.mission).add(key);
     }
     for (const M of w.missions.values()) {
-      const state = sealOf(w, M).state, lead = M.seats[0] && fam(M.seats[0]);
+      const state = sealOf(w, M).state, leadKey = M.seats[0], lead = leadKey && fam(leadKey);
+      const partial = Boolean(project.skippedEvents), pending = requests.get(M.id);
+      const blocker = M.paused === 'limit' ? 'Paused at a resource limit' :
+        M.paused === 'you' ? 'Paused by you' : w.stopped && state !== 'sealed' ? 'Project stopped' :
+        gated.has(M.id) && !pending ? 'Agents waiting at a gate' : '';
       rows.push({project: project.key, id: M.id, name: M.name, state, stateLabel: SEAL_STATE[state][0],
-        needs: requests.get(M.id) || 0, lead: lead?.name || '',
+        needs: pending?.count ?? (partial ? null : 0), requestTitle: pending?.title, partial, blocker, leadKey, lead: lead?.name || '',
         owners: [...new Set([...M.seats, ...(leads.get(M.id) || [])])].map(key => fam(key).name),
-        leadColor: lead?.hue, council: M.seats.map(k => fam(k).name).join(', '),
+        council: M.seats.map(k => fam(k).name).join(', '),
         resources: window.CovenReaderModel.resources(w, M)});
     }
   }
@@ -7720,19 +7736,26 @@ function readerRows() {
 }
 function readerTimeline() {
   const list = readerProjects();
-  if (previousTimeline?.live === live && sameReaderWorlds(previousTimeline, list, false)) return previousTimeline.values;
+  const pinned = readerPin?.time === cursor ? readerPin.project : null;
+  if (previousTimeline?.pinned === pinned && sameReaderWorlds(previousTimeline, list, false)) return previousTimeline.values;
+  // Across Projects, only the latest applied instant represents the shared playhead.
+  const playheadTime = list.reduce((latest, project) => Math.max(latest, project.trace[project.applied - 1]?.t ?? -Infinity), -Infinity);
   const entries = list.flatMap(project => {
     let cached = readerEvents.get(project);
     if (!cached || cached.length !== project.trace.length || cached.last !== project.trace.at(-1)) {
       const events = window.CovenReaderModel.timeline({...project, applied: project.trace.length}, SimModel).map(event => ({
         ...event, project: project.key, id: event.mission, time: event.t,
+        headline: window.CovenEventPresentation.headline(project.trace[event.position - 1], event.label),
+        category: window.CovenEventPresentation.category(project.trace[event.position - 1]),
+        activity: event.type.startsWith('agent.') ? project.trace[event.position - 1].doing : null,
+        actor: project.trace[event.position - 1].agent,
       }));
       cached = {length: project.trace.length, last: project.trace.at(-1), events};
       readerEvents.set(project, cached);
     }
-    return cached.events.map(event => ({...event, relative: live ? null : event.position > project.applied ? 'later' : event.position === project.applied && (readerPin ? project === readerPin.project : event.time === cursor) ? 'current' : 'earlier'}));
+    return cached.events.map(event => ({...event, relative: event.position > project.applied ? 'later' : event.position === project.applied && (pinned ? project === pinned : event.time === playheadTime) ? 'current' : 'earlier'}));
   }).sort((a, b) => b.time - a.time || a.project.localeCompare(b.project) || b.position - a.position || a.id.localeCompare(b.id));
-  previousTimeline = {...readerCache(list, entries), live};
+  previousTimeline = {...readerCache(list, entries), pinned};
   return entries;
 }
 function readerMoment() {
@@ -7772,6 +7795,7 @@ function writeReader(replace, extras = {}, hash = location.hash) {
 }
 function changeReader(patch) {
   if (patch.display && patch.display !== readerState.display) {
+    missionHistory.closeTimeline();
     if (cur().detail === 'side' && cur().sel) select(cur().sel, cur().fam, 'card', {history: false, focus: false});
     store.set('coven-compass-reader', patch.display);
   }
@@ -7793,19 +7817,66 @@ function readerOpen(row, event) {
   atlasRestoringRoute = true;
   try {
     const preserveMoment = !event && project !== cur() && applyReaderMoment(readerMoment());
-    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key, preserveMoment);
     readerState.domain = domain === 'coven' ? 'coven' : null;
+    if (project !== cur() || atlasScope === 'coven') atlasOpenProject(project.key, preserveMoment);
     if (event) jumpTo(event.time, event.position);
     if (project.world.missions.has(row.id)) select(row.id, null, event ? 'card' : 'side', {focus: !event});
     restoreReaderDomain();
   } finally { atlasRestoringRoute = old; }
   writeReader(false, {readerOrigin: origin, readerPositions: positions}, currentAtlasHash());
   reader.update();
-  if (event) missionHistory.open(project, row.id, row.name, {position: event.position, label: 'Back to Timeline', resume() {
+  if (event) missionHistory.open(project, row.id, row.name, {position: event.position, timeline: true, label: 'Back to Timeline',
+    showMap() {
+      readerState.display = 'map';
+      reader.update();
+    },
+    returnView() {
+      readerState.display = 'timeline';
+      readerState.domain = domain === 'coven' ? 'coven' : null;
+      restoreReaderDomain();
+      writeReader(true, {}, currentAtlasHash());
+      reader.update();
+      reader.restoreFocus(origin.key, origin.scroll);
+    },
+    resume() {
     rememberReader(origin.key, origin.scroll);
     reader.update();
     reader.restoreFocus(origin.key, origin.scroll);
   }});
+}
+function readerOpenRequests(row) {
+  const project = projects[row.project];
+  if (!project) return;
+  const anchor = cur(), scope = atlasScope, domain = readerState.domain, origin = reader.capture();
+  const clock = {time: cursor, position: anchor.applied, pin: readerPin, live, playing};
+  const selection = {mission: anchor.sel, familiar: anchor.fam, detail: anchor.detail, origin: anchor.selectionOrigin};
+  playing = false; live = false;
+  reviewQueue.open({project: row.project, mission: row.id, name: row.name, closeFromDetail: true,
+    source: project.recorded ? 'Imported recording' : 'Local simulation',
+    restore() {
+      const restoring = atlasRestoringRoute;
+      atlasRestoringRoute = true;
+      try {
+        if (anchor !== cur() || atlasScope !== scope) atlasOpenProject(anchor.key, true);
+        atlasScope = scope;
+        document.body.dataset.atlasScope = scope;
+        readerState.domain = domain;
+        cursor = clock.time;
+        readerPin = clock.pin;
+        seekTimeline(cursor, false, clock.position);
+        select(selection.mission, selection.familiar, selection.detail, {history: false, focus: false});
+        cur().selectionOrigin = selection.origin;
+        if (scope === 'coven') atlasFitScene(true);
+      } finally { atlasRestoringRoute = restoring; }
+      writeReader(true, {}, currentAtlasHash());
+      refresh();
+    },
+    close() {
+      live = clock.live; playing = clock.playing;
+      refresh();
+      reader.restoreFocus(origin.key, origin.scroll);
+      kick();
+    }});
 }
 function applyReaderMoment(moment) {
   if (!moment) return;
@@ -7879,9 +7950,17 @@ function restoreReaderRoute(initial) {
 function mountReader() {
   readerState = window.CovenReaderNavigation.read(new URL(location.href), store.get('coven-compass-reader'));
   reader = window.CovenReaderViews.mount({
-    state: () => ({...readerState, owner: sc.hl ? fam(sc.hl).name : '', scope: readerDataScope(), project: active, selected: cur().sel ? {project: active, id: cur().sel} : null}),
-    rows: readerRows, events: readerTimeline, change: changeReader, remember: rememberReader,
+    warningAt: WARN_AT, missionStates: Object.entries(SEAL_STATE).map(([key, value]) => [key, value[0]]),
+    state() {
+      const scope = readerDataScope();
+      return {...readerState, scope, project: active, projectFilter: scope === 'coven' ? readerState.projectFilter : '',
+        owner: sc.hl ? fam(sc.hl).name : '', selected: cur().sel ? {project: active, id: cur().sel} : null};
+    },
+    rows: readerRows, projectNames: () => readerProjects().map(project => project.key),
+    events: readerTimeline, change: changeReader, remember: rememberReader,
+    familiarGlyph: avatar, overview: atlasOverview, recover: () => restoreReaderRoute(false),
     openMission: row => readerOpen(row), openEvent: event => readerOpen(event, event),
+    openRequests: readerOpenRequests,
   });
 }
 

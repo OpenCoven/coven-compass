@@ -3,13 +3,12 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
   const byId = id => document.getElementById(id);
   const dialog = byId('missionHistory'), back = byId('historyReturn'), list = byId('historyRows');
   const at = pos => state.project.trace[pos - 1];
-  function time(t) {
-    const date = new Date(t);
-    return Number.isFinite(date.getTime()) ? date.toISOString().replace('T', ' ').replace('.000Z', 'Z') : 'Unknown time';
-  }
-  const moment = pos => pos === 0 ? 'Before the first event' : time(at(pos).t) + ' · ' + at(pos).type;
+  const {time, exact, headline: readableHeadline} = window.CovenEventPresentation;
+  const moment = pos => pos === 0 ? 'Before the first event' : time(at(pos).t) + ' · ' + headline(at(pos));
   const pageSize = 25;
-  let state = null;
+  let state = null, draft = null;
+  const home = document.createComment('Mission History position');
+  dialog.before(home);
 
   function element(tag, text, cls) {
     const el = document.createElement(tag);
@@ -42,44 +41,104 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     if (event.type === 'council.seated') return event.familiar ? familiar(event.familiar).name + ' joined the council' : 'Council seat recorded';
     const title = eventTitle(event);
     const subject = event.type === 'task.opened' ? event.name : event.type === 'gate.requested' ? event.title : event.agent;
-    return subject ? title + ' · ' + subject : title;
+    return readableHeadline(event, subject ? title + ' · ' + subject : title);
   }
   function setRangeOpen(open) {
     byId('historyRange').hidden = !open;
-    const toggle = byId('historyRangeToggle');
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? 'Hide range' : 'Edit range';
+    byId('historyRangeToggle').setAttribute('aria-expanded', String(open));
+    if (open) {
+      draft = [state.start, state.end];
+      byId('historyAdvanced').open = false;
+      renderDraft();
+    }
   }
   byId('historyRangeToggle').onclick = () => setRangeOpen(byId('historyRange').hidden);
   function placeDetail() {
     const selected = list.querySelector('[aria-expanded="true"]');
-    const parent = wide.matches || !selected ? workspace : selected.parentElement;
+    const parent = state?.eventOnly || wide.matches || !selected ? workspace : selected.parentElement;
     if (detail.parentElement !== parent) {
       const focused = detail.contains(document.activeElement) && document.activeElement;
       parent.append(detail);
       if (focused) focused.focus({preventScroll: true});
     }
   }
+  function inlineHost() {
+    const host = byId('readerEventPane');
+    return wide.matches && host?.parentElement.clientWidth >= 760 ? host : null;
+  }
+  function present(target) {
+    const host = state.eventOnly && inlineHost();
+    const inline = Boolean(host);
+    const mode = inline ? 'inline' : state.eventOnly ? 'event' : 'history';
+    if (dialog.open && dialog.dataset.mode !== mode) dialog.close();
+    if (host && dialog.parentElement !== host) host.append(dialog);
+    else if (!host && dialog.previousSibling !== home) home.after(dialog);
+    dialog.dataset.mode = mode;
+    if (!dialog.open) {
+      target.autofocus = true;
+      if (inline) dialog.show(); else dialog.showModal();
+      target.autofocus = false;
+    }
+    window.CovenMobileUI?.sync();
+    target.focus({preventScroll: true});
+  }
+  function adaptEventPane() {
+    if (!dialog.open || !state.eventOnly || (dialog.dataset.mode === 'inline') === Boolean(inlineHost())) return;
+    const focused = detail.contains(document.activeElement) && document.activeElement;
+    present(focused || byId('historyEventTitle'));
+  }
   wide.addEventListener('change', () => {
-    if (dialog.open && wide.matches && detail.hidden) render();
+    if (!dialog.open) return;
+    if (state.eventOnly) adaptEventPane();
+    else if (wide.matches && detail.hidden) render();
     else placeDetail();
   });
-  function updateRange(key, value) {
-    if (!Number.isInteger(value) || value < 0 || value > state.length) return render();
-    state[key] = value;
-    state.page = 0;
-    state.scroll = null;
-    state.selected = null;
-    render();
+  // The reader is mounted after History, so start observing its width only when it opens an event.
+  const paneObserver = new ResizeObserver(adaptEventPane);
+  const rangeKeys = ['start', 'end'];
+  function renderDraft(source) {
+    for (const [index, key] of rangeKeys.entries()) {
+      const input = byId('history-' + key);
+      const value = draft?.[index] ?? state[key];
+      input.max = state.length;
+      if (input !== source) input.value = Number.isFinite(value) ? value : '';
+      byId('history-' + key + '-note').textContent =
+        Number.isInteger(value) && value >= 0 && value <= state.length ? moment(value) : 'Choose an event from 0 to ' + state.length + '.';
+    }
+    byId('historyRangeError').hidden = true;
   }
-  for (const key of ['start', 'end']) {
+  function stageBound(key, value) {
+    if (byId('historyRange').hidden) setRangeOpen(true);
+    draft[rangeKeys.indexOf(key)] = value;
+    renderDraft();
+  }
+  for (const [index, key] of rangeKeys.entries()) {
     const input = byId('history-' + key);
-    input.addEventListener('change', () => updateRange(key, input.valueAsNumber));
+    input.addEventListener('input', () => { draft[index] = input.valueAsNumber; renderDraft(input); });
     byId('history-' + key + '-cursor').onclick = () => {
       refreshEntries();
-      updateRange(key, state.project.applied);
+      stageBound(key, state.project.applied);
     };
   }
+  byId('historyRangeReset').onclick = () => { draft = [0, state.length]; renderDraft(); };
+  byId('historyRangeApply').onclick = () => {
+    const [start, end] = draft;
+    if (!draft.every(n => Number.isInteger(n) && n >= 0 && n <= state.length) || end < start) {
+      const error = byId('historyRangeError');
+      error.textContent = 'Choose valid event numbers with the end at or after the start.';
+      error.hidden = false;
+      return;
+    }
+    state.start = start;
+    state.end = end;
+    state.scroll = null;
+    if (state.selected <= start || state.selected > end) state.selected = null;
+    const visible = window.CovenMissionHistory.between(state.entries, start, end);
+    state.page = Math.max(0, Math.floor(visible.findIndex(entry => entry.position === state.selected) / pageSize));
+    setRangeOpen(false);
+    render();
+    byId('historyRangeToggle').focus();
+  };
   function show(entry) {
     if (dialog.open) state.scroll = entry.position === state.selected ? {feed: feed.scrollTop, content: content.scrollTop, detail: detail.scrollTop} : null;
     else if (entry.position !== state.selected) state.scroll = null;
@@ -88,6 +147,7 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     if (wasModal) dialog.close();
     // Opening another Project on the map clears its previous inspector. Keep this investigation through that transition.
     const investigation = state;
+    investigation.origin?.showMap?.();
     const exists = showMoment(investigation.project, investigation.mission, entry.time, entry.position);
     state = investigation;
     const summary = entry.changes.map(change => change.label + ' · ' + change.after).join('; ');
@@ -130,7 +190,7 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
   }
   function resumeBookmark(project, {mission, entries, entry}) {
     state = {project, mission, entries, length: project.trace.length, start: 0, end: project.trace.length,
-      page: 0, selected: entry.position, bookmarkPosition: entry.position};
+      page: 0, selected: entry.position};
     show(entry);
     state.name = project.world.missions.get(mission)?.name || mission;
     byId('historyResume').focus();
@@ -152,16 +212,16 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     const previous = list.querySelector('[aria-expanded="true"]');
     if (previous) previous.setAttribute('aria-expanded', 'false');
     const trigger = list.querySelector('[data-position="' + entry.position + '"]');
-    trigger.setAttribute('aria-expanded', 'true');
+    trigger?.setAttribute('aria-expanded', 'true');
     state.selected = entry.position;
     const event = at(entry.position);
     const heading = element('h3', headline(event));
     heading.id = 'historyEventTitle'; heading.tabIndex = -1;
-    const stamp = element('time', time(entry.time));
-    if (stamp.textContent !== 'Unknown time') stamp.dateTime = new Date(entry.time).toISOString();
+    const stamp = element('time', exact(entry.time).replace('T', ' ').replace(/Z$/, ' UTC'));
+    if (Number.isFinite(entry.time)) stamp.dateTime = exact(entry.time);
     const meta = element('div', null, 'history-detail-meta');
-    meta.append(element('span', 'Event ' + entry.position), stamp);
-    detail.replaceChildren(meta, heading);
+    meta.append(stamp, element('span', 'Event #' + entry.position));
+    detail.replaceChildren(heading, meta);
     if (entry.unknown) detail.append(element('p', entry.unknown, 'history-notice'));
     if (entry.changes.length) {
       const changes = element('dl', null, 'history-changes');
@@ -172,7 +232,11 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       }
       detail.append(changes);
     }
-    if (entry.details) detail.append(element('p', entry.details, 'history-fields'));
+    const actor = [event.agent, event.familiar && familiar(event.familiar).name].filter(Boolean).join(' · ');
+    if (actor) detail.append(element('p', actor, 'history-actor'));
+    const activity = ['agent.state', 'agent.spawned', 'agent.retired'].includes(event.type);
+    const description = activity ? event.doing : event.type === 'artifact.state' ? '' : entry.details;
+    if (description && heading.textContent !== description) detail.append(element('p', description, 'history-fields'));
     if (entry.finalStatus === 'open') detail.append(element('p', state.project.skippedEvents ? 'Open after the last recognized event' :
       state.project.recorded ? 'Open at end of recording' : 'Open at latest event', 'history-notice'));
     if (entry.finalStatus === 'held' && !entry.relatedPosition) detail.append(element('p', 'Held when the mission closed'));
@@ -191,40 +255,58 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     const json = element('pre');
     const toggle = element('summary', 'Recorded event');
     toggle.append(element('small', entry.type, 'disclosure-preview'));
-    source.append(toggle, json);
+    source.append(toggle, element('p', exact(entry.time), 'history-exact'), json);
     const loadSource = () => { if (source.open && !json.textContent) json.textContent = JSON.stringify(event, null, 2); };
-    source.addEventListener('toggle', loadSource);
+    const investigation = state;
+    source.addEventListener('toggle', () => {
+      loadSource();
+      if (!source.isConnected || state !== investigation) return;
+      state.expandedSource ??= new Set();
+      if (source.open) state.expandedSource.add(entry.position); else state.expandedSource.delete(entry.position);
+    });
     if (state.project.recordingDigest) {
       const status = element('p');
       status.hidden = true;
       status.setAttribute('role', 'status');
       source.append(button('Bookmark moment', () => bookmarkMoment(entry.position, status)), status);
     }
-    source.open = state.origin?.position === entry.position || state.bookmarkPosition === entry.position;
+    source.open = state.expandedSource?.has(entry.position) ?? false;
     loadSource();
-    const bounds = element('div', null, 'history-bounds');
-    for (const key of ['start', 'end']) {
-      bounds.append(button(key === 'start' ? 'Start here' : 'End here', () => {
-        setRangeOpen(true); updateRange(key, entry.position); byId('history-' + key).focus();
-      }));
+    function openHistory() {
+      state.eventOnly = false;
+      dialog.close();
+      open(state.project, state.mission, state.name, state.origin);
     }
-    detail.append(actions, source, bounds);
+    if (state.eventOnly) actions.append(button('Mission history', openHistory));
+    for (const key of rangeKeys) actions.append(button(key === 'start' ? 'Set start' : 'Set end', () => {
+      if (state.eventOnly) openHistory();
+      stageBound(key, entry.position);
+      byId('historyRange').scrollIntoView({block: 'nearest'});
+      byId('history-' + key + '-cursor').focus({preventScroll: true});
+    }));
+    detail.append(actions, source);
     detail.hidden = false;
     placeDetail();
     detail.scrollTop = 0;
     if (focusDetail) heading.focus();
   }
   function render() {
-    for (const key of ['start', 'end']) {
-      const input = byId('history-' + key);
-      input.max = state.length;
-      input.value = state[key];
-      byId('history-' + key + '-note').textContent = moment(state[key]);
+    const entire = state.start === 0 && state.end === state.length;
+    const bounds = pos => pos ? time(at(pos).t) : 'Beginning';
+    byId('historyRangeSummary').textContent = entire ? 'Entire recording' :
+      bounds(state.start) + ' – ' + bounds(state.end);
+    if (byId('historyRange').hidden) draft = null;
+    renderDraft();
+    if (state.eventOnly) {
+      list.replaceChildren();
+      const selected = state.entries.find(entry => entry.position === state.selected);
+      if (selected) selectEvent(selected);
+      return;
     }
     const entries = window.CovenMissionHistory.between(state.entries, state.start, state.end);
     const offset = state.page * pageSize, page = entries.slice(offset, offset + pageSize);
     byId('historyCount').textContent = state.end < state.start ? 'End must be at or after start.' :
-      entries.length > pageSize ? (offset + 1) + '–' + (offset + page.length) + ' of ' + entries.length + ' events' :
+      entries.length > pageSize ? 'Showing ' + (offset + 1) + '–' + (offset + page.length) + ' of ' + entries.length + ' matching events' :
       entries.length ? entries.length + (entries.length === 1 ? ' event' : ' events') : 'No mission events in this range.';
     workspace.append(detail); detail.hidden = true;
     list.replaceChildren();
@@ -239,11 +321,13 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       if ((entry.type === 'mission.paused' && event.reason === 'limit') || (entry.type === 'gate.requested' && event.limit)) mark.classList.add('history-limit');
       const copy = element('span', null, 'history-event-copy');
       const metadata = element('span', null, 'history-event-meta');
-      const exact = time(entry.time);
-      const clock = element('time', exact === 'Unknown time' ? exact : exact.split(' ')[1].slice(0, 8) + ' UTC');
-      if (exact !== 'Unknown time') clock.dateTime = new Date(entry.time).toISOString();
-      clock.title = exact;
-      metadata.append(element('span', '#' + entry.position), clock);
+      const clock = element('time', time(entry.time));
+      if (Number.isFinite(entry.time)) clock.dateTime = exact(entry.time);
+      const tied = at(entry.position - 1)?.t === entry.time || at(entry.position + 1)?.t === entry.time;
+      metadata.append(clock);
+      if (tied) metadata.append(element('span', '#' + entry.position));
+      if (state.project.applied === entry.position) metadata.append(element('span', 'Replay position'));
+      row.dataset.category = group;
       copy.append(element('strong', headline(event)), metadata);
       trigger.append(mark, copy); row.append(trigger); list.append(row);
     }
@@ -256,8 +340,10 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
   function refreshEntries() {
     const {project, mission} = state;
     if (state.length === project.trace.length) return;
+    const entire = state.start === 0 && state.end === state.length;
     state.entries = window.CovenMissionHistory.collect(model, project.trace, mission, readSeal, {allEvents: true});
     state.length = project.trace.length;
+    if (entire) state.end = state.length;
   }
   function open(project, mission, name, origin = null) {
     const returning = !back.hidden && state?.project === project && state.mission === mission;
@@ -265,6 +351,7 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       state = {project, mission, start: 0, end: project.trace.length, page: 0, selected: null, length: -1};
     }
     if (origin && origin !== state.origin) {
+      state.eventOnly = Boolean(origin.timeline);
       state.selected = origin.position;
       state.start = 0; state.end = project.trace.length;
     }
@@ -277,6 +364,8 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       state.page = Math.max(0, Math.floor(visible.findIndex(entry => entry.position === state.selected) / pageSize));
     }
     state.name = name;
+    byId('historyProject').textContent = project.key;
+    byId('historyLabel').textContent = state.eventOnly ? 'Timeline event' : 'Mission history';
     byId('historyClose').textContent = origin ? origin.label || 'Back to Inbox' : 'Close';
     dialog.querySelector('.history-import').hidden = !!origin;
     byId('historyError').hidden = true;
@@ -286,17 +375,15 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
       dialog.querySelector('.history-import').open = false;
       state.scroll = null;
     }
-    byId('historySource').textContent = (project.recorded ? 'Imported recording' : project.sample ? 'Built-in sample · Local simulation' : 'Local simulation') + ' · ' + project.key + ' · ' + mission;
+    byId('historySource').textContent = (project.recorded ? 'Imported recording' : project.sample ? 'Built-in sample · Local simulation' : 'Local simulation') + ' · ' + mission;
     byId('historyWarning').hidden = !project.skippedEvents;
     byId('historyWarning').textContent = project.skippedEvents ? 'Incomplete recording · ' + project.skippedEvents + ' unrecognized. Changes in skipped records are unknown.' : '';
     back.hidden = true;
     render();
-    const target = (origin || returning) && detail.querySelector('.history-map-action') || byId('historyTitle');
-    target.autofocus = true;
-    dialog.showModal();
-    target.autofocus = false;
-    window.CovenMobileUI?.sync();
-    target.focus({preventScroll: true});
+    const target = returning && detail.querySelector('.history-map-action') ||
+      (state.eventOnly ? byId('historyEventTitle') : origin && detail.querySelector('.history-map-action')) || byId('historyTitle');
+    present(target);
+    if (state.eventOnly) paneObserver.observe(byId('readerWorkspace'));
     if (returning && state.scroll) {
       feed.scrollTop = state.scroll.feed; content.scrollTop = state.scroll.content; detail.scrollTop = state.scroll.detail;
     } else if (origin || returning) {
@@ -314,13 +401,21 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
   }
   byId('historyClose').onclick = close;
   dialog.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
-  dialog.addEventListener('keydown', ev => ev.stopPropagation());
-  byId('historyResume').onclick = () => open(state.project, state.mission, state.name, state.origin);
+  dialog.addEventListener('keydown', ev => {
+    ev.stopPropagation();
+    if (ev.key === 'Escape' && dialog.dataset.mode === 'inline') { ev.preventDefault(); close(); }
+  });
+  byId('historyResume').onclick = () => {
+    state.origin?.returnView?.();
+    open(state.project, state.mission, state.name, state.origin);
+  };
   for (const [id, delta] of [['historyPrev', -1], ['historyNext', 1]]) {
     byId(id).onclick = () => { state.page += delta; state.selected = null; state.scroll = null; render(); list.querySelector('button')?.focus(); };
   }
   function reset() {
+    paneObserver.disconnect();
     if (dialog.open) dialog.close();
+    home.after(dialog);
     back.hidden = true;
     state = null;
   }
@@ -330,5 +425,5 @@ window.CovenHistoryView = function ({model, current, familiar, eventIcon, readSe
     if (project !== state.project || project.applied !== state.selected || project.world.t !== at(state.selected).t ||
         project.sel !== (project.world.missions.has(state.mission) ? state.mission : null)) back.hidden = true;
   }
-  return {open, reset, syncPosition, findBookmark, resumeBookmark, eventTitle};
+  return {open, reset, closeTimeline: () => { if (state?.origin?.timeline) reset(); }, syncPosition, findBookmark, resumeBookmark, eventTitle};
 };

@@ -342,14 +342,23 @@ async function briefEditor(vp) {
     await page.locator('#nmCustomize').click();
     await page.locator('[data-id="bp-add"]').click();
     const added = await done();
+    const section = name => page.locator('.bp-editor-section > summary').filter({hasText: name});
     check(mode, vp.name, 'adding success criteria previews the completion rule before Save',
       /all 4 required conditions pass/.test(added) && /at least 80 of 100/.test(added) && /3 attempts/.test(added) && /acceptance is a separate, authorized step/.test(added), added);
     check(mode, vp.name, 'valid criteria and a name enable Create mission', !(await page.locator('#raise').isDisabled()));
-    await page.locator('[data-id="bp-min"]').fill('101');
+    await section('Quality rubric').click();
+    const score = page.locator('[data-id="bp-min"]');
+    await score.fill('101');
     const blocked = await page.locator('#raise').isDisabled(), why = await page.locator('#nmSuccessErrors').textContent();
     check(mode, vp.name, 'invalid criteria block Open mission and say why', blocked && /minimum weighted score/.test(why) && /incomplete/.test(await done()), why);
+    await section('Quality rubric').click();
+    await page.locator('#nmCriteriaIssues').click();
+    check(mode, vp.name, 'Review errors opens the section and focuses its invalid field',
+      await score.evaluate(el => el === document.activeElement) && await score.getAttribute('aria-invalid') === 'true');
+    await score.fill('85');
+    await section('Custom evidence').click();
     await page.locator('[data-id="bp-custom"]').fill('Signed review attached');
-    await page.locator('[data-id="bp-min"]').fill('85');
+    await section('Attempt limits').click();
     await page.locator('[data-id="bp-attempts"]').fill('4');
     await page.locator('#nmName').fill('Criteria check');
     // Measure the editor where the user can see it after the sheet settles.
@@ -381,6 +390,7 @@ async function briefEditor(vp) {
     const edit = page.locator('#inspect [data-focus="edit-brief"]');
     check(mode, vp.name, 'dismissing the editor returns keyboard focus', await edit.evaluate(el => el === document.activeElement));
     await edit.press('Enter');
+    await section('Attempt limits').click();
     const kept = await page.locator('[data-id="bp-attempts"]').inputValue();
     await page.locator('[data-id="bp-attempts"]').fill('6');
     const preview = await done();
@@ -621,31 +631,55 @@ for (const vp of VIEWPORTS) {
       if (await visible(page, '#atlasLab')) {
         await page.click('#atlasLab');
         await page.waitForTimeout(500);
-        const lab = await visible(page, '#covenSealLab');
-        await page.locator('.csl-state-btn[data-state="active"]').click();
-        const progress = page.locator('.csl-scene .se-progress').first();
+        const dialog = page.locator('#covenSealLab');
+        const lab = await dialog.isVisible();
+        const scenario = dialog.locator('summary').filter({hasText:'Scenario'});
+        const adjust = dialog.locator('summary').filter({hasText:'Adjust preview'});
+        const legend = dialog.locator('summary').filter({hasText:'Read the symbol'});
+        const control = dialog.locator('#cslProgress');
+        check(mode, vp.name, 'Seal lab starts with its preview and collapsed details',
+          !(await control.isVisible()) && !(await dialog.locator('.csl-scenarios:visible').count()) && !(await dialog.locator('.csl-key:visible').count()),
+          await dialog.locator('.csl-reading').innerText());
+        await scenario.click();
+        await dialog.getByRole('button', {name: 'Active', exact: true}).click();
+        await dialog.getByRole('button', {name: 'Astra', exact: true}).click();
+        await adjust.click();
+        const progress = dialog.locator('.csl-scene .se-progress').first();
         const before = await progress.getAttribute('stroke-dasharray');
-        await page.locator('#cslProgress0').press('ArrowRight');
+        await control.press('ArrowRight');
         const after = await progress.getAttribute('stroke-dasharray');
-        check(mode, vp.name, 'Seal lab extends a familiar’s progress arc', parseFloat(after) > parseFloat(before),
-          `${before} to ${after}`);
-        await page.getByRole('button', {name: 'Familiar rings', exact: true}).click();
-        const face = page.locator('.csl-face');
-        await page.getByRole('button', {name: 'Charm', exact: true}).last().click();
+        check(mode, vp.name, 'Seal lab extends a familiar’s progress arc', parseFloat(after) > parseFloat(before), `${before} to ${after}`);
+        const limit = dialog.locator('#cslLimit');
+        await limit.fill('84');
+        await limit.press('ArrowRight');
+        check(mode, vp.name, 'Seal lab explains a crossed token warning threshold',
+          await dialog.locator('.csl-status').innerText() === 'Stalled' && /coral arc/.test(await dialog.locator('.csl-explanation').innerText()),
+          await dialog.locator('.csl-reading').innerText());
+        await dialog.getByRole('button', {name: 'Reset example', exact: true}).click();
+        const missionTab = dialog.getByRole('tab', {name: 'Mission seal', exact: true});
+        await missionTab.press('ArrowRight');
+        const face = dialog.locator('.csl-face');
+        await dialog.getByRole('button', {name: 'Charm', exact: true}).click();
         const arc = face.locator('.fam-progress');
         const charmBefore = await arc.getAttribute('stroke-dasharray');
-        await page.locator('#cslProgress3').press('ArrowRight');
+        await adjust.click();
+        await control.press('ArrowRight');
         check(mode, vp.name, 'Charm preview updates its ring from the visible member controls',
-          parseFloat(await arc.getAttribute('stroke-dasharray')) > parseFloat(charmBefore) && await page.locator('.csl-familiar:visible').count() === 1,
+          parseFloat(await arc.getAttribute('stroke-dasharray')) > parseFloat(charmBefore) && !(await limit.isVisible()),
           await face.getAttribute('aria-label'));
-        await page.locator('.csl-state-btn[data-state="needsYou"]').click();
-        check(mode, vp.name, 'the familiar requesting review shows a distinct rim and accessible state',
-          await face.locator('.fam-state').getAttribute('data-state') === 'Needs you' && /Echo.*Needs you/.test(await face.getAttribute('aria-label')),
+        await scenario.click();
+        await dialog.getByRole('button', {name: 'Needs you', exact: true}).click();
+        check(mode, vp.name, 'the selected familiar shows a distinct request rim and accessible state',
+          await face.locator('.fam-state').getAttribute('data-state') === 'Needs you' && /Charm.*Needs you/.test(await face.getAttribute('aria-label')),
           await face.getAttribute('aria-label'));
-        await page.locator('.csl-state-btn[data-state="broken"]').click();
+        await scenario.click();
+        await dialog.getByRole('button', {name: 'Blocked', exact: true}).click();
         check(mode, vp.name, 'a stopped familiar uses the blocked rim',
           await face.locator('.fam-state').getAttribute('data-state') === 'Blocked', await face.getAttribute('aria-label'));
-        await page.getByRole('button', {name: 'Mission seal', exact: true}).click();
+        await legend.click();
+        check(mode, vp.name, 'Familiar badge explains the marks beside the preview',
+          /Outer rim/.test(await dialog.locator('.csl-key:visible').innerText()), await dialog.locator('.csl-key:visible').innerText());
+        await missionTab.click();
         if (!query) await shot(page, `${tag}-seal-lab`);
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);

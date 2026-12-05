@@ -38,12 +38,27 @@
     const $ = id => document.getElementById(id);
     const summary = $('projectHealthSummary'), trigger = $('viewProjectEvidence'), dialog = $('projectEvidence');
     const marks = $('projectEvidenceMarks'), blockers = $('projectEvidenceBlockers');
+    const search = $('projectEvidenceSearch');
     const node = (tag, text) => { const el = document.createElement(tag); if (text != null) el.textContent = text; return el; };
     const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
     let pointed = '', openKey = '', opener, previousProject, previousSnapshot, dialogSnapshot, lastScope;
     function chosen() {
       return scope() === 'coven' && pointed && getProject(pointed) || current();
     }
+    function filterMarks() {
+      const terms = search.value.trim().toLowerCase().split(/\s+/);
+      let visible = 0;
+      for (const row of marks.children) {
+        row.hidden = !terms.every(term => row.textContent.toLowerCase().includes(term));
+        if (!row.hidden) visible++;
+      }
+      search.parentElement.hidden = !marks.children.length;
+      set($('projectEvidenceResult'), search.value.trim() ? visible + ' matching' : '');
+      const empty = $('projectEvidenceNoMarks');
+      empty.hidden = visible > 0;
+      set(empty, marks.children.length ? 'No agents match your search.' : 'No agent marks in the available records.');
+    }
+    search.addEventListener('input', filterMarks);
     function drawMarks(project) {
       const world = project.world;
       const existing = new Map(Array.from(marks.children, row => [row.dataset.markId, row]));
@@ -53,19 +68,28 @@
         let row = existing.get(id);
         if (!row) {
           row = node('details'); row.dataset.markId = id;
-          row.append(node('summary'), node('p'));
+          const label = node('summary');
+          label.append(node('strong'), node('small'), node('span'));
+          row.append(label, node('dl'));
         }
-        const label = row.firstElementChild;
-        set(label, id + ' · ' + (person?.name || 'Familiar unknown'));
+        const [identity, owner, status] = row.firstElementChild.children;
+        const activity = {work:'Working', idle:'Idle', gate:'At gate'}[agent.state] || 'Unknown';
+        set(identity, id);
+        set(owner, person?.name || 'Familiar unknown');
+        set(status, activity);
+        if (status.dataset.activity !== agent.state) status.dataset.activity = agent.state;
         row.style.setProperty('--mark-color', person?.hue || 'var(--primary)');
         const mission = world.missions.get(agent.mission);
         const task = world.tasks.get(agent.task);
-        const activity = {work:'Working', idle:'Idle', gate:'Waiting at a gate'}[agent.state] || 'Unknown';
-        const details = ['Mission: ' + (mission?.name || agent.mission || 'Unknown'), 'Activity: ' + activity];
-        if (agent.task) details.push('Task: ' + (task?.name || agent.task));
-        if (agent.doing && agent.doing !== activity) details.push(agent.doing);
-        details.push('Health: ' + (agent.health || 'Unknown'));
-        set(row.lastElementChild, details.join(' · '));
+        const details = [['Mission', mission?.name || agent.mission || 'Unknown'],
+          ['Health', agent.health || 'Unknown']];
+        if (agent.task) details.push(['Task', task?.name || agent.task]);
+        if (agent.doing && agent.doing !== activity) details.push(['Current work', agent.doing]);
+        const body = row.lastElementChild, signature = JSON.stringify(details);
+        if (body.dataset.details !== signature) {
+          body.dataset.details = signature;
+          body.replaceChildren(...details.flatMap(([name, value]) => [node('dt', name), node('dd', value)]));
+        }
         if (row !== anchor) marks.insertBefore(row, anchor);
         anchor = row.nextElementSibling;
         existing.delete(id);
@@ -74,7 +98,7 @@
         if (row.contains(document.activeElement)) $('closeProjectEvidence').focus({preventScroll:true});
         row.remove();
       }
-      $('projectEvidenceNoMarks').hidden = !!marks.children.length;
+      filterMarks();
     }
     function drawDialog(project, snapshot) {
       dialogSnapshot = snapshot;
@@ -87,10 +111,13 @@
         project.recorded ? 'Imported recording · Current replay position' : 'Local simulation · Current replay position');
       const fragment = document.createDocumentFragment();
       const pending = queue.pending(project.world);
+      set($('projectEvidencePending'), pending.length ? pending.length + ' pending' : '');
       for (const request of pending) {
         const attribution = queue.attribution(project, request), item = node('li'), mission = project.world.missions.get(request.mission);
-        item.append(node('strong', request.title), node('span', approvalLabel(attribution)),
-          node('span', 'Mission: ' + (mission?.name || request.mission || 'Unknown') + ' · Request: ' + request.id));
+        const status = node('span', approvalLabel(attribution));
+        status.className = 'evidence-approval';
+        item.append(node('strong', request.title), status,
+          node('small', (mission?.name || request.mission || 'Mission unknown') + ' · Request ' + request.id));
         fragment.append(item);
       }
       if (!pending.length) fragment.append(node('li', project.skippedEvents ? 'No confirmed pending requests in the available records.' : 'No pending requests recorded.'));
@@ -130,6 +157,7 @@
     }
     function open(project, from) {
       opener = from; openKey = project.key;
+      search.value = '';
       marks.replaceChildren(); drawDialog(project, summarize(project, queue)); dialog.showModal();
       $('closeProjectEvidence').focus({preventScroll:true});
     }
