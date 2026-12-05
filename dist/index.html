@@ -1782,12 +1782,12 @@ body.atlas-enhanced #missionEditor > #empty {
   <div class="project-evidence-body">
     <dl id="projectEvidenceCounts"><div><dt>Missions</dt><dd id="projectEvidenceMissions"></dd></div><div><dt>Delegated agents</dt><dd id="projectEvidenceAgents"></dd></div></dl>
     <p id="projectEvidenceSource"></p>
-    <section class="evidence-blockers"><div class="evidence-section-head"><h3>Blockers</h3><span id="projectEvidencePending"></span></div><ul id="projectEvidenceBlockers"></ul></section>
+    <section class="evidence-blockers"><div class="evidence-section-head"><h3>Awaiting approval</h3><span id="projectEvidencePending"></span></div><ul id="projectEvidenceBlockers"></ul></section>
     <section class="evidence-agents">
-      <div class="evidence-section-head"><h3>Agents</h3><span id="projectEvidenceResult" role="status"></span></div>
+      <details id="projectEvidenceBrowser"><summary>Browse agents <span id="projectEvidenceBrowseCount"></span></summary><span id="projectEvidenceResult" role="status"></span>
       <label class="evidence-search"><span class="sr">Find agents</span><input type="search" id="projectEvidenceSearch" placeholder="Find agents" autocomplete="off"></label>
       <p id="projectEvidenceNoMarks">No agent marks in the available records.</p>
-      <div id="projectEvidenceMarks"></div>
+      <div id="projectEvidenceMarks"></div></details>
     </section>
   </div>
 </dialog>

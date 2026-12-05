@@ -106,22 +106,48 @@
       set($('projectEvidenceTitle'), project.key + ' evidence');
       set($('projectEvidenceMissions'), tally.missions);
       set($('projectEvidenceAgents'), tally.agents);
-      set($('projectEvidenceSource'), project.skippedEvents ? 'Incomplete recording · Some records could not be read.' :
-        project.recorded && !snapshot.complete ? 'Incomplete recording · Project founding has not been observed.' :
-        project.recorded ? 'Imported recording · Current replay position' : 'Local simulation · Current replay position');
-      const fragment = document.createDocumentFragment();
+      const source = project.recorded ? 'Imported recording' : 'Local simulation';
+      const coverage = project.skippedEvents ? ' · Some records could not be read' :
+        !snapshot.complete ? ' · Founding not observed' : '';
+      set($('projectEvidenceSource'), source + ' · Event ' + project.applied + ' of ' + project.trace.length + coverage);
+      set($('projectEvidenceBrowseCount'), tally.agents);
       const pending = queue.pending(project.world);
-      set($('projectEvidencePending'), pending.length ? pending.length + ' pending' : '');
+      set($('projectEvidencePending'), String(pending.length) + (snapshot.complete ? '' : ' recorded'));
+      const groups = new Map();
       for (const request of pending) {
-        const attribution = queue.attribution(project, request), item = node('li'), mission = project.world.missions.get(request.mission);
-        const status = node('span', approvalLabel(attribution));
-        status.className = 'evidence-approval';
-        item.append(node('strong', request.title), status,
-          node('small', (mission?.name || request.mission || 'Mission unknown') + ' · Request ' + request.id));
-        fragment.append(item);
+        const key = request.mission;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(request);
       }
-      if (!pending.length) fragment.append(node('li', project.skippedEvents ? 'No confirmed pending requests in the available records.' : 'No pending requests recorded.'));
+      const previouslyOpen = new Set(Array.from(blockers.querySelectorAll('details[open]'), el => el.dataset.request));
+      const active = document.activeElement.closest('#projectEvidenceBlockers details')?.dataset.request;
+      const scroller = blockers.closest('.project-evidence-body'), scroll = scroller.scrollTop;
+      const fragment = document.createDocumentFragment();
+      let restoreFocus;
+      for (const [mission, requests] of groups) {
+        const group = node('li');
+        group.append(node('h4', project.world.missions.get(mission)?.name || mission || 'Mission unknown'));
+        for (const request of requests) {
+          const {approver, user, device} = queue.attribution(project, request);
+          const row = node('details'), label = node('summary'), identity = node('span');
+          identity.append(node('strong', request.title), node('small', approver === 'Not recorded' ? 'Approver not recorded' : approver));
+          label.append(identity);
+          row.dataset.request = String(request.id);
+          row.open = previouslyOpen.has(row.dataset.request);
+          const facts = node('dl');
+          for (const [name, value] of [['Request', request.id], ['Evidence', request.detail || 'Not recorded'], ['User', user], ['Device', device]]) {
+            facts.append(node('dt', name), node('dd', value));
+          }
+          row.append(label, facts);
+          group.append(row);
+          if (active === row.dataset.request) restoreFocus = label;
+        }
+        fragment.append(group);
+      }
+      if (!pending.length) fragment.append(node('li', snapshot.complete ? 'No pending requests.' : 'No confirmed pending requests in the available records.'));
       blockers.replaceChildren(fragment);
+      if (active) (restoreFocus || $('closeProjectEvidence')).focus({preventScroll:true});
+      scroller.scrollTop = scroll;
       drawMarks(project);
     }
     function update(preferred) {
@@ -158,7 +184,12 @@
     function open(project, from) {
       opener = from; openKey = project.key;
       search.value = '';
-      marks.replaceChildren(); drawDialog(project, summarize(project, queue)); dialog.showModal();
+      $('projectEvidenceBrowser').open = false;
+      marks.replaceChildren();
+      blockers.replaceChildren();
+      drawDialog(project, summarize(project, queue));
+      dialog.showModal();
+      dialog.querySelector('.project-evidence-body').scrollTop = 0;
       $('closeProjectEvidence').focus({preventScroll:true});
     }
     trigger.onclick = () => open(chosen(), trigger);

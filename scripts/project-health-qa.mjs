@@ -72,6 +72,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       assert.equal(await agents.innerText(),'114');
       assert.match(await at('#projectEvidenceBlockers').innerText(),/Review publication/);
       assert.match(await at('#projectEvidenceBlockers').innerText(),/Publication reviewer/);
+      await dialog.locator('#projectEvidenceBrowser > summary').press('Enter');
       const ids = await marks.evaluateAll(nodes=>nodes.map(n=>n.dataset.markId));
       assert.equal(ids.length,114);
       assert.equal(new Set(ids).size,114);
@@ -81,11 +82,19 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       assert.ok(await at('#projectEvidenceMarks details:visible').count()<114);
       await search.fill('unmatched agent');
       assert.match(await at('#projectEvidenceNoMarks').innerText(),/No agents match/);
-      await search.clear();
+      await search.fill('worker-2 cody');
       const mark = at('#projectEvidenceMarks details[data-mark-id="worker-2"]');
       const toggle = mark.locator('summary');
-      await toggle.focus(); await toggle.press('Space');
+      await toggle.focus();
+      const scrollTop = () => dialog.locator('.project-evidence-body').evaluate(el=>el.scrollTop);
+      const position = await scrollTop();
+      await toggle.press('Space');
       assert.ok(await mark.evaluate(n=>n.open));
+      await toggle.press('Enter');
+      assert.equal(await search.inputValue(),'worker-2 cody');
+      assert.ok(Math.abs(await scrollTop()-position)<=1,'returning from agent details preserves the reading position');
+      assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+      await toggle.press('Enter');
       for (const expected of [/Assignment 2|mission-2/i,/cody/i,/healthy/i,/Review notes|work/i]) assert.match(await mark.innerText(),expected);
       const steadyMutations = await dialog.evaluate(async d=>{
         let mutations=0;
@@ -138,3 +147,51 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     } finally { await page.close(); }
   });
 }
+
+test('requests stay grouped and inspectable from zero through five blockers at double scale', async () => {
+  const page = await browser.newPage({viewport:{width:780,height:844},reducedMotion:'reduce'});
+  try {
+    await page.goto(new URL('?display=map#/project/'+project,base).href);
+    const titles = ['Write outside its locations','Send 1 email to 3 reviewers','Fetch a source outside workspace reach','Go past the token limit','Go past the token limit'];
+    const missions = ['Review readiness','Review readiness','Source survey','Release note','Source survey'];
+    const longName = 'Review readiness for accessibility, documentation, and release verification across all supported devices';
+    const trace = [{t:start,type:'project.founded',name:project}];
+    for (const mission of new Set(missions)) trace.push({t:start+1000,type:'mission.opened',mission,name:mission==='Review readiness'?longName:mission});
+    titles.forEach((title,i) => trace.push({t:start+2000+i*1000,type:'gate.requested',title,mission:missions[i],ask:'q-'+(i+1),familiar:'cody',detail:'Evidence '+i,...(i<3?{approver:'Sample reviewer'}:{})}));
+    await page.locator('#traceFile').setInputFiles({name:'five.jsonl',mimeType:'text/plain',buffer:Buffer.from(trace.map(e=>JSON.stringify(e)).join('\n'))});
+    await page.locator('#traceKind').filter({hasText:'loaded'}).waitFor({state:'attached'});
+    const seek = value => page.locator('#scrub').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));},value);
+    await seek(0);
+    const trigger = page.locator('#viewProjectEvidence');
+    await trigger.press('Enter');
+    const dialog = page.locator('#projectEvidence');
+    await dialog.waitFor();
+    assert.equal(await page.locator('#projectEvidenceMissions').innerText(),'Unknown');
+    await seek(735); // After founding, before the first mission.
+    assert.equal(await page.locator('#projectEvidenceMissions').innerText(),'0');
+    assert.equal(await page.locator('#projectEvidenceAgents').innerText(),'0');
+    await seek(1000);
+    const requests = dialog.locator('#projectEvidenceBlockers details');
+    await requests.nth(4).waitFor();
+    assert.equal(await requests.count(),5);
+    assert.equal(await dialog.getByText('Approver not recorded',{exact:true}).count(),2);
+    for (const mission of ['Release note','Source survey']) {
+      const group = dialog.locator('li').filter({has:page.getByRole('heading',{name:mission,exact:true})});
+      const request = group.locator('details').filter({hasText:'Go past the token limit'});
+      const toggle = request.locator('summary');
+      await toggle.press('Enter');
+      assert.match(await request.locator('dl').innerText(),mission==='Release note'?/q-4/:/q-5/);
+      assert.match(await request.locator('dl').innerText(),mission==='Release note'?/Evidence 3/:/Evidence 4/);
+      await toggle.press('Enter');
+      assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+    }
+    await page.evaluate(()=>document.documentElement.style.zoom='2');
+    assert.ok(await dialog.getByRole('heading',{name:longName}).evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
+    await dialog.locator('#projectEvidenceBrowser > summary').press('Enter');
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1));
+    await page.keyboard.press('Escape');
+    assert.ok(await trigger.evaluate(el=>el===document.activeElement));
+  } finally { await page.close(); }
+});

@@ -78,17 +78,17 @@ def read_attempt(endpoint, selection):
         if receipt_id is not None:
             if not isinstance(receipt_id, str) or not re.fullmatch(r"receipt-[0-9a-f]{32}", receipt_id):
                 raise ValueError("invalid retained receipt id")
-            accepted = read_action(endpoint, {
+            mission_report = read_action(endpoint, {
                 "action": "coven.automations.mission.report.v1",
                 "expectedPrincipalId": selection["principalId"],
                 "missionId": selection["missionId"],
             }, missing_ok=True)
-            if accepted is not None:
-                artifact = accepted["artifact"]
+            if mission_report is not None:
+                artifact = mission_report["artifact"]
                 canonical = json.dumps(report, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-                if (accepted["missionId"] != selection["missionId"]
-                        or accepted["principalId"] != selection["principalId"]
-                        or accepted["content"] != report
+                if (mission_report["missionId"] != selection["missionId"]
+                        or mission_report["principalId"] != selection["principalId"]
+                        or mission_report["content"] != report
                         or artifact["kind"] != "report"
                         or artifact["ref"] != f"psyche:receipt:{receipt_id}"
                         or artifact["mediaType"] != "text/markdown"
@@ -96,7 +96,7 @@ def read_attempt(endpoint, selection):
                         or artifact["digest"] != {"algorithm": "sha256", "canonicalization": "jcs-rfc8785",
                                                   "value": hashlib.sha256(canonical).hexdigest()}):
                     raise ValueError("mission report differs from verified receipt")
-                view.update(report=accepted["content"], reportSource="mission-evaluator")
+                view.update(report=mission_report["content"], reportSource="mission-report")
     elif view["verdict"] != "unresolved":
         raise ValueError("unknown verdict")
     return json.dumps(view).encode()
