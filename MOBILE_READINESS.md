@@ -207,9 +207,13 @@ At doubled CSS scale, the release request dialog could place Close above a short
 
 Physical Duo testing is optional for qualification and release. Continue with the automated fold and focus rehearsal in Chromium and WebKit. Val observed that Source survey stayed selected. Physical keyboard focus on the two return paths remains unverified. [Observation](https://github.com/OpenCoven/coven-compass/issues/39#issuecomment-7437771316)
 
-### Physical-device release acceptance
+### Current qualification priority
 
-These cases still need full physical acceptance. They are the next acceptance gate for a production device claim, not failures observed in the historical browser run.
+Val prioritized macOS first and Linux second. On macOS, exercise the packaged Compass app’s native recording import and keyboard navigation. On Linux, exercise desktop browser navigation and keyboard focus. Record the OS, app or browser version, and exact revision for each run. Mobile qualification is deferred.
+
+### Deferred mobile device acceptance
+
+Use these cases when mobile qualification resumes. The results apply to the observed device, browser and artifact revision.
 
 | Case | Pass criterion |
 | --- | --- |
