@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Buildless, dependency-free source checks. Application code is parsed, never run.
+ * Source checks that need no packages to run. Application code is parsed, never run.
  * This is not a browser, CSS validator, CommonMark implementation, or security audit.
  */
 import fs from 'node:fs';

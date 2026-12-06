@@ -1,8 +1,20 @@
 # AGENTS.md: working in coven-compass
 
-Coven Compass is a buildless, dependency-free static Site (`dist/`) that maps Projects, missions, and familiars. **It is a local simulation.** It doesn't connect to a Coven daemon, run agents, or grant authority. The integration plan in `docs/handoff/` is a proposal, not a contract.
+Coven Compass is a static Site (`dist/`) that maps Projects, missions, and familiars. Its interface is built on [shadcn/ui](#ui-stack-shadcnui-dependencies-allowed): npm dependencies and a UI build step are allowed. **It is a local simulation.** It doesn't connect to a Coven daemon, run agents, or grant authority. The integration plan in `docs/handoff/` is a proposal, not a contract.
 
 People reading this: Val owns the repo and merges. Nova coordinates and routes work. Familiars such as Sage (research) and Cody (Claude Code, implementation) take lanes.
+
+## UI stack: shadcn/ui (dependencies allowed)
+
+**Decision (Val, 2026-12-06): Compass uses real shadcn/ui so the interface is polished and professional.** This replaces the earlier "buildless, dependency-free" rule. It also replaces the same day's interim plan to rebuild shadcn by hand in plain CSS. Don't propose a vanilla reimplementation, and don't hand-roll a control that shadcn/ui provides.
+
+- **Stack.** The interface is built from React, Tailwind CSS v4 and shadcn/ui components on Radix primitives, compiled by Vite. Add components with the shadcn CLI and compose screens from them: button, badge, toggle group, tabs, sidebar, sheet, dialog, dropdown menu, tooltip, select, input, separator, scroll area and so on.
+- **Shape: React islands.** A `ui/` workspace builds a bundle into `dist/ui/`. It mounts the chrome around the existing map: the header, the Projects and Missions sidebar, the Psyche rail, map overlays, dialogs and sheets. The map scene, replay and simulation stay in `dist/index.html` and `src/` unless Val decides otherwise.
+- **Tokens.** Use shadcn's token names (`--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`, `--destructive`, `--border`, `--input`, `--ring`, `--sidebar-*` and `--radius`) and give them the muted palette values settled in #116. Don't introduce raw colors, radii or shadows outside the token layer.
+- **The build output is committed.** `dist/ui/` is a generated file: commit it with its source and never hand-edit it. A staleness check fails when it is out of date, as with the TypeScript modules below. Vercel keeps serving `dist/` without a build, so `verify-served` still compares deployed bytes with Git.
+- **Migrate one surface per PR.** Keep the IDs, roles and accessible names that `dist/map-focus.js` and the `scripts/*-qa.mjs` journeys rely on, or update those scripts in the same PR and say so. Capture before and after screenshots at desktop and narrow widths.
+- **Pin and scope dependencies.** Pin exact versions and commit the lockfile. Dependencies serve the interface. Keep the simulation model, layout geometry, viewport fit and projection sources as pure modules with no runtime dependencies. No dependency may open a network connection, so invariant 3 still holds. The secret checks apply to `ui/` like any other source.
+- **The invariants still apply.** A shadcn Collapsible or Accordion meets invariant 8 only with a visible label, a whole-row trigger with accurate `aria-expanded` and `aria-controls`, and the shared plus or minus marker. A shadcn Dialog or Sheet must pass invariant 9: a backdrop press dismisses it, a drag that starts inside doesn't, and focus returns to the opener. Icons and illustrations stay 2D (invariant 7).
 
 ## How work flows (from issues #1–#3)
 
@@ -74,6 +86,7 @@ Keep `tests/fixtures/` (the pinned baseline) and the dated audits in `tests/evid
 | --- | --- | --- |
 | Same-name classic scripts under `dist/` for the TypeScript modules in `src/` | `(cd src && corepack pnpm run build)` | Edit the TypeScript module and run `(cd src && corepack pnpm run check)`. |
 | `tests/evidence/current.json` | `scripts/verify-all.mjs` | the site, test and crown runs |
+| `dist/ui/` (once the `ui/` workspace lands) | the `ui/` Vite build | `ui/`: shadcn/ui components, Tailwind tokens and the island mounts |
 
 **Counts live in one place.** Current numbers belong only in `current.json`. Dated historical numbers belong only in [chapter 01](docs/handoff/01-current-state-and-evidence.md) and [MOBILE_READINESS.md](MOBILE_READINESS.md). `check-source` fails if a count of tests, audits, crown combinations, or package files appears anywhere else, so link to those files instead.
 
@@ -83,7 +96,8 @@ Keep `tests/fixtures/` (the pinned baseline) and the dated audits in `tests/evid
 | --- | --- |
 | `dist/index.html` | Sample traces, `seek`/`emit` (selection, camera, effects), scene build/sync/projection, seal renderer, replay loop. The main application entry point. |
 | `src/simulation-model.ts` | The simulation model: a pure fold over a trace (`newWorld`, `apply`, `advance`, `append`, `summarize`). No DOM or timers; the page injects its constants. |
-| `dist/atlas-ui.js`, `dist/atlas.css` | Header, project search and sample presets, mission browser, drawer, familiar chips |
+| `ui/` → `dist/ui/` (planned) | shadcn/ui interface islands: React, Tailwind v4 and Vite. They replace the vanilla chrome below one surface at a time. See [UI stack](#ui-stack-shadcnui-dependencies-allowed). |
+| `dist/atlas-ui.js`, `dist/atlas.css` | Header, project search and sample presets, mission browser, drawer, familiar chips. Each moves to a shadcn island as it migrates. |
 | `src/atlas-layout.ts` | Pure geometry: paired project placement, corridors, gates, bounded mission packing |
 | `src/team-templates.ts`, `src/atlas-presentation.ts` | Mission team templates and map annotation placement, respectively. |
 | `src/atlas-viewport.ts` | Measured safe-area fit |
