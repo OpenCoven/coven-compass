@@ -267,7 +267,7 @@
     p.complete = true;
     p.brief = {scenario: scenario, title: c.title, mission: typeof c.mission === 'string' ? c.mission : null,
       summary: typeof c.summary === 'string' ? c.summary : '', policy: policy, policySummary: model.summarize(policy),
-      record: c.record, result: model.evaluate(policy, c.record, asOf), cases: Object.keys(fixture.cases)};
+      retentionExample: c.retentionExample, record: c.record, result: model.evaluate(policy, c.record, asOf), cases: Object.keys(fixture.cases)};
     return p;
   }
 
@@ -427,6 +427,13 @@
         note: 'Every id and digest in this case is a placeholder. It came from a synthetic fixture, not from Psyche or Coven.'}));
     } else {
       slot.appendChild(element(doc, 'p', {role: 'alert', text: 'The Brief policy view (brief-policy-view.js) did not load, so this case cannot be shown.'}));
+    }
+    if (brief.retentionExample && view?.retentionEvidence) {
+      const sample = brief.retentionExample;
+      const attemptId = brief.record.candidate.attempt;
+      slot.appendChild(view.retentionEvidence(doc, attemptId, () => ({
+        attemptId, verdict:'verified', reportSource:'mission-report', receiptDigest:sample.receiptDigest, report:sample.report
+      }), sample.sourceRevision));
     }
     slot.appendChild(element(doc, 'nav', {'aria-label': 'Synthetic Brief cases'}, (brief.cases || []).map(function (id) {
       var link = element(doc, 'a', {href: '?source=fixture&scenario=' + encodeURIComponent(id), text: id.replace(BRIEF_PREFIX, '')});

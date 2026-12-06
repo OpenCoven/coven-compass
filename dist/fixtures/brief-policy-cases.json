@@ -4,6 +4,7 @@
   "note": "Synthetic cases for the issue #35 proposal. None of these records came from Psyche or Coven, and none is authoritative. Digests and ids are placeholders.",
   "asOf": "2026-11-20T12:00:00Z",
   "policies": {
+    "retention-r1": {"revision":"fixture-retention-r1","required":[{"id":"retention","label":"Configured retention meets required days","remediable":true}],"limits":{"maxAttempts":2},"onExhausted":"escalate"},
     "report-r1": {
       "revision": "pol-report-r1",
       "required": [
@@ -42,6 +43,14 @@
     }
   },
   "cases": {
+    "brief-retention-shortfall": {
+      "title": "Retention shortfall", "mission": "Retention review",
+      "summary": "Worked example from the retained report. Identifiers below are synthetic. The observation owner has not adopted finality or correction rules.",
+      "policy": "retention-r1",
+      "record": {"candidate":{"digest":"sha256:fixture","attempt":"fixture-attempt-1"},"attempts":[{"id":"fixture-attempt-1","state":"completed","effects":"settled"}],"evaluations":[]},
+      "retentionExample":{"sourceRevision":"058a79a4130cef687ed38e8d659b749376376c47","report":"Required retention: 30 days\nConfigured retention: 21 days\nRetention shortfall: 9 days","receiptDigest":"sha256:0000000000000000000000000000000000000000000000000000000000000000"},
+      "expect":{"action":"wait-for-evidence","reason":"evidence-missing"}
+    },
     "brief-rubric-pass": {
       "title": "Rubric pass",
       "mission": "Release note",
