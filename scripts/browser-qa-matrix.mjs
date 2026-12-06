@@ -55,6 +55,7 @@ export const SCRIPTS = {
   'mission-table-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'mission-history-qa.mjs': {engines: ENGINES, parser: 'progress',
     modes: ['desktop', 'keyboard', 'touch', 'landscape'], jobs: (c, e, m) => [[c.url, e, m, c.file(HISTORY), c.shots()]]},
+  'brief-evidence-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
   'mission-journey-qa.mjs': {engines: ENGINES, parser: 'progress', env: c => ({COMPASS_JOURNEY_SHOTS: c.shots()}), jobs: (c, e) => [[c.url, e]]},
   'mission-request-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},
   'plan-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},

@@ -1986,7 +1986,10 @@ if (requestedSource === 'retained') {
     return;
   }
   let readGeneration = 0;
-  const shelter = () => { readGeneration++; app.hidden = true; };
+  const shelter = () => {
+    readGeneration++; app.hidden = true;
+    for (const card of app.querySelectorAll('.retention-evidence')) card.dispatchEvent(new Event('retained-shelter'));
+  };
   const revalidate = async () => {
     shelter();
     if (document.hidden) return;
@@ -4608,6 +4611,17 @@ function syncInspect(force) {
           location.assign('/attempt.html#' + selection);
         });
         attempts.appendChild(link);
+        if (panelView === 'brief') {
+          const identity = {principalId:c.ownerMission.principalId, missionId:M.id, attemptId};
+          attempts.appendChild(window.CovenBriefPolicyView.retentionEvidence(document, attemptId, async () => {
+            const response = await fetch('/api/mission-attempt?' + new URLSearchParams(identity), {
+              credentials:'omit', cache:'no-store', redirect:'error', headers:{Authorization:'Bearer ' + retainedAccess}
+            });
+            if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) return null;
+            const record = await response.json();
+            return Object.keys(identity).every(key => record[key] === identity[key]) ? record : null;
+          }));
+        }
         if (attemptId === retainedReturnAttempt) requestAnimationFrame(() => {
           if (link.isConnected && retainedReturnAttempt === attemptId) {
             link.focus();

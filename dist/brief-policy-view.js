@@ -45,6 +45,8 @@ function render(doc, input) {
   next.append(el('span', 'bp-k', synthetic ? 'Next permitted action' : 'Next step'),
     el('b', 'bp-action', r.next.label), el('p', 'bp-why', reason));
   if (synthetic) next.appendChild(el('p', 'bp-fine', 'Display only. Compass has no way to send this to Coven.'));
+  const outstanding = r.conditions.find(condition => condition.state !== 'pass');
+  if (outstanding) next.appendChild(el('p', 'bp-fine', outstanding.label + ' · ' + STATE_TEXT[outstanding.state]));
   box.appendChild(next);
 
   // Four states, kept apart.
@@ -189,5 +191,70 @@ function render(doc, input) {
   return box;
 }
 
-return Object.freeze({render});
+// Only the reviewed three-line retention report has a known unit and calculation.
+function retentionShortfall(report) {
+  if (typeof report !== 'string') return null;
+  const match = /^Required retention: (\d+) days\r?\nConfigured retention: (\d+) days\r?\nRetention shortfall: (\d+) days$/.exec(report.trim());
+  if (!match) return null;
+  const [required, configured, shortfall] = match.slice(1).map(Number);
+  if (![required, configured, shortfall].every(Number.isSafeInteger) ||
+      shortfall !== Math.max(0, required - configured)) return null;
+  return {required, configured, shortfall};
+}
+
+function retentionEvidence(doc, attempt, read, sourceRevision) {
+  const card = doc.createElement('section');
+  card.className = 'brief-card retention-evidence';
+  const heading = doc.createElement('h3');
+  heading.textContent = sourceRevision ? 'Retention example · synthetic' : 'Retention target · proposal';
+  const guidance = doc.createElement('p');
+  guidance.textContent = 'Check configured retention against the required days. The observation owner must confirm when this measurement is final.';
+  const detail = doc.createElement('details');
+  const toggle = doc.createElement('summary');
+  toggle.textContent = 'Inspect evidence';
+  toggle.dataset.focus = 'retention-evidence-' + attempt;
+  const body = doc.createElement('div');
+  body.setAttribute('role', 'status');
+  let generation = 0;
+  function clear() {
+    generation++;
+    body.replaceChildren();
+    detail.open = false;
+  }
+  detail.addEventListener('toggle', async () => {
+    const request = ++generation;
+    body.replaceChildren();
+    if (!detail.open) return;
+    body.textContent = 'Checking the attempt…';
+    let record;
+    try { record = await read(); } catch { /* Keep unavailable reads unknown. */ }
+    if (request !== generation || !detail.open || !card.isConnected) return;
+    const verified = record?.attemptId === attempt && record.verdict === 'verified' &&
+      /^sha256:[0-9a-f]{64}$/.test(record.receiptDigest);
+    const observed = verified && record.reportSource === 'mission-report' ? retentionShortfall(record.report) : null;
+    const observation = doc.createElement('p');
+    observation.textContent = observed
+      ? observed.required + ' days required · ' + observed.configured + ' configured · ' + observed.shortfall + ' days short'
+      : 'Retention shortfall unknown. A matching receipt-bound retention report is missing or unreadable.';
+    const facts = doc.createElement('dl');
+    for (const [key, value] of [
+      ['Attempt', attempt], [sourceRevision ? 'Fixture receipt' : 'Execution receipt', verified ? record.receiptDigest : 'Verification unavailable'],
+      ['Observation source', observed ? 'Coven mission report · days' : 'Not established'],
+      ['Producer revision', sourceRevision || 'Not supplied by this reader'],
+      ['Quality evaluation', 'Psyche evaluation for this candidate and policy revision not supplied'],
+      ['Retry permission', 'Coven retry authorization not supplied'],
+      ['Terminal acceptance', 'Coven acceptance receipt not supplied']
+    ]) {
+      const term = doc.createElement('dt'), description = doc.createElement('dd');
+      term.textContent = key; description.textContent = value; facts.append(term, description);
+    }
+    body.replaceChildren(observation, facts);
+  });
+  detail.append(toggle, body); card.append(heading, guidance, detail);
+  // The owner-local page clears sensitive content before revalidating visibility or ownership.
+  card.addEventListener('retained-shelter', clear);
+  return card;
+}
+
+return Object.freeze({render, retentionEvidence, retentionShortfall});
 }));

@@ -43,6 +43,11 @@ for (const [action, filename] of [
         ? page.getByRole('button', {name: 'Open details', exact: true}).and(page.locator(':focus'))
         : page.locator('#atlasMissionBrowser .atlas-mission-row:focus').filter({hasText: 'Source survey'});
       await target.waitFor();
+      if (action === 'Close details') {
+        assert.equal(await page.locator('#missionSummaryTitle').innerText(), 'Source survey');
+      } else {
+        assert.equal(await target.getAttribute('aria-current'), 'true');
+      }
       assert.ok(await target.evaluate(el => el === document.activeElement));
       assert.deepEqual(errors, []);
       if (shots) await page.screenshot({path: join(shots, filename + '.png')});
