@@ -38,11 +38,12 @@ Use Node 24 and Python 3.10+. From an isolated checkout of the revision under re
 
 ```sh
 python3 scripts/install-secret-hooks.py
-(cd src && corepack pnpm install --frozen-lockfile)
-node scripts/verify-all.mjs --check
+pnpm install --frozen-lockfile
+pnpm build
+pnpm test
 ```
 
-Serve `dist/` on port 8000 using the [local preview command](README.md#run-compass-locally). If a preview is already running, confirm which checkout it serves. From the candidate checkout, run `node scripts/verify-served.mjs http://127.0.0.1:8000/ HEAD` before capturing browser evidence. Follow the [external browser setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:8000/ --out <dir>`. The matrix writes the served revision, browser versions, commands and results to its evidence file. Close temporary preview servers after verification.
+Run `pnpm dev` from the root to serve `dist/` on port 8000, or use the [local preview command](README.md#run-compass-locally). If a preview is already running, confirm which checkout it serves. From the candidate checkout, run `node scripts/verify-served.mjs http://127.0.0.1:8000/ HEAD` before capturing browser evidence. Follow the [external browser setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:8000/ --out <dir>`. The matrix writes the served revision, browser versions, commands and results to its evidence file. Close temporary preview servers after verification.
 
 ## Verify the README walkthrough
 
@@ -126,3 +127,5 @@ python3 scripts/serve-mission-attempt.py --socket /absolute/path/to/coven.sock \
 ```
 
 Open the private URL printed by the reader. The mission details show the current producer state and a link for each retained attempt. The attempt page checks the receipt afresh and reports missing acknowledgment as unresolved. Choose **Back to mission** to recheck the owner-local mission and return keyboard focus to the same attempt. Stop the reader to close the browser entry point. Restart it and use the new private URL to reopen the same mission.
+
+Open `?source=fixture&scenario=brief-retention-shortfall` and choose **Inspect evidence** to compare required and configured retention. The example uses a synthetic receipt. In the owner-local Brief the same disclosure reads the selected attempt again each time it opens. A verified report establishes the measured difference. Quality, retry and acceptance each require their own records.
