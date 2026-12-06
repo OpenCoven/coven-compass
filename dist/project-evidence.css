@@ -47,7 +47,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
 
 .cs-summary:has([data-id="cs-evidence"]) { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 
-#projectEvidence { width: min(32rem, calc(100% - 24px)); max-height: min(46rem, calc(100dvh - 24px)); }
+#projectEvidence { width: min(32rem, calc(100% - 24px)); max-height: min(46rem, calc(100% - 24px), calc(100dvh - 24px)); }
 #projectEvidence h3 { margin: 0; }
 #projectEvidenceCounts { grid-template-columns: repeat(2,minmax(0,1fr)); }
 #projectEvidenceCounts > div { border-radius: 8px; background: var(--card-raised); }
@@ -97,5 +97,5 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
 #projectEvidenceBlockers dd { margin: 0; }
 #projectEvidenceBrowser > summary { font-weight: 600; }
 @media (max-width: 500px) {
-  #projectEvidence { height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); }
+  #projectEvidence { height: calc(100dvh - 16px); max-height: min(calc(100% - 16px), calc(100dvh - 16px)); }
 }
