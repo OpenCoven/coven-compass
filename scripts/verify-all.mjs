@@ -43,6 +43,7 @@ function run(name, command, args) {
 }
 
 run('typescript', node, ['src/check-generated.mjs']);
+run('ui', node, ['ui/check-generated.mjs']);
 run('site', python, ['scripts/scan-secrets.py', 'site', 'dist']);
 run('source', node, ['scripts/check-source.mjs']);
 run('tests', node, ['--test', ...testFiles(root)]);

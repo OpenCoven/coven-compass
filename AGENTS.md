@@ -14,7 +14,7 @@ People reading this: Val owns the repo and merges. Nova coordinates and routes w
 - **The build output is committed.** `dist/ui/` is a generated file: commit it with its source and never hand-edit it. A staleness check fails when it is out of date, as with the TypeScript modules below. Vercel keeps serving `dist/` without a build, so `verify-served` still compares deployed bytes with Git.
 - **Migrate one surface per PR.** Keep the IDs, roles and accessible names that `dist/map-focus.js` and the `scripts/*-qa.mjs` journeys rely on, or update those scripts in the same PR and say so. Capture before and after screenshots at desktop and narrow widths.
 - **Pin and scope dependencies.** Pin exact versions and commit the lockfile. Dependencies serve the interface. Keep the simulation model, layout geometry, viewport fit and projection sources as pure modules with no runtime dependencies. No dependency may open a network connection, so invariant 3 still holds. The secret checks apply to `ui/` like any other source.
-- **The invariants still apply.** A shadcn Collapsible or Accordion meets invariant 8 only with a visible label, a whole-row trigger with accurate `aria-expanded` and `aria-controls`, and the shared plus or minus marker. A shadcn Dialog or Sheet must pass invariant 9: a backdrop press dismisses it, a drag that starts inside doesn't, and focus returns to the opener. Icons and illustrations stay 2D (invariant 7).
+- **The invariants still apply.** A shadcn Collapsible or Accordion meets invariant 8 only with a visible label, a whole-row trigger with accurate `aria-expanded` and `aria-controls`, and the shared plus or minus marker. A shadcn Dialog or Sheet must pass invariant 9: a backdrop press dismisses it, a drag that starts inside doesn't, and focus returns to the opener. Icons and illustrations stay 2D (invariant 7). `scripts/check-source.mjs` scans `dist/ui/` and the authored `ui/src/` with the 2D rules. For that reason, tw-animate-css and Radix ScrollArea are left out: their transforms use `translate3d` and `scale3d`. Use the 2D keyframes in `ui/src/styles/globals.css` and native overflow with `scroll-thin` instead. The only exemption is tailwind-merge's inert class-name table (`perspective:[{perspective:[…`) inside generated `dist/ui/` scripts, which `tests/check-source-2d.test.cjs` pins.
 
 ## How work flows (from issues #1–#3)
 
@@ -33,6 +33,7 @@ Write each rendered Markdown paragraph on one logical source line. Preserve head
 
 ```bash
 (cd src && corepack pnpm install --frozen-lockfile)                  # install the pinned verification compiler once per checkout
+(cd ui && corepack pnpm install --frozen-lockfile)                   # install the pinned shadcn/ui toolchain once per checkout
 node scripts/verify-all.mjs           # run before every commit; writes tests/evidence/current.json
 node scripts/verify-all.mjs --check   # checks the checkout and fails on stale evidence
 sh scripts/verify-checkout.sh         # same command (wrapper kept from #6)
@@ -55,6 +56,7 @@ Choose an issue from the [contributor entry point](START_HERE.md#next-contributo
 | Project directory mission search and return focus | `dist/atlas-ui.js`, `dist/index.html`, and `dist/atlas.css` | Run the browser-matrix command above with `--only atlas-discovery-qa` for desktop and narrow keyboard, pointer and touch journeys. |
 | Coven Needs review queue and shared Psyche confirmation | `dist/review-queue.js`, `dist/review-queue-ui.js`, `requestConfirmation` in `dist/index.html` | `node --test tests/review-queue.test.cjs`. Run `scripts/review-queue-qa.mjs` and `scripts/inbox-event-qa.mjs` from the external Playwright install with the preview URL and engine (`chromium` or `webkit`). |
 | Review requests from a Project | `dist/index.html`, `dist/review-queue.js`, `dist/review-queue-ui.js`, and `dist/semantic-map.css` | Run `node --test tests/review-queue.test.cjs` and the browser-matrix command above with `--only project-request-review-qa,decision-history-qa` to check review, exact-event history and focus return. |
+| shadcn/ui components, tokens and the UI kit | `ui/src/`, then `(cd ui && corepack pnpm run build)` to regenerate `dist/ui/` | `(cd ui && corepack pnpm run typecheck && corepack pnpm run check)`, `node --test tests/check-source-2d.test.cjs`, then open `/ui/kit.html` at desktop and narrow widths |
 | Map and camera | `src/atlas-layout.ts`, `src/atlas-viewport.ts` | `node --test tests/atlas-layout.test.cjs tests/atlas-viewport.test.cjs` |
 | Projects drawer and Trace | `dist/atlas-ui.js`, `dist/atlas.css`, Trace in `dist/index.html` | Run `scripts/project-drawer-qa.mjs` and `scripts/trace-panel-qa.mjs` beside external Playwright with the preview URL and engine (`chromium` or `webkit`). The Trace runner enters through the Projects drawer at narrow widths and checks that an inside tap keeps Trace open and an outside tap closes it. For row activation, run `scripts/project-selection-qa.mjs` with the URL, engine and `pointer` or `controls`. |
 | Mobile controls and focus | `dist/mobile-ui.js`, `dist/mobile-interactions.js`, `dist/atlas.css` | `node --test tests/mobile-*.test.cjs` |
@@ -86,7 +88,7 @@ Keep `tests/fixtures/` (the pinned baseline) and the dated audits in `tests/evid
 | --- | --- | --- |
 | Same-name classic scripts under `dist/` for the TypeScript modules in `src/` | `(cd src && corepack pnpm run build)` | Edit the TypeScript module and run `(cd src && corepack pnpm run check)`. |
 | `tests/evidence/current.json` | `scripts/verify-all.mjs` | the site, test and crown runs |
-| `dist/ui/` (once the `ui/` workspace lands) | the `ui/` Vite build | `ui/`: shadcn/ui components, Tailwind tokens and the island mounts |
+| `dist/ui/` | `(cd ui && corepack pnpm run build)` | Edit `ui/src` (shadcn/ui components, the token layer in `ui/src/styles/globals.css`, island mounts) and run `(cd ui && corepack pnpm run check)`. |
 
 **Counts live in one place.** Current numbers belong only in `current.json`. Dated historical numbers belong only in [chapter 01](docs/handoff/01-current-state-and-evidence.md) and [MOBILE_READINESS.md](MOBILE_READINESS.md). `check-source` fails if a count of tests, audits, crown combinations, or package files appears anywhere else, so link to those files instead.
 
@@ -96,7 +98,7 @@ Keep `tests/fixtures/` (the pinned baseline) and the dated audits in `tests/evid
 | --- | --- |
 | `dist/index.html` | Sample traces, `seek`/`emit` (selection, camera, effects), scene build/sync/projection, seal renderer, replay loop. The main application entry point. |
 | `src/simulation-model.ts` | The simulation model: a pure fold over a trace (`newWorld`, `apply`, `advance`, `append`, `summarize`). No DOM or timers; the page injects its constants. |
-| `ui/` → `dist/ui/` (planned) | shadcn/ui interface islands: React, Tailwind v4 and Vite. They replace the vanilla chrome below one surface at a time. See [UI stack](#ui-stack-shadcnui-dependencies-allowed). |
+| `ui/` → `dist/ui/` | shadcn/ui interface: React, Tailwind v4 and Vite. `ui/src/components/ui/` holds the shadcn components (add more with `corepack pnpm dlx shadcn@4.24.1 add <name>` from `ui/`), `ui/src/styles/globals.css` the tokens, and `ui/kit.html` the UI kit preview served at `/ui/kit.html`. Islands replace the vanilla chrome below one surface at a time. See [UI stack](#ui-stack-shadcnui-dependencies-allowed). |
 | `dist/atlas-ui.js`, `dist/atlas.css` | Header, project search and sample presets, mission browser, drawer, familiar chips. Each moves to a shadcn island as it migrates. |
 | `src/atlas-layout.ts` | Pure geometry: paired project placement, corridors, gates, bounded mission packing |
 | `src/team-templates.ts`, `src/atlas-presentation.ts` | Mission team templates and map annotation placement, respectively. |
