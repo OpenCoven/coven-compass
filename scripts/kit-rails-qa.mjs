@@ -37,6 +37,24 @@ test('desktop rails collapse to full-height tabs and focus follows each toggle',
       assert.equal(await button.getAttribute('aria-expanded'), 'true');
     }
     assert.equal(await page.locator('#compass-projects-tab, #compass-psyche-tab').count(), 0, 'open rails show no tabs');
+    // Each rail's title is one row, and its collapse button sits on the rail's inner edge, facing the map.
+    const titles = await page.evaluate(() => [['compass-projects', 'compass-projects-collapse'], ['compass-psyche', 'compass-psyche-collapse']].map(([rail, id]) => {
+      const button = document.getElementById(id), row = button.parentElement, panel = document.getElementById(rail);
+      const visible = [...panel.querySelectorAll('[data-slot="sidebar-inner"], aside')].find(node => node.getBoundingClientRect().width) || panel;
+      const edge = visible.getBoundingClientRect(), box = button.getBoundingClientRect(), title = row.querySelector('[data-rail-title]');
+      return {text: row.innerText.trim(), row: row.getBoundingClientRect().height, line: title.lastElementChild.getClientRects().length,
+        inner: rail === 'compass-projects' ? edge.right - box.right : box.left - edge.left,
+        order: rail === 'compass-projects' ? row.lastElementChild === button : row.firstElementChild === button,
+        railText: panel.innerText};
+    }));
+    assert.deepEqual(titles.map(title => title.text), ['Coven Compass', 'Psyche']);
+    for (const title of titles) {
+      assert.ok(title.row <= 48, 'the title is a single row: ' + title.row + 'px');
+      assert.equal(title.line, 1, 'the name sits on one line');
+      assert.ok(title.inner >= 0 && title.inner <= 12, 'the collapse button is on the inner edge: ' + title.inner + 'px');
+      assert.equal(title.order, true, 'the collapse button ends the row on the inner side');
+    }
+    assert.equal(/Local simulation/.test(titles[0].railText), false, 'the Projects rail does not say Local simulation');
 
     await page.getByRole('button', {name: 'Collapse Projects', exact: true}).click();
     await page.locator('#compass-projects-tab').waitFor();
@@ -85,6 +103,11 @@ for (const viewport of [{width: 390, height: 844}, {width: 320, height: 568}]) {
         await sheet.waitFor();
         assert.equal(await page.getByRole('tooltip').count(), 0, 'no tooltip pops when the sheet opens');
         assert.ok(await sheet.evaluate(node => node.contains(document.activeElement)), 'the sheet takes focus');
+        const inner = await sheet.getByRole('button', {name: collapse, exact: true}).evaluate((button, left) => {
+          const row = button.parentElement;
+          return (left ? row.lastElementChild : row.firstElementChild) === button && row.getBoundingClientRect().height <= 48;
+        }, tab.includes('projects'));
+        assert.equal(inner, true, collapse + ' ends a single-row title on the inner side');
         await sheet.getByRole('button', {name: collapse, exact: true}).tap();
         await sheet.waitFor({state: 'detached'});
         await expectFocus(page, tab.slice(1), 'focus returns to the tab');

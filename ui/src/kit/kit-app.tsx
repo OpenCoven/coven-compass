@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ArrowUp,
   AudioLines,
@@ -171,6 +171,19 @@ function CollapseButton({ side, label, id, controls, onCollapse }: { side: 'left
   );
 }
 
+// A rail's title: one row, an icon tile and a name. The rail's collapse button sits beside it on the inner side.
+// Props pass through so the sheet's SheetTitle can render as it (asChild) and keep its id for aria-labelledby.
+function RailTitle({ children, className, ...props }: ComponentProps<'span'>) {
+  return (
+    <span data-rail-title {...props} className={cn('flex min-w-0 flex-1 items-center gap-2 text-sm leading-5 font-medium text-sidebar-foreground', className)}>
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+        <Crown className="size-3.5" aria-hidden />
+      </span>
+      <span className="truncate">{children}</span>
+    </span>
+  );
+}
+
 function ProjectsTab() {
   const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
   if (open && !isMobile) return null;
@@ -197,23 +210,9 @@ function ProjectsSidebar() {
   // Off canvas, the collapsed rail is still in the DOM; inert keeps it out of the tab order.
   return (
     <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.tab}>
-      <SidebarHeader>
-        <div className="flex items-center gap-1">
-          <SidebarMenu className="min-w-0 flex-1">
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg" asChild className="hover:bg-transparent active:bg-transparent">
-                <div>
-                  <span className="flex size-8 items-center justify-center rounded-md bg-primary-soft text-primary">
-                    <Crown className="size-4" aria-hidden />
-                  </span>
-                  <span className="grid flex-1 text-left leading-tight">
-                    <span className="font-medium">Coven Compass</span>
-                    <span className="text-xs text-muted-foreground">Local simulation</span>
-                  </span>
-                </div>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+      <SidebarHeader className="gap-0 p-0">
+        <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-3">
+          <RailTitle>Coven Compass</RailTitle>
           <CollapseButton
             side="left"
             label="Projects"
@@ -225,7 +224,7 @@ function ProjectsSidebar() {
             }}
           />
         </div>
-        <div className="relative">
+        <div className="relative mx-2 mb-2">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input aria-label="Search projects or missions" placeholder="Search projects or missions" className="h-8 bg-background pl-8 text-sm" />
         </div>
@@ -603,11 +602,10 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
           onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(railIds.psyche.tab)?.focus({ preventScroll: true }); }}
         >
-          <SheetHeader className="flex-row items-center gap-2 border-b px-3 py-2">
-            <SheetTitle className="flex items-center gap-2"><Crown className="size-4 text-primary" aria-hidden />Psyche</SheetTitle>
-            <SheetDescription className="sr-only">Conversation with Psyche and the council leads</SheetDescription>
-            <span className="ml-auto" />
+          <SheetHeader className="h-12 flex-row items-center gap-2 border-b py-0 pr-3 pl-2">
             <CollapseButton side="right" label="Psyche" id={railIds.psyche.collapse} onCollapse={() => onOpenChange(false)} />
+            <SheetTitle asChild><RailTitle>Psyche</RailTitle></SheetTitle>
+            <SheetDescription className="sr-only">Conversation with Psyche and the council leads</SheetDescription>
           </SheetHeader>
           <PsycheBody onReview={onReview} />
         </SheetContent>
@@ -617,10 +615,7 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
   if (!open) return null;
   return (
     <aside id={railIds.psyche.panel} aria-label="Psyche" tabIndex={-1} className="flex outline-none h-svh w-[380px] shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground">
-      <div className="flex h-12 shrink-0 items-center gap-2 px-3">
-        <Crown className="size-4 text-primary" aria-hidden />
-        <span className="font-medium">Psyche</span>
-        <span className="ml-auto" />
+      <div className="flex h-12 shrink-0 items-center gap-2 pr-3 pl-2">
         <CollapseButton
           side="right"
           label="Psyche"
@@ -631,6 +626,7 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
             focusAfterRender(railIds.psyche.tab);
           }}
         />
+        <RailTitle>Psyche</RailTitle>
       </div>
       <PsycheBody onReview={onReview} />
     </aside>
