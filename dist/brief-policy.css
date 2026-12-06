@@ -201,3 +201,9 @@
 #inspect .brief-card .bfl > b { font-variant-numeric: tabular-nums; }
 #inspect .brief-card .bfl.over > b { color: var(--warn); font-weight: 650; }
 #inspect .brief-card .bfl.over .limit-state { padding: 1px 5px; border: 1px solid currentColor; border-radius: 4px; }
+
+.retention-evidence { min-width: 0; overflow-wrap: anywhere; }
+.retention-evidence p { margin: .5rem 0; }
+.retention-evidence dl { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr); gap: .5rem .75rem; }
+.retention-evidence dd { margin: 0; }
+.retention-evidence dt { color: var(--muted-foreground); }
