@@ -143,3 +143,33 @@ test('a backdrop tap dismisses the Project evidence modal at phone width', async
     assert.ok(await opener.evaluate(el => el === document.activeElement));
   });
 });
+
+for (const width of [390, 1440]) {
+  for (const [view, openerSelector, dialogSelector] of [
+    ['table', 'tr[data-mission="m-2"] .reader-request', '#reviewQueue'],
+    ['map', '#viewProjectEvidence', '#projectEvidence'],
+  ]) {
+    test(view + ' dialog remains reachable after height changes at double scale, width ' + width, async () => {
+      await inPage({width, height:840}, '?display=' + view + '#/project/psyche-build', async page => {
+        await page.evaluate(() => { document.documentElement.style.zoom = '2'; });
+        const opener = page.locator(openerSelector);
+        await opener.press('Enter');
+        const dialog = page.locator(dialogSelector);
+        await dialog.waitFor();
+        await page.setViewportSize({width, height:520});
+        if (view === 'map') {
+          await dialog.locator('#projectEvidenceBrowser > summary').press('Enter');
+          await dialog.getByRole('searchbox').fill('astra');
+          await dialog.locator('#projectEvidenceMarks details:visible summary').last().focus();
+        }
+        const close = dialog.getByRole('button', {name:/close/i}).first();
+        await close.scrollIntoViewIfNeeded();
+        const rect = await close.boundingBox();
+        assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= 521 && rect.x >= 0 && rect.x + rect.width <= width + 1, JSON.stringify(rect));
+        await close.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert.ok(await opener.evaluate(el => el === document.activeElement));
+      });
+    });
+  }
+}
