@@ -167,3 +167,5 @@ These boundaries are design constraints, not evidence that every component alrea
 ## Sequencing rule
 
 Advance by evidence rather than calendar dates. Discovery unlocks parallel projection, enforcement, and runtime work against the same pinned contracts. Protected effects wait for enforcement; remote execution waits for bounded local execution; cross-client acceptance waits for authoritative results. Packaging can prepare early, but a pilot cannot bypass unfinished authority, recovery, or compatibility gates.
+
+The retained Brief now has a read-only retention example. The owner questions remain open. Which observation supersedes an earlier report and when is it final? Which evaluation binds the candidate, attempt, evidence and policy revision? Which receipts permit another attempt or record terminal acceptance? [Observation finality (#37)](https://github.com/OpenCoven/coven-compass/issues/37) · [Psyche evaluation and Coven authority (#35)](https://github.com/OpenCoven/coven-compass/issues/35)
