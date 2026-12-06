@@ -50,6 +50,8 @@ try {
       for (const value of source.includes('fixture') ? [21] : [21, 21, 30, null]) {
         configured = value;
         await summary.focus();
+        // Measure after fonts settle so late layout changes cannot look like a scroll jump.
+        await page.evaluate(async () => { await document.fonts.ready; });
         const top = await summary.evaluate(el => el.getBoundingClientRect().top);
         await summary.press('Enter');
         await card.getByText(value === null ? /Retention shortfall unknown/ : new RegExp((30-value) + ' days short')).waitFor();
