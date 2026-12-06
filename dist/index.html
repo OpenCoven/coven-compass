@@ -5464,7 +5464,7 @@ const reviewQueue = window.mountReviewQueue({
   inspectEvent({project, mission, position}, resume, scope) {
     const name = project.world.missions.get(mission)?.name || mission;
     const origin = scope?.kind === 'project' ? {cursor, position: cur().applied, live, playing} : null;
-    missionHistory.open(project, mission, name, {position, resume() {
+    missionHistory.open(project, mission, name, {position, focusMapStep: true, resume() {
       if (scope) scope.restore(); else atlasOverview();
       if (origin) {
         live = origin.live; playing = origin.playing; cursor = origin.cursor;

@@ -69,6 +69,9 @@ for (const [entry, width, height] of [['map',1440,900], ['strip',1440,900], ['br
       await agent.waitFor({state:'visible'});
       assert.match(await agent.getAttribute('aria-label'),/Waiting at gate/);
       if (stepResolution) {
+        if (input === 'keyboard') assert.ok(
+          await el('#historyForwardEvent').evaluate(node => node === document.activeElement),
+          'a keyboard jump focuses the next available History event control');
         await activate(el('#historyForwardEvent'));
         assert.match(await el('#historyMapNote').innerText(),/Event 7 · gate.resolved/);
         await agent.waitFor({state:'visible'});
