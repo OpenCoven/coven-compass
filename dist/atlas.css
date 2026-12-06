@@ -1470,7 +1470,7 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
   --queue-gutter: clamp(14px, 3vw, 22px);
   box-sizing: border-box;
   inline-size: min(34rem, calc(100% - 20px));
-  max-block-size: calc(100dvh - 20px);
+  max-block-size: min(calc(100% - 20px), calc(100dvh - 20px));
   margin: auto;
   padding: 0;
   border: 1px solid var(--border-strong);
