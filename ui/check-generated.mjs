@@ -4,7 +4,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
+import { buildAll } from './build.mjs';
+import { collisions } from './island-names.mjs';
 
 const source = fileURLToPath(new URL('.', import.meta.url));
 const committed = join(source, '..', 'dist', 'ui');
@@ -13,7 +14,7 @@ const list = directory => existsSync(directory) ? readdirSync(directory, { recur
   .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name).slice(directory.length + 1)).sort() : [];
 try {
   process.env.COMPASS_UI_OUT_DIR = output;
-  await build({ root: source, configFile: join(source, 'vite.config.ts'), logLevel: 'warn' });
+  await buildAll('warn');
   const built = list(output);
   const present = list(committed);
   const missing = built.filter(name => !present.includes(name));
@@ -27,6 +28,9 @@ try {
     }
     console.log(`Verified dist/ui/${name}`);
   }
+  const clashes = collisions(readFileSync(join(committed, 'islands.css'), 'utf8'), join(source, '..', 'dist'));
+  if (clashes.length) throw new Error(`dist/ui/islands.css shares names with the app:\n- ${clashes.join('\n- ')}`);
+  console.log('Verified dist/ui/islands.css shares no class or theme variable names with the app');
 } finally {
   rmSync(output, { recursive: true, force: true });
 }

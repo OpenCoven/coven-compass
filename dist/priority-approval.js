@@ -2,6 +2,8 @@
 window.mountPriorityApproval = function ({html, next, current, confirmation, decisionState, familiarName, openSubject, openInbox}) {
   const $ = id => document.getElementById(id);
   const trigger = $('approvalPriority'), dialog = $('approvalDialog');
+  // The button stays here; its contents are the approval bar island (ui/src/islands/approval-bar.tsx).
+  const renderTrigger = window.CompassUI.approvalBar(trigger);
   const metadata = new WeakMap();
   let candidate = null, inspected = null, lastDecision = '', lastTrigger = '';
   function attribution(item) {
@@ -51,10 +53,7 @@ window.mountPriorityApproval = function ({html, next, current, confirmation, dec
       if (lastTrigger !== signature) {
         lastTrigger = signature;
         trigger.dataset.project = key; trigger.dataset.request = request.id;
-        $('approvalPriorityApprover').textContent = approver === 'Not recorded' ? '' : ' · ' + approver;
-        $('approvalPriorityTitle').textContent = request.title;
-        $('approvalPriorityUser').textContent = 'User: ' + user;
-        $('approvalPriorityDevice').textContent = 'Device: ' + device;
+        renderTrigger({approver: approver === 'Not recorded' ? '' : approver, title: request.title, user, device});
         trigger.title = 'Oldest pending request · ' + key + ' · ' + count + ' pending';
       }
     }
