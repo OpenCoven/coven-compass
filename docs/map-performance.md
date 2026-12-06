@@ -206,3 +206,28 @@ Changing only the two search edits in the full reduced-polling narrow journey co
 The focused regression followed the normal Project → mission → Brief → Close details → overview journey. A page-side WeakRef observed the detached Close details control after forced collection on three successive cycles. It survived all three on the baseline. Weakening the overlay focus record alone still left it reachable in all three through the inspector's cached count elements (`insp.nums.gate`). Clearing those elements when the inspector closes and weakening the focus record allowed collection on all three cycles on `22bc5d2acc7876593adb78c7200d3d0e4427c657`. The same navigation, replay, task and focus checks passed throughout.
 
 On the reference workstation, the raw follow-up packet lives at `~/Documents/CovenVerification/compass-dense-followup-dec06/`. From that directory, run `sh reproduce-followup.sh /private/tmp/compass-retention-repeat 18760` with a fresh output directory. The script installs the pinned browser outside the checkout, launches its own loopback server, verifies the served revision before each session, and writes each run separately. The baseline controls collect after garbage collection at cycles 1, 35, 70, 105, 140, 175, 210, 245 and 280 when reached. V8 snapshots at 1, 70 and 140 record detached objects. Every cycle records a separate overview checkpoint without forcing collection. The short focus regression also checks collection of the specific Close details button. Keep the two kinds of checkpoints separate when comparing counts.
+
+### Selected revision qualification
+
+The combined lifecycle fix and corrected benchmark ran at `22bc5d2acc7876593adb78c7200d3d0e4427c657`. The table gives post-collection readings at cycles 70 and 140. The final column counts document nodes after the last return to overview.
+
+| Viewport | Cycles | Elapsed seconds | Chromium nodes | Live document nodes | V8 detached objects | Listeners | Used heap bytes | Final live document nodes |
+| --- | ---: | ---: | --- | --- | --- | --- | --- | ---: |
+| desktop | 253 | 3610.61 | 19633 → 20045 | 18770 → 19247 | 0 → 0 | 1773 → 1773 | 8919644 → 8988888 | 18357 |
+| narrow | 264 | 3600.46 | 19477 → 19617 | 18222 → 18222 | 0 → 0 | 1774 → 1774 | 8685460 → 8852612 | 18223 |
+
+| Warmed overview return | 4 Projects | 32 Projects | 128 Projects |
+| --- | ---: | ---: | ---: |
+| desktop | 52.3 ms | 69.0 ms | 95.6 ms |
+| narrow | 46.5 ms | 69.5 ms | 103.3 ms |
+
+The smallest margin against the 100 ms budget was -3.3 ms on narrow with 128 Projects. Each median uses five warmed overview returns. The longest qualified window is one hour per viewport on the reference workload. The blank-page editing plateau through 1,400 cycles applies only to that control. Longer Compass sessions remain unmeasured.
+
+The first over-budget trace is retained in `lifecycle-matrix/`. A separate back-to-back run compared the focus-only revision `8f919a9d5bc8463ba6b2d0b84fe4d33a412acca2` with the combined fix. All cells kept the same hardware, workload, and sampling rules.
+
+| Repeat, warmed median | Desktop 4 | Desktop 32 | Desktop 128 | Narrow 4 | Narrow 32 | Narrow 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Focus only | 47.0 ms | 71.5 ms | 99.8 ms | 52.1 ms | 65.2 ms | 88.3 ms |
+| Combined fix | 45.3 ms | 72.0 ms | 92.0 ms | 53.5 ms | 60.6 ms | 96.5 ms |
+
+The combined-fix repeat had a minimum margin of 3.5 ms. Both combined-fix matrices count toward qualification. The reference packet includes every individual sample, the separate heap snapshots and their SHA-256 checksums.
