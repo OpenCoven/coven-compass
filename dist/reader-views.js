@@ -260,7 +260,7 @@
     const next = button('', 'Next', () => goPage(page + 1));
     const range = node('span'); pager.append(range, previous, next);
     const card = node('div', 'reader-card');
-    card.append(tabsFilter, controls, chips, notice, results, pager);
+    card.append(controls, tabsFilter, chips, notice, results, pager);
     inner.append(heading, card); scroll.append(inner); work.append(scroll, eventPane);
     document.querySelector('.plan-body').append(work);
 
@@ -375,8 +375,8 @@
     }
     function facts(row, scale) {
       const details = node('details', 'reader-facts');
-      const summary = node('summary', '', 'Mission details');
-      summary.setAttribute('aria-label', 'Mission details for ' + row.name);
+      const summary = node('summary', 'reader-project-details', row.project || 'Mission details');
+      summary.setAttribute('aria-label', [row.project, 'Mission details for ' + row.name].filter(Boolean).join(' · '));
       const dl = node('dl');
       for (const [key, content] of [['lead', lead(row)], ['nearest', pressure(row, scale)]]) {
         const dd = node('dd'); dd.append(content);
@@ -408,7 +408,6 @@
           cell.dataset.field = key;
           if (key === 'name') {
             cell.scope = 'row'; cell.append(missionButton(row));
-            if (compact) cell.append(node('small', 'reader-row-project', row.project));
             if (row.requestTitle) cell.append(node('small', 'reader-request-reason', row.requestTitle));
             if (compact) cell.append(facts(row, scale));
           } else if (key === 'lead') cell.append(lead(row));
@@ -496,7 +495,8 @@
           summary.dataset.readerKey = key;
           if (group.some(event => event.relative === 'current')) summary.append(node('span', 'reader-relative', 'Replay position'));
           const last = group.at(-1);
-          const bounds = clock(last.time) + ' – ' + clock(first.time);
+          const start = clock(last.time), finish = clock(first.time);
+          const bounds = start === finish ? start : start + ' – ' + finish;
           summary.append(node('small', '', bounds), node('span', 'reader-show-events', 'Show events'), node('span', 'reader-hide-events', 'Hide events'));
           disclosure.append(summary, ...group.map(eventRow));
           disclosure.open = expanded.has(key) || group.some(event => keyFor('event', event) === activeKey);
@@ -567,7 +567,7 @@
       const scale = node('div', 'reader-resource-scale');
       const axis = node('div', 'reader-cap-axis');
       axis.append(node('span', '', '100% limit'));
-      scale.append(axis);
+      scale.append(node('span', 'reader-scale-label', 'Mission'), axis, node('span', 'reader-scale-label', 'Usage / limit'));
       const list = node('div', 'reader-budgets');
       const guide = node('div', 'reader-chart-guide'); guide.setAttribute('aria-hidden', 'true');
       guide.append(node('i'));
@@ -724,7 +724,7 @@
         ['stateFilter', 'State', status.el.selectedOptions[0]?.text],
         ['leadFilter', 'Lead', leads.el.selectedOptions[0]?.text],
       ].filter(([key]) => state[key]);
-      filterCount.textContent = String(active.length);
+      filterCount.textContent = active.length ? String(active.length) : '';
       const identity = JSON.stringify(active);
       if (chipSignature !== identity) {
         chipSignature = identity;
