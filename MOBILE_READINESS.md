@@ -205,7 +205,7 @@ The production root and tracked site files matched Compass `aecf76d0260138d4a050
 
 At doubled CSS scale, the release request dialog could place Close above a shortened viewport. The candidate bounds the request and Project evidence dialogs by the available height. The disclosure suite exercises both views at narrow and desktop widths after resizing, including evidence-list scrolling and keyboard focus return.
 
-For the first physical check, open [Source survey in Brief](https://coven-compass.vercel.app/#/project/psyche-build/mission/m-2?view=brief&detail=side) in Safari while the Duo is folded. Unfold without reloading, then close details. Record whether Source survey remains selected and whether focus lands on Open details, if observable. Record the device, OS and browser versions. The Duo was offline during the browser rehearsal.
+Physical Duo testing is optional for qualification and release. Continue with the automated fold and focus rehearsal in Chromium and WebKit. Val observed that Source survey stayed selected. Physical keyboard focus on the two return paths remains unverified. [Observation](https://github.com/OpenCoven/coven-compass/issues/39#issuecomment-7437771316)
 
 ### Physical-device release acceptance
 
@@ -213,7 +213,7 @@ These cases still need full physical acceptance. They are the next acceptance ga
 
 | Case | Pass criterion |
 | --- | --- |
-| Actual Duo display geometry | Record `innerWidth/innerHeight`, visual viewport dimensions/offsets, DPR, orientation, and safe areas on both displays; repeat the core flows at those observed sizes. |
+| Optional Duo display geometry | Record `innerWidth/innerHeight`, visual viewport dimensions/offsets, DPR, orientation, and safe areas on both displays; repeat the core flows at those observed sizes. |
 | Fold/unfold with active work | Mission, familiar, tab, filters, draft text, caret, and scroll context remain coherent through display transitions. No sheet remains inert or offscreen. |
 | Split View resizing | Drag through supported pane widths, including the smallest permitted width; controls stay reachable and the active sheet retains focus. |
 | Software keyboard | Open/dismiss normal and emoji keyboards, rotate while typing, switch fields, select text, and use predictive text. Input and primary action stay visible without page jumps or input zoom. |
