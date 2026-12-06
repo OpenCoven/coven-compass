@@ -153,6 +153,7 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  mobileReturnFocusId,
   className,
   children,
   ...props
@@ -160,6 +161,9 @@ function Sidebar({
   side?: "left" | "right"
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
+  /** Compass: the mobile sheet opens from state, not a Dialog.Trigger, so Radix has no element to
+   *  return focus to on close. Name the control that opened it. The sheet itself takes focus on open. */
+  mobileReturnFocusId?: string
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
@@ -185,7 +189,16 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground outline-none [&>button]:hidden"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            ;(event.currentTarget as HTMLElement | null)?.focus()
+          }}
+          onCloseAutoFocus={(event) => {
+            if (!mobileReturnFocusId) return
+            event.preventDefault()
+            document.getElementById(mobileReturnFocusId)?.focus({ preventScroll: true })
+          }}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,

@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUp,
   AudioLines,
   Castle,
   ChartColumn,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Code,
   Crown,
   Diamond,
@@ -14,7 +16,8 @@ import {
   ListTree,
   Lock,
   Map as MapIcon,
-  PanelRight,
+  PanelLeftClose,
+  PanelRightClose,
   Play,
   Plus,
   Scan,
@@ -22,7 +25,6 @@ import {
   ShieldAlert,
   Sparkles,
   Table,
-  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -59,7 +61,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
-import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
   Sidebar,
@@ -79,8 +80,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -112,26 +112,120 @@ function FamiliarMark({ name, className }: { name: Familiar; className?: string 
   );
 }
 
+/* ── Rail toggles ─────────────────────────────────────────────────────────────────────
+ * Each rail carries its own collapse button (icon only, mirrored left and right). A closed rail leaves a
+ * full-height, ultra-thin tab on its edge with a vertical label; pressing anywhere on it reopens the rail.
+ * Opening focuses the rail itself and collapsing focuses its tab, so focus never drops to <body> and no
+ * tooltip pops on a programmatic focus. Phone sheets focus themselves on open and hand focus back to the tab on
+ * close (Radix only returns focus to a Dialog.Trigger, and these sheets open from state). */
+
+const railIds = {
+  projects: { panel: 'compass-projects', tab: 'compass-projects-tab', collapse: 'compass-projects-collapse' },
+  psyche: { panel: 'compass-psyche', tab: 'compass-psyche-tab', collapse: 'compass-psyche-collapse' },
+};
+
+function focusAfterRender(id: string) {
+  requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
+}
+
+function RailTab({ side, label, id, controls, expanded, count, shortcut, onToggle }: {
+  side: 'left' | 'right'; label: string; id: string; controls?: string; expanded: boolean; count?: number; shortcut?: string; onToggle: () => void;
+}) {
+  const Chevron = side === 'left' ? ChevronRight : ChevronLeft;
+  const name = 'Open ' + label + (count ? ', ' + count + ' pending requests' : '');
+  return (
+      <button
+        type="button"
+        title={shortcut ? 'Open ' + label + ' (' + shortcut + ')' : undefined}
+        id={id}
+        aria-label={name}
+        aria-expanded={expanded}
+        aria-controls={controls}
+        onClick={onToggle}
+        className={cn(
+          'group/rail flex h-svh w-7 shrink-0 cursor-pointer flex-col items-center justify-center gap-3 bg-sidebar text-muted-foreground transition-colors',
+          'hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+          side === 'left' ? 'border-r' : 'border-l',
+        )}
+      >
+        {count ? (
+          <Badge aria-hidden className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px]">{count}</Badge>
+        ) : null}
+        <span aria-hidden className="text-xs font-medium tracking-wide [writing-mode:vertical-rl]">{label}</span>
+        <Chevron
+          aria-hidden
+          className={cn('size-3.5 text-primary transition-transform', side === 'left' ? 'group-hover/rail:translate-x-0.5' : 'group-hover/rail:-translate-x-0.5')}
+        />
+      </button>
+  );
+}
+
+function CollapseButton({ side, label, id, controls, onCollapse }: { side: 'left' | 'right'; label: string; id: string; controls?: string; onCollapse: () => void }) {
+  const Icon = side === 'left' ? PanelLeftClose : PanelRightClose;
+  return (
+    <Tip label={'Collapse ' + label + (side === 'left' ? ' (⌘B)' : '')} side="bottom">
+      <Button variant="ghost" size="icon" id={id} className="size-8 shrink-0 text-muted-foreground hover:text-foreground" aria-label={'Collapse ' + label} aria-expanded aria-controls={controls} onClick={onCollapse}>
+        <Icon aria-hidden />
+      </Button>
+    </Tip>
+  );
+}
+
+function ProjectsTab() {
+  const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
+  if (open && !isMobile) return null;
+  return (
+    <RailTab
+      side="left"
+      label="Projects"
+      id={railIds.projects.tab}
+      controls={isMobile ? undefined : railIds.projects.panel}
+      expanded={isMobile && openMobile}
+      shortcut="⌘B"
+      onToggle={() => {
+        toggleSidebar();
+        if (!isMobile) focusAfterRender(railIds.projects.panel);
+      }}
+    />
+  );
+}
+
 /* ── Left rail: Projects and their missions in one Sidebar ─────────────────────────────── */
 
 function ProjectsSidebar() {
+  const { open, isMobile, toggleSidebar } = useSidebar();
+  // Off canvas, the collapsed rail is still in the DOM; inert keeps it out of the tab order.
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.tab}>
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" className="pointer-events-none">
-              <span className="flex size-8 items-center justify-center rounded-md bg-primary-soft text-primary">
-                <Crown className="size-4" aria-hidden />
-              </span>
-              <span className="grid flex-1 text-left leading-tight">
-                <span className="font-medium">Coven Compass</span>
-                <span className="text-xs text-muted-foreground">Local simulation</span>
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        <div className="relative group-data-[collapsible=icon]:hidden">
+        <div className="flex items-center gap-1">
+          <SidebarMenu className="min-w-0 flex-1">
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" asChild className="hover:bg-transparent active:bg-transparent">
+                <div>
+                  <span className="flex size-8 items-center justify-center rounded-md bg-primary-soft text-primary">
+                    <Crown className="size-4" aria-hidden />
+                  </span>
+                  <span className="grid flex-1 text-left leading-tight">
+                    <span className="font-medium">Coven Compass</span>
+                    <span className="text-xs text-muted-foreground">Local simulation</span>
+                  </span>
+                </div>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          <CollapseButton
+            side="left"
+            label="Projects"
+            id={railIds.projects.collapse}
+            controls={isMobile ? undefined : railIds.projects.panel}
+            onCollapse={() => {
+              toggleSidebar();
+              if (!isMobile) focusAfterRender(railIds.projects.tab);
+            }}
+          />
+        </div>
+        <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input aria-label="Search projects or missions" placeholder="Search projects or missions" className="h-8 bg-background pl-8 text-sm" />
         </div>
@@ -198,7 +292,6 @@ function ProjectsSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-      <SidebarRail />
     </Sidebar>
   );
 }
@@ -212,14 +305,10 @@ const views = [
   { value: 'compare', label: 'Compare', icon: ChartColumn },
 ];
 
-function Header({ psycheOpen, onPsyche }: { psycheOpen: boolean; onPsyche: () => void }) {
+function Header() {
   const [view, setView] = useState('map');
   return (
     <header className="@container/header flex h-12 shrink-0 items-center gap-2 border-b px-3">
-      <Tip label="Toggle sidebar (⌘B)">
-        <SidebarTrigger />
-      </Tip>
-      <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <Breadcrumb className="min-w-0 overflow-hidden">
         <BreadcrumbList className="flex-nowrap">
           <BreadcrumbItem className="hidden @lg/header:inline-flex">
@@ -245,13 +334,6 @@ function Header({ psycheOpen, onPsyche }: { psycheOpen: boolean; onPsyche: () =>
           ))}
         </ToggleGroup>
         <Button variant="outline" size="sm" className="hidden @3xl/header:inline-flex">View evidence</Button>
-        <Tip label={psycheOpen ? 'Hide Psyche' : 'Show Psyche'}>
-          <Button variant={psycheOpen ? 'secondary' : 'ghost'} size="sm" onClick={onPsyche} aria-pressed={psycheOpen} aria-label="Psyche, 3 pending requests" className="gap-1.5">
-            <PanelRight aria-hidden />
-            <span className="hidden @2xl/header:inline" aria-hidden>Psyche</span>
-            <Badge aria-hidden className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px]">3</Badge>
-          </Button>
-        </Tip>
       </div>
     </header>
   );
@@ -305,9 +387,27 @@ function MapStandIn() {
   );
 }
 
+// The familiar key and the camera share the stage's bottom edge. When both can't fit on one row
+// (a phone with both rail tabs showing), the camera stands up along the right edge instead.
+const CAMERA_ROW_MIN = 400;
+
+function useNarrow<T extends HTMLElement>(minimum: number) {
+  const ref = useRef<T>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < minimum));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [minimum]);
+  return [ref, narrow] as const;
+}
+
 function MapStage() {
+  const [stage, narrow] = useNarrow<HTMLDivElement>(CAMERA_ROW_MIN);
   return (
-    <div className="@container/stage relative min-h-0 flex-1 overflow-hidden">
+    <div ref={stage} className="@container/stage relative min-h-0 flex-1 overflow-hidden">
       <Badge variant="outline" className="absolute top-3 left-3 z-10 bg-background/80 text-muted-foreground">
         Map island · the existing renderer mounts here
       </Badge>
@@ -326,7 +426,7 @@ function MapStage() {
         ))}
       </div>
 
-      <ButtonGroup aria-label="Camera" className="absolute right-3 bottom-3 z-10 rounded-lg bg-card">
+      <ButtonGroup aria-label="Camera" orientation={narrow ? 'vertical' : 'horizontal'} className="absolute right-3 bottom-3 z-10 rounded-lg bg-card">
         {[
           { label: 'Zoom out', icon: ZoomOut },
           { label: 'Zoom in', icon: ZoomIn },
@@ -496,10 +596,18 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right" className="w-full gap-0 bg-sidebar p-0 sm:max-w-md">
-          <SheetHeader className="border-b">
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          className="w-full gap-0 bg-sidebar p-0 outline-none sm:max-w-md"
+          onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}
+          onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(railIds.psyche.tab)?.focus({ preventScroll: true }); }}
+        >
+          <SheetHeader className="flex-row items-center gap-2 border-b px-3 py-2">
             <SheetTitle className="flex items-center gap-2"><Crown className="size-4 text-primary" aria-hidden />Psyche</SheetTitle>
             <SheetDescription className="sr-only">Conversation with Psyche and the council leads</SheetDescription>
+            <span className="ml-auto" />
+            <CollapseButton side="right" label="Psyche" id={railIds.psyche.collapse} onCollapse={() => onOpenChange(false)} />
           </SheetHeader>
           <PsycheBody onReview={onReview} />
         </SheetContent>
@@ -508,15 +616,21 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
   }
   if (!open) return null;
   return (
-    <aside aria-label="Psyche" className="flex h-svh w-[380px] shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground">
+    <aside id={railIds.psyche.panel} aria-label="Psyche" tabIndex={-1} className="flex outline-none h-svh w-[380px] shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground">
       <div className="flex h-12 shrink-0 items-center gap-2 px-3">
         <Crown className="size-4 text-primary" aria-hidden />
         <span className="font-medium">Psyche</span>
-        <Tip label="Close Psyche">
-          <Button variant="ghost" size="icon" className="ml-auto size-8" aria-label="Close Psyche" onClick={() => onOpenChange(false)}>
-            <X aria-hidden />
-          </Button>
-        </Tip>
+        <span className="ml-auto" />
+        <CollapseButton
+          side="right"
+          label="Psyche"
+          id={railIds.psyche.collapse}
+          controls={railIds.psyche.panel}
+          onCollapse={() => {
+            onOpenChange(false);
+            focusAfterRender(railIds.psyche.tab);
+          }}
+        />
       </div>
       <PsycheBody onReview={onReview} />
     </aside>
@@ -579,12 +693,27 @@ export function KitApp() {
     <TooltipProvider delayDuration={300}>
       <SidebarProvider className="h-svh overflow-hidden">
         <ProjectsSidebar />
+        <ProjectsTab />
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
-          <Header psycheOpen={psycheOpen} onPsyche={() => setPsycheChoice(!psycheOpen)} />
+          <Header />
           <ApprovalBar onReview={() => setReviewOpen(true)} />
           <MapStage />
           <ReplayBar />
         </SidebarInset>
+        {(isMobile || !psycheOpen) && (
+          <RailTab
+            side="right"
+            label="Psyche"
+            id={railIds.psyche.tab}
+            controls={isMobile ? undefined : railIds.psyche.panel}
+            expanded={psycheOpen}
+            count={3}
+            onToggle={() => {
+              setPsycheChoice(true);
+              if (!isMobile) focusAfterRender(railIds.psyche.panel);
+            }}
+          />
+        )}
         <PsycheRail open={psycheOpen} onOpenChange={setPsycheChoice} onReview={() => setReviewOpen(true)} />
         <RequestDialog open={reviewOpen} onOpenChange={setReviewOpen} />
       </SidebarProvider>
