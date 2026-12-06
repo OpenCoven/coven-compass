@@ -2,6 +2,14 @@
 
 Run the browser workload from an external Playwright installation. The runner uses the local simulation and opens a new Chromium context for every trial. It verifies every served file against the supplied Git revision before loading Compass. The checkout in which you invoke Node must contain that revision and its verifier. Choose a new output directory for each run.
 
+## December 5 long-session qualification
+
+Keep the renderer measured on main `aecf76d0260138d4a0507fbd86c2eb30b813042d`. Both matrices passed the 100 ms warmed overview-return budget on the reference Mac. At 128 Projects, desktop medians were 89.1 and 87.5 ms and narrow medians were 86.4 and 82.4 ms. The slowest individual desktop return was 113.3 ms. [All six workloads and run metadata](../tests/evidence/map-performance-2026-12-05/observations.json)
+
+Two fresh Chromium processes each kept one dense narrow document open for 30 minutes. They completed 142 and 144 navigation and replay cycles with zero interaction failures or page errors. Both had a 33.3 ms p95 frame interval. At comparable live-overview checkpoints, the attached-element median settled at 13,163 in the final three quarters of both runs.
+
+A separate instrumented run forced garbage collection and compared heap snapshots. Between cycles 70 and 140, listeners held at 1,785, detached objects held at eight, and used JavaScript heap rose by 577,216 bytes. Sampled strong reference paths identified DevTools handles retaining Playwright polling closures. Chromium also counted 137 additional nodes after collection whose ownership remains unresolved. The evidence supports the renderer for the measured duration. Longer sessions remain unqualified.
+
 ## November 24 dense overview recovery
 
 The comparison served main `53bfea01d79082b32b8384c52d1f874f51208b29`, the earlier recovery `c710b307ffca1d09117574882e887d13981d4c7f`, and the integrated recovery `da9734e67669974cd143dec10cf7588060338003`. The integration applies the earlier recovery's net renderer patch to current main and keeps its Projects drawer and Trace. Each pair gives the two warmed medians in milliseconds. Each median uses five fresh contexts on the reference Mac17,6 Apple M5 Max with macOS 27.2.1, Node 24.22.0, Playwright 1.48.2 and Chromium 130.0.6723.31.

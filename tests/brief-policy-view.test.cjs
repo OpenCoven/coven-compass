@@ -129,3 +129,14 @@ test('the inspector and Brief form wire in the panel with no evaluations and no 
   const policy = B.fromBrief({deliver: [], atLeast: {}, atMost: {usd: 2}});
   assert.equal(B.summaryClauses(policy).join(' '), B.summarize(policy));
 });
+
+test('retention arithmetic requires one consistent report in days and preserves confirmed zero', () => {
+  const {retentionShortfall} = require('../dist/brief-policy-view.js');
+  const report = (configured, shortfall) => 'Required retention: 30 days\nConfigured retention: ' + configured + ' days\nRetention shortfall: ' + shortfall + ' days';
+  for (const [configured, shortfall] of [[21, 9], [30, 0], [0, 30]]) {
+    assert.deepEqual(retentionShortfall(report(configured, shortfall)), {required:30, configured, shortfall});
+  }
+  for (const invalid of [null, report(21, 0), report(21, 9).repeat(2), report(21, 9).replace('days', 'hours')]) {
+    assert.equal(retentionShortfall(invalid), null);
+  }
+});

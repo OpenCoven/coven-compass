@@ -126,3 +126,5 @@ python3 scripts/serve-mission-attempt.py --socket /absolute/path/to/coven.sock \
 ```
 
 Open the private URL printed by the reader. The mission details show the current producer state and a link for each retained attempt. The attempt page checks the receipt afresh and reports missing acknowledgment as unresolved. Choose **Back to mission** to recheck the owner-local mission and return keyboard focus to the same attempt. Stop the reader to close the browser entry point. Restart it and use the new private URL to reopen the same mission.
+
+Open `?source=fixture&scenario=brief-retention-shortfall` and choose **Inspect evidence** to compare required and configured retention. The example uses a synthetic receipt. In the owner-local Brief the same disclosure reads the selected attempt again each time it opens. A verified report establishes the measured difference. Quality, retry and acceptance each require their own records.
