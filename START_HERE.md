@@ -38,11 +38,12 @@ Use Node 24 and Python 3.10+. From an isolated checkout of the revision under re
 
 ```sh
 python3 scripts/install-secret-hooks.py
-(cd src && corepack pnpm install --frozen-lockfile)
-node scripts/verify-all.mjs --check
+pnpm install --frozen-lockfile
+pnpm build
+pnpm test
 ```
 
-Serve `dist/` on port 8000 using the [local preview command](README.md#run-compass-locally). If a preview is already running, confirm which checkout it serves. From the candidate checkout, run `node scripts/verify-served.mjs http://127.0.0.1:8000/ HEAD` before capturing browser evidence. Follow the [external browser setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:8000/ --out <dir>`. The matrix writes the served revision, browser versions, commands and results to its evidence file. Close temporary preview servers after verification.
+Run `pnpm dev` from the root to serve `dist/` on port 8000, or use the [local preview command](README.md#run-compass-locally). If a preview is already running, confirm which checkout it serves. From the candidate checkout, run `node scripts/verify-served.mjs http://127.0.0.1:8000/ HEAD` before capturing browser evidence. Follow the [external browser setup](scripts/browser-qa-matrix.mjs), then run `node scripts/browser-qa-matrix.mjs --playwright <install> --url http://127.0.0.1:8000/ --out <dir>`. The matrix writes the served revision, browser versions, commands and results to its evidence file. Close temporary preview servers after verification.
 
 ## Verify the README walkthrough
 

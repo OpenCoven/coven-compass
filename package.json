@@ -1,0 +1,21 @@
+{
+  "name": "coven-compass",
+  "author": "Val Alexander<val@opencoven.ai>",
+  "version": "1.0.0",
+  "description": "Follow along with your Coven on Compass",
+  "scripts": {
+    "postinstall": "cd src && corepack pnpm install --frozen-lockfile",
+    "dev": "python3 -m http.server \"${PORT:-8000}\" --bind 127.0.0.1 --directory dist",
+    "build": "cd src && corepack pnpm run build",
+    "test": "node scripts/verify-all.mjs --check"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "10.34.0",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "pnpm@10.34.0",
+  "private": true
+}
