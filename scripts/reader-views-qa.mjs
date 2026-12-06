@@ -139,8 +139,8 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     const disclosure=tableRow.locator('.reader-facts summary');
     if (mode==='portrait') {
       assert.ok(await disclosure.isVisible(),'phone exposes one-action mission facts');
-      assert.equal(await disclosure.innerText(), mission.project);
-      assert.equal(await disclosure.getAttribute('aria-label'), mission.project + ' · Mission details for ' + mission.name);
+      assert.equal(await disclosure.innerText(), project);
+      assert.equal(await disclosure.getAttribute('aria-label'), project + ' · Mission details for ' + mission.name);
       assert.ok(!(await el('.reader-filter-count').isVisible()),'no empty filter badge');
     }
     if (await disclosure.isVisible()) await disclosure.click();
