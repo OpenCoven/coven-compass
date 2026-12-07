@@ -626,12 +626,15 @@ function Inbox({ onReview }: { onReview: OpenReview }) {
 const psycheTab =
   'h-full rounded-none px-2 text-[13px] group-data-[orientation=horizontal]/tabs:after:bottom-[-1px] after:bg-primary focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none';
 
-function PsycheBody({ onReview, tab, onTabChange }: { onReview: OpenReview; tab: string; onTabChange: (tab: string) => void }) {
+// The tabs are the rail's header: a 48px row whose bottom border sits on the workspace header's line. On phones the
+// sheet's close button leads the row, on its inner side.
+function PsycheBody({ onReview, tab, onTabChange, lead }: { onReview: OpenReview; tab: string; onTabChange: (tab: string) => void; lead?: ReactNode }) {
   return (
     <Tabs value={tab} onValueChange={onTabChange} className="flex min-h-0 flex-1 flex-col gap-0">
-      <div className="flex h-10 shrink-0 border-b px-2">
-        <TabsList variant="line" aria-label="Psyche" className="h-full! w-full gap-0 p-0">
-          <TabsTrigger value="conversation" className={psycheTab}>Conversation</TabsTrigger>
+      <div data-psyche-header className="flex h-12 shrink-0 items-center gap-1 border-b border-sidebar-border px-2">
+        {lead}
+        <TabsList variant="line" aria-label="Psyche" className="h-full! min-w-0 flex-1 gap-0 p-0">
+          <TabsTrigger value="conversation" className={psycheTab}>Conversations</TabsTrigger>
           <TabsTrigger value="inbox" className={cn(psycheTab, 'gap-1.5')}>
             Inbox <Badge className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px]">3</Badge>
           </TabsTrigger>
@@ -660,13 +663,13 @@ function PsycheBody({ onReview, tab, onTabChange }: { onReview: OpenReview; tab:
 }
 
 /* After sidebar-15's SidebarRight: a shadcn Sidebar on the right with collapsible="none", shown or not by the
- * header toggle. Its header is the title alone, on the workspace header's 48px line. Phones get a sheet with
- * the same header and a close button on its inner side. */
+ * header toggle. It has no title row: its tabs are its header, on the workspace header's 48px line, and
+ * "Psyche Orchestration" is its accessible name. Phones get a sheet whose tab row starts with a close button. */
 function PsycheRail({ open, onOpenChange, onReview, tab, onTabChange }: {
   open: boolean; onOpenChange: (open: boolean) => void; onReview: OpenReview; tab: string; onTabChange: (tab: string) => void;
 }) {
   const isMobile = useIsMobile();
-  const title = <span className="truncate text-sm font-medium">Psyche Orchestration</span>;
+  const name = 'Psyche Orchestration';
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
@@ -677,12 +680,16 @@ function PsycheRail({ open, onOpenChange, onReview, tab, onTabChange }: {
           onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(railIds.psyche.trigger)?.focus({ preventScroll: true }); }}
         >
-          <SheetHeader className="h-12 shrink-0 flex-row items-center justify-between gap-2 border-b border-sidebar-border py-0 pr-4 pl-2">
-            <SheetClose side="right" id={railIds.psyche.close} label="Psyche" onClose={() => onOpenChange(false)} />
-            <SheetTitle asChild>{title}</SheetTitle>
-            <SheetDescription className="sr-only">Conversation with Psyche and the council leads</SheetDescription>
+          <SheetHeader className="sr-only">
+            <SheetTitle>{name}</SheetTitle>
+            <SheetDescription>Conversations with Psyche and the council leads</SheetDescription>
           </SheetHeader>
-          <PsycheBody onReview={onReview} tab={tab} onTabChange={onTabChange} />
+          <PsycheBody
+            onReview={onReview}
+            tab={tab}
+            onTabChange={onTabChange}
+            lead={<SheetClose side="right" id={railIds.psyche.close} label="Psyche" onClose={() => onOpenChange(false)} />}
+          />
         </SheetContent>
       </Sheet>
     );
@@ -694,14 +701,11 @@ function PsycheRail({ open, onOpenChange, onReview, tab, onTabChange }: {
       collapsible="none"
       id={railIds.psyche.panel}
       role="region"
-      aria-label="Psyche"
+      aria-label={name}
       tabIndex={-1}
       className="sticky top-0 h-svh border-l outline-none"
       style={{ '--sidebar-width': '380px' } as CSSProperties}
     >
-      <SidebarHeader className="h-12 shrink-0 flex-row items-center justify-end border-b border-sidebar-border px-4 py-0">
-        <h2 className="min-w-0">{title}</h2>
-      </SidebarHeader>
       <SidebarContent className="gap-0">
         <PsycheBody onReview={onReview} tab={tab} onTabChange={onTabChange} />
       </SidebarContent>

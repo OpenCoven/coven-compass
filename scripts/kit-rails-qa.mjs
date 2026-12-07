@@ -1,7 +1,8 @@
 // Run beside pinned Playwright with the Compass preview URL and chromium or webkit.
 // The UI kit's rails (ui/src/kit/kit-app.tsx), after shadcn's sidebar-15 block: both rails toggle from buttons that
 // always sit at the ends of the workspace header; the left rail opens with a project switcher, main nav and
-// collapsible projects; the right rail is a shadcn Sidebar titled "Psyche Orchestration"; rail headers share the
+// collapsible projects; the right rail is a shadcn Sidebar named "Psyche Orchestration" whose header is its tabs
+// (Conversations, Inbox, Familiars), with no title row; rail headers share the
 // workspace header's 48px line; a closed rail leaves no column; phones open the rails as sheets that hand focus back.
 import assert from 'node:assert/strict';
 import {after, test} from 'node:test';
@@ -59,24 +60,30 @@ test('desktop rails follow sidebar-15: header toggles, switcher, collapsible pro
     const headers = await page.evaluate(() => {
       const line = document.querySelector('header').getBoundingClientRect().bottom;
       const projects = document.querySelector('#compass-projects [data-slot="sidebar-header"] > div');
-      const psyche = document.querySelector('#compass-psyche[data-slot="sidebar"] > [data-slot="sidebar-header"]');
-      const rail = document.getElementById('compass-psyche').getBoundingClientRect();
+      const rail = document.getElementById('compass-psyche'), psyche = rail.querySelector('[data-psyche-header]');
       return [projects, psyche].map(row => {
         const box = row.getBoundingClientRect(), mark = row.querySelector('img');
-        return {text: row.innerText.trim(), bottom: box.bottom - line, height: box.height, border: getComputedStyle(row).borderBottomWidth,
-          mark: mark ? mark.complete && mark.naturalWidth > 0 && new URL(mark.src).pathname : row.querySelector('svg:not(.lucide-chevron-down)') ? 'icon' : null,
-          outer: rail.right - row.querySelector('span').getBoundingClientRect().right};
-      }).concat([{railText: document.getElementById('compass-projects').innerText}]);
+        return {text: row.innerText.replace(/\d/g, '').replace(/\s+/g, ' ').trim(), bottom: box.bottom - line, height: box.height, border: getComputedStyle(row).borderBottomWidth,
+          mark: mark ? mark.complete && mark.naturalWidth > 0 && new URL(mark.src).pathname : row.querySelector('svg:not(.lucide-chevron-down)') ? 'icon' : null};
+      }).concat([{railText: document.getElementById('compass-projects').innerText,
+        psyche: {top: psyche.getBoundingClientRect().top === rail.getBoundingClientRect().top,
+          title: rail.innerText.includes('Psyche Orchestration'), name: rail.getAttribute('aria-label'),
+          tabs: psyche.querySelector('[role="tablist"]').getBoundingClientRect().width / psyche.getBoundingClientRect().width}}]);
     });
-    assert.deepEqual(headers.slice(0, 2).map(h => h.text), ['Coven Compass', 'Psyche Orchestration']);
+    assert.deepEqual(headers.slice(0, 2).map(h => h.text), ['Coven Compass', 'Conversations Inbox Familiars']);
     for (const h of headers.slice(0, 2)) {
       assert.equal(h.bottom, 0, h.text + ': its bottom border lines up with the workspace header');
       assert.equal(h.height, 48, h.text + ': the header row is 48px');
       assert.equal(h.border, '1px', h.text + ': it has a bottom border');
     }
     assert.equal(headers[0].mark, '/icons/compass.png', 'the switcher shows the Compass mark');
-    assert.equal(headers[1].mark, null, 'the Psyche header is its title alone');
-    assert.ok(headers[1].outer >= 0 && headers[1].outer <= 16.5, 'the Psyche title sits at the outer end (16px padding): ' + headers[1].outer + 'px');
+    // Psyche has no title row: its tabs are its header, at the top of the rail, and its name is for assistive tech.
+    const psyche = headers[2].psyche;
+    assert.equal(headers[1].mark, null, 'the Psyche tab row has no mark');
+    assert.ok(psyche.top, 'the tab row is the top of the Psyche rail');
+    assert.equal(psyche.title, false, 'no visible Psyche Orchestration title row');
+    assert.equal(psyche.name, 'Psyche Orchestration', 'the rail is named Psyche Orchestration');
+    assert.ok(psyche.tabs > 0.9, 'the tabs span the row: ' + psyche.tabs);
     assert.equal(/Local simulation/.test(headers[2].railText), false, 'the Projects rail does not say Local simulation');
 
     // The switcher lists the projects with shortcuts and sets the breadcrumb.
