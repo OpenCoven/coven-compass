@@ -3794,6 +3794,7 @@ $('vProject').addEventListener('click', setView);
 // Fit the complete Coven inside the measured chrome-safe frame.
 $('vAll').addEventListener('click', () => {
   if (cam.locked) return;
+  const enteringOverview = atlasScope !== 'coven';
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   atlasScope = 'coven'; document.body.dataset.atlasScope = 'coven';
   // The Project's caption list shortens the stage. Clear it before the overview measures the stage,
@@ -3802,10 +3803,11 @@ $('vAll').addEventListener('click', () => {
   drawNew();
   window.CovenMobileUI?.settleMapViewport();
   atlasFitScene(true);
+  // A new scope opens at its fitted scale. Refitting the current scope keeps its camera transition.
+  if (enteringOverview) Object.assign(cam, camT);
   if (window.CovenAtlas) window.CovenAtlas.update();
   atlasWriteRoute();
-  // Reveal the fitted overview before paint, after all synchronous safe-frame reads.
-  plan.classList.add('far');
+  // project() reveals the overview with its fitted viewBox in the scheduled camera frame.
 });
 $('zIn').addEventListener('click', () => zoomBy(1.35));
 $('zOut').addEventListener('click', () => zoomBy(1 / 1.35));
@@ -4491,7 +4493,7 @@ if (!['brief', 'council', 'tasks', 'agents'].includes(panelView)) panelView = 'b
 function syncInspect(force) {
   missionHistory.syncPosition();
   const c = cur(), w = c.world, box = $('inspect'), M = c.sel && c.detail === 'side' ? w.missions.get(c.sel) : null;
-  if (!M || (c.fam && !M.seats.includes(c.fam))) { if (!box.hidden) { box.hidden = true; box.textContent = ''; insp.sig = ''; insp.dots = new Map(); insp.taskSummaries = []; insp.slot = null; if (window.CovenMobileUI) window.CovenMobileUI.sync(); } return; }
+  if (!M || (c.fam && !M.seats.includes(c.fam))) { if (!box.hidden) { box.hidden = true; box.textContent = ''; insp.sig = ''; insp.nums = null; insp.dots = new Map(); insp.taskSummaries = []; insp.slot = null; if (window.CovenMobileUI) window.CovenMobileUI.sync(); } return; }
   const slotOf = a => c.layout.slot.get(a.id) || 0;
   // seats in scope: a mission's whole council, or every seat one familiar holds (the selected mission first)
   const seats = c.fam ? councilsOf(w, c.fam).sort((a, b) => (b.id === M.id) - (a.id === M.id)).map(m => ({m, k: c.fam})) : M.seats.map(k => ({m: M, k}));
