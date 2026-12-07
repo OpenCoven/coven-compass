@@ -231,3 +231,15 @@ The first over-budget trace is retained in `lifecycle-matrix/`. A separate back-
 | Combined fix | 45.3 ms | 72.0 ms | 92.0 ms | 53.5 ms | 60.6 ms | 96.5 ms |
 
 The combined-fix repeat had a minimum margin of 3.5 ms. Both combined-fix matrices count toward qualification. The reference packet includes every individual sample, the separate heap snapshots and their SHA-256 checksums.
+
+### Integrating the inspector fix with main
+
+On integration with main `725097544b9e0a98d24a4286eeb8ce006baea2af`, the reference runner measured the following warmed overview returns. Opening a new overview directly at its fitted camera avoids laying out intermediate zoom levels during the scope change. The camera frame reveals the overview and applies the viewBox together. Same-scope refits and interactive camera controls retain their transitions. Both revisions collected the observed Close details button in every focused regression journey.
+
+| Revision | Desktop 4 | Desktop 32 | Desktop 128 | Narrow 4 | Narrow 32 | Narrow 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Integrated baseline `2cdd66b` | 52.5 ms | 77.4 ms | 112.4 ms | 57.3 ms | 77.8 ms | 113.6 ms |
+| Fitted scope entry `4cffcd1` | 53.3 ms | 96.0 ms | 101.8 ms | 58.2 ms | 68.5 ms | 94.9 ms |
+| Fitted frame `dc6aa96` | 56.3 ms | 89.0 ms | 98.5 ms | 62.2 ms | 68.5 ms | 85.1 ms |
+
+Each cell contains five warmed samples. The integrated regression and its candidate have separate raw traces and SHA-256 manifests in the follow-up packet.
