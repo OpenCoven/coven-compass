@@ -167,40 +167,51 @@ function RailTab({ side, label, id, controls, expanded, count, shortcut, onToggl
   );
 }
 
-// The Psyche rail's collapse button opens its tab row, on the inner edge beside the map.
-function PsycheCollapse({ controls, onCollapse }: { controls?: string; onCollapse: () => void }) {
-  return (
-    <Tip label="Collapse Psyche" side="bottom">
-      <Button variant="ghost" size="icon" id={railIds.psyche.collapse} className="size-8 shrink-0 text-muted-foreground hover:text-foreground" aria-label="Collapse Psyche" aria-expanded aria-controls={controls} onClick={onCollapse}>
-        <PanelRightClose aria-hidden />
-      </Button>
-    </Tip>
+// A rail's header row is its collapse control: one button across the row, as tall as the workspace header
+// (48px, border included) so the three bottom borders line up. The mark and name sit on the outer side and the
+// collapse icon on the inner side, beside the map: Projects reads [mark name … icon], Psyche [icon … mark name].
+// The accessible name contains the visible name.
+function RailHeader({ side, id, label, controls, mark, title, onCollapse }: {
+  side: 'left' | 'right'; id: string; label: string; controls?: string; mark: ReactNode; title: string; onCollapse: () => void;
+}) {
+  const Icon = side === 'left' ? PanelLeftClose : PanelRightClose;
+  const icon = (
+    <span data-collapse-icon className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors group-hover/collapse:text-foreground">
+      <Icon className="size-4" aria-hidden />
+    </span>
   );
-}
-
-// The Projects rail's title row is its collapse control: one button across the row, with the Compass mark and
-// name at the outer end and the collapse icon at the inner end, beside the map. The accessible name starts with
-// the visible name.
-function ProjectsTitle({ controls, onCollapse }: { controls?: string; onCollapse: () => void }) {
+  const name = (
+    <span data-rail-title className={cn('flex min-w-0 items-center gap-2', side === 'left' && 'flex-1')}>
+      {mark}
+      <span className="truncate">{title}</span>
+    </span>
+  );
   return (
     <button
       type="button"
-      id={railIds.projects.collapse}
-      aria-label="Coven Compass, collapse Projects"
-      title="Collapse Projects (⌘B)"
+      id={id}
+      aria-label={title === label ? 'Collapse ' + label : title + ', collapse ' + label}
+      title={'Collapse ' + label + (side === 'left' ? ' (⌘B)' : '')}
       aria-expanded
       aria-controls={controls}
       onClick={onCollapse}
-      className="group/collapse flex h-12 w-full shrink-0 cursor-pointer items-center gap-2 pr-2 pl-3 text-left text-sm leading-5 font-medium text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset"
+      className={cn(
+        'group/collapse flex h-12 w-full shrink-0 cursor-pointer items-center gap-2 border-b text-left text-sm leading-5 font-medium text-sidebar-foreground outline-none transition-colors',
+        'hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset',
+        side === 'left' ? 'pr-2 pl-3' : 'justify-between pr-3 pl-2',
+      )}
     >
-      <img src="../icons/compass.png" alt="" width={24} height={24} className="size-6 shrink-0" />
-      <span data-rail-title className="min-w-0 flex-1 truncate">Coven Compass</span>
-      <span data-collapse-icon className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors group-hover/collapse:text-foreground">
-        <PanelLeftClose className="size-4" aria-hidden />
-      </span>
+      {side === 'left' ? <>{name}{icon}</> : <>{icon}{name}</>}
     </button>
   );
 }
+
+const compassMark = <img src="../icons/compass.png" alt="" width={24} height={24} className="size-6 shrink-0" />;
+const psycheMark = (
+  <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+    <Crown className="size-3.5" aria-hidden />
+  </span>
+);
 
 function ProjectsTab() {
   const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
@@ -229,14 +240,19 @@ function ProjectsSidebar() {
   return (
     <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.tab}>
       <SidebarHeader className="gap-0 p-0">
-        <ProjectsTitle
+        <RailHeader
+          side="left"
+          id={railIds.projects.collapse}
+          label="Projects"
+          title="Coven Compass"
+          mark={compassMark}
           controls={isMobile ? undefined : railIds.projects.panel}
           onCollapse={() => {
             toggleSidebar();
             if (!isMobile) focusAfterRender(railIds.projects.tab);
           }}
         />
-        <div className="relative mx-2 mb-2">
+        <div className="relative m-2">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input aria-label="Search projects or missions" placeholder="Search projects or missions" className="h-8 bg-background pl-8 text-sm" />
         </div>
@@ -569,17 +585,15 @@ function Inbox({ onReview }: { onReview: OpenReview }) {
   );
 }
 
-// The rail has no title row: its tabs are the top row, led by the collapse button on the inner edge. The tabs
-// are underlined (line variant) and sit on the row's bottom border, at the workspace header's height.
+// Below the header, the tabs fill their own row: underlined (line variant), sitting on the row's bottom border.
 const psycheTab =
-  'h-full flex-none rounded-none px-2.5 text-[13px] group-data-[orientation=horizontal]/tabs:after:bottom-[-1px] after:bg-primary focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none';
+  'h-full rounded-none px-2 text-[13px] group-data-[orientation=horizontal]/tabs:after:bottom-[-1px] after:bg-primary focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none';
 
-function PsycheBody({ onReview, collapse }: { onReview: OpenReview; collapse: ReactNode }) {
+function PsycheBody({ onReview }: { onReview: OpenReview }) {
   return (
     <Tabs defaultValue="conversation" className="flex min-h-0 flex-1 flex-col gap-0">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-2">
-        {collapse}
-        <TabsList variant="line" aria-label="Psyche" className="h-full! min-w-0 flex-1 justify-end gap-0 p-0">
+      <div className="flex h-10 shrink-0 border-b px-2">
+        <TabsList variant="line" aria-label="Psyche" className="h-full! w-full gap-0 p-0">
           <TabsTrigger value="conversation" className={psycheTab}>Conversation</TabsTrigger>
           <TabsTrigger value="inbox" className={cn(psycheTab, 'gap-1.5')}>
             Inbox <Badge className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px]">3</Badge>
@@ -624,7 +638,8 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
             <SheetTitle>Psyche</SheetTitle>
             <SheetDescription>Conversation with Psyche and the council leads</SheetDescription>
           </SheetHeader>
-          <PsycheBody onReview={onReview} collapse={<PsycheCollapse onCollapse={() => onOpenChange(false)} />} />
+          <RailHeader side="right" id={railIds.psyche.collapse} label="Psyche" title="Psyche" mark={psycheMark} onCollapse={() => onOpenChange(false)} />
+          <PsycheBody onReview={onReview} />
         </SheetContent>
       </Sheet>
     );
@@ -632,18 +647,19 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
   if (!open) return null;
   return (
     <aside id={railIds.psyche.panel} aria-label="Psyche" tabIndex={-1} className="flex outline-none h-svh w-[380px] shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground">
-      <PsycheBody
-        onReview={onReview}
-        collapse={
-          <PsycheCollapse
-            controls={railIds.psyche.panel}
-            onCollapse={() => {
-              onOpenChange(false);
-              focusAfterRender(railIds.psyche.tab);
-            }}
-          />
-        }
+      <RailHeader
+        side="right"
+        id={railIds.psyche.collapse}
+        label="Psyche"
+        title="Psyche"
+        mark={psycheMark}
+        controls={railIds.psyche.panel}
+        onCollapse={() => {
+          onOpenChange(false);
+          focusAfterRender(railIds.psyche.tab);
+        }}
       />
+      <PsycheBody onReview={onReview} />
     </aside>
   );
 }
