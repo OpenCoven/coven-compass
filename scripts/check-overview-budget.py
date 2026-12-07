@@ -15,6 +15,8 @@ REFERENCE = {
 # The updated Projects drawer changed only how the runner opens the preset chooser,
 # before any timed input. Keep exact pins for historical and current receipts.
 QUALIFIED_RUNNERS = {
+    # Page-local completion polling uses the same frame probe and event timestamps.
+    "850b02d0ab7ab3d0ea0ce702a30e671b128ba906dfca84d3273d5354fc29d39e",
     "a75e5a455ca9117a530b2b1b91ec7507fbeb4235ff6b61cd1676894583f05816",
     "f93a6b8bbae4ddd6d8d373b9f1f715766be5805aabf23c32e7b2fd92925f3247",
 }

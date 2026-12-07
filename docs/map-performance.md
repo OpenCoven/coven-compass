@@ -188,3 +188,58 @@ Issue #40 was claimed against the then-open PR #49 head `affeb1df608ba4a4d614581
 A failed assertion or timeout ends that scenario, preserves its observations, and causes a nonzero run exit. The summary excludes failed journeys from the latency distributions and lists their failure details. It reports the sample count, minimum, median, nearest-rank p95, and maximum. With five observations p95 is the observed maximum.
 
 The summary also aligns each profiled input's browser timestamp with the renderer timeline using the matching User Timing mark. Within that input's measured window it reports the number and union duration of style, layout and paint events on the renderer thread. Different categories can overlap. CPU sample counts use the nearest named Compass frame on each sampled stack. This helps locate code to investigate and cannot assign exclusive cost or predict an optimization's benefit.
+
+## Dense-map node retention follow-up
+
+On the reference Mac, the original 128-Project narrow journey on `07c0a0fa33829af89da36abd5eee4c2737d1b7d9` completed 286 navigation and replay cycles in 3,600.57 seconds. Every cycle checked selection, task names, keyboard focus, replay advancement, and return to the live overview. From cycles 70 to 140 the post-collection Chromium node count rose by 139, from 19,817 to 19,956. The document's TreeWalker count fell from 18,223 to 18,222 and listeners held at 1,785. The earlier PR #175 trace gained 137 Chromium nodes over the same interval. Across the two measured revisions the observed increase was 137–139.
+
+Two ordinary search fields reproduced a two-node increase per cycle in Chromium 130.0.6723.31. Each cycle used Playwright 1.48.2 to clear and refill each field, as the two directory filters do in the full journey. After garbage collection the blank page had 160 nodes at cycle 70, 300 at cycle 140, and 522 at cycle 280. It then held at 522 at every 35-cycle checkpoint through cycle 1,400. Direct assignment to the same fields held at 22 nodes after warm-up. Direct assignment is a diagnostic control. The qualification journey continues to use browser input.
+
+A separate blank page isolated the polling cost. Between calls 1,050 and 2,100, `waitForFunction(() => true)` added 300,124 bytes of post-collection heap. Explicitly disposing its returned handle gave the same increase. Direct evaluation held at 518,920 bytes across those checkpoints. All three cases held at four Chromium nodes. The corrected runner waits for the existing probe inside the page and returns a primitive completion result. The input timestamp, rendered-state predicate and latency calculation remain those of the original workload.
+
+The reduced-polling desktop run at 1440 × 900 completed 267 cycles in 3,609.93 seconds. The 390 × 844 run completed 270 cycles in 3,611.27 seconds. An idle narrow tab followed the original narrow checkpoint times after the same first journey and completed in 3,600.56 seconds. Between checkpoints 70 and 140, its Chromium node count changed from 19,539 to 19,537, while listeners held at 1,785. Each instrumented run used a fresh Chromium process. The six-cell latency matrix ran separately with five warmed samples per cell.
+
+Heap snapshots exposed a separate focus-lifecycle issue. In the reduced-polling narrow snapshot at cycle 140, V8 marked 192 objects detached, compared with eight at cycle 70. A strong path ran from the page window through the mobile overlay records map and its remembered focus target to a detached Close details button and mission inspector section. The record uses its remembered target only while that element still belongs to the overlay. A weak reference preserves that lookup for attached controls while allowing the browser to collect a replaced inspector.
+
+Changing only the two search edits in the full reduced-polling narrow journey confirmed their contribution. With ordinary browser edits, cycles 70 to 140 gained 135 Chromium nodes while the live document lost five. With direct value assignment and an input event, the same interval gained one Chromium node and one live document node. All journey assertions passed in both runs. This diagnostic isolates search editing from the separate retention of one replaced inspector.
+
+The focused regression followed the normal Project → mission → Brief → Close details → overview journey. A page-side WeakRef observed the detached Close details control after forced collection on three successive cycles. It survived all three on the baseline. Weakening the overlay focus record alone still left it reachable in all three through the inspector's cached count elements (`insp.nums.gate`). Clearing those elements when the inspector closes and weakening the focus record allowed collection on all three cycles on `22bc5d2acc7876593adb78c7200d3d0e4427c657`. The same navigation, replay, task and focus checks passed throughout.
+
+On the reference workstation, the raw follow-up packet lives at `~/Documents/CovenVerification/compass-dense-followup-dec06/`. From that directory, run `sh reproduce-followup.sh /private/tmp/compass-retention-repeat 18760` with a fresh output directory. The script installs the pinned browser outside the checkout, launches its own loopback server, verifies the served revision before each session, and writes each run separately. The baseline controls collect after garbage collection at cycles 1, 35, 70, 105, 140, 175, 210, 245 and 280 when reached. V8 snapshots at 1, 70 and 140 record detached objects. Every cycle records a separate overview checkpoint without forcing collection. The short focus regression also checks collection of the specific Close details button. Keep the two kinds of checkpoints separate when comparing counts.
+
+### Selected revision qualification
+
+The combined lifecycle fix and corrected benchmark ran at `22bc5d2acc7876593adb78c7200d3d0e4427c657`. The table gives post-collection readings at cycles 70 and 140. The final column counts document nodes after the last return to overview.
+
+| Viewport | Cycles | Elapsed seconds | Chromium nodes | Live document nodes | V8 detached objects | Listeners | Used heap bytes | Final live document nodes |
+| --- | ---: | ---: | --- | --- | --- | --- | --- | ---: |
+| desktop | 253 | 3610.61 | 19633 → 20045 | 18770 → 19247 | 0 → 0 | 1773 → 1773 | 8919644 → 8988888 | 18357 |
+| narrow | 264 | 3600.46 | 19477 → 19617 | 18222 → 18222 | 0 → 0 | 1774 → 1774 | 8685460 → 8852612 | 18223 |
+
+| Warmed overview return | 4 Projects | 32 Projects | 128 Projects |
+| --- | ---: | ---: | ---: |
+| desktop | 52.3 ms | 69.0 ms | 95.6 ms |
+| narrow | 46.5 ms | 69.5 ms | 103.3 ms |
+
+The smallest margin against the 100 ms budget was -3.3 ms on narrow with 128 Projects. Each median uses five warmed overview returns. The longest qualified window is one hour per viewport on the reference workload. The blank-page editing plateau through 1,400 cycles applies only to that control. Longer Compass sessions remain unmeasured.
+
+The first over-budget trace is retained in `lifecycle-matrix/`. A separate back-to-back run compared the focus-only revision `8f919a9d5bc8463ba6b2d0b84fe4d33a412acca2` with the combined fix. All cells kept the same hardware, workload, and sampling rules.
+
+| Repeat, warmed median | Desktop 4 | Desktop 32 | Desktop 128 | Narrow 4 | Narrow 32 | Narrow 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Focus only | 47.0 ms | 71.5 ms | 99.8 ms | 52.1 ms | 65.2 ms | 88.3 ms |
+| Combined fix | 45.3 ms | 72.0 ms | 92.0 ms | 53.5 ms | 60.6 ms | 96.5 ms |
+
+The combined-fix repeat had a minimum margin of 3.5 ms. Both combined-fix matrices count toward qualification. The reference packet includes every individual sample, the separate heap snapshots and their SHA-256 checksums.
+
+### Integrating the inspector fix with main
+
+On integration with main `725097544b9e0a98d24a4286eeb8ce006baea2af`, the reference runner measured the following warmed overview returns. Opening a new overview directly at its fitted camera avoids laying out intermediate zoom levels during the scope change. The camera frame reveals the overview and applies the viewBox together. Same-scope refits and interactive camera controls retain their transitions. Both revisions collected the observed Close details button in every focused regression journey.
+
+| Revision | Desktop 4 | Desktop 32 | Desktop 128 | Narrow 4 | Narrow 32 | Narrow 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Integrated baseline `2cdd66b` | 52.5 ms | 77.4 ms | 112.4 ms | 57.3 ms | 77.8 ms | 113.6 ms |
+| Fitted scope entry `4cffcd1` | 53.3 ms | 96.0 ms | 101.8 ms | 58.2 ms | 68.5 ms | 94.9 ms |
+| Fitted frame `dc6aa96` | 56.3 ms | 89.0 ms | 98.5 ms | 62.2 ms | 68.5 ms | 85.1 ms |
+
+Each cell contains five warmed samples. The integrated regression and its candidate have separate raw traces and SHA-256 manifests in the follow-up packet.
