@@ -6,7 +6,6 @@ import {
   Check,
   ChartColumn,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Code,
   Crown,
@@ -20,7 +19,9 @@ import {
   Lock,
   Map as MapIcon,
   PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
+  PanelRightOpen,
   Play,
   Plus,
   Scan,
@@ -118,52 +119,48 @@ function FamiliarMark({ name, className }: { name: Familiar; className?: string 
 }
 
 /* ── Rail toggles ─────────────────────────────────────────────────────────────────────
- * Each rail carries its own collapse button (icon only, mirrored left and right). A closed rail leaves a
- * full-height, ultra-thin tab on its edge with a vertical label; pressing anywhere on it reopens the rail.
- * Opening focuses the rail itself and collapsing focuses its tab, so focus never drops to <body> and no
- * tooltip pops on a programmatic focus. Phone sheets focus themselves on open and hand focus back to the tab on
- * close (Radix only returns focus to a Dialog.Trigger, and these sheets open from state). */
+ * An open rail collapses from its own header row. A closed rail leaves no column: it reopens from an icon-only
+ * trigger in the workspace header, Projects at the left end and Psyche (with its pending count) at the right.
+ * Opening focuses the rail itself and collapsing focuses its header trigger, so focus never drops to <body>.
+ * Phone sheets focus themselves on open and hand focus back to the trigger on close (Radix only returns focus
+ * to a Dialog.Trigger, and these sheets open from state). */
 
 const railIds = {
-  projects: { panel: 'compass-projects', tab: 'compass-projects-tab', collapse: 'compass-projects-collapse' },
-  psyche: { panel: 'compass-psyche', tab: 'compass-psyche-tab', collapse: 'compass-psyche-collapse' },
+  projects: { panel: 'compass-projects', trigger: 'compass-projects-trigger', collapse: 'compass-projects-collapse' },
+  psyche: { panel: 'compass-psyche', trigger: 'compass-psyche-trigger', collapse: 'compass-psyche-collapse' },
 };
 
 function focusAfterRender(id: string) {
   requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
 }
 
-function RailTab({ side, label, id, controls, expanded, count, shortcut, onToggle }: {
+function RailTrigger({ side, label, id, controls, expanded, count, shortcut, onToggle }: {
   side: 'left' | 'right'; label: string; id: string; controls?: string; expanded: boolean; count?: number; shortcut?: string; onToggle: () => void;
 }) {
-  const Chevron = side === 'left' ? ChevronRight : ChevronLeft;
-  const name = 'Open ' + label + (count ? ', ' + count + ' pending requests' : '');
+  const Icon = side === 'left' ? PanelLeftOpen : PanelRightOpen;
   return (
-      <button
-        type="button"
-        title={shortcut ? 'Open ' + label + ' (' + shortcut + ')' : undefined}
+    <Tip label={'Open ' + label + (shortcut ? ' (' + shortcut + ')' : '')} side="bottom">
+      <Button
+        variant="ghost"
+        size="icon"
         id={id}
-        aria-label={name}
+        aria-label={'Open ' + label + (count ? ', ' + count + ' pending requests' : '')}
         aria-expanded={expanded}
         aria-controls={controls}
         onClick={onToggle}
-        className={cn(
-          'group/rail flex h-svh w-7 shrink-0 cursor-pointer flex-col items-center justify-center gap-3 bg-sidebar text-muted-foreground transition-colors',
-          'hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
-          side === 'left' ? 'border-r' : 'border-l',
-        )}
+        // Collapsing a rail moves focus here in code. After a click that focus is not :focus-visible, so the
+        // tooltip stays shut (Radix skips its own focus handler when this one prevents default).
+        onFocus={event => { if (!event.currentTarget.matches(':focus-visible')) event.preventDefault(); }}
+        className="relative size-8 shrink-0 text-muted-foreground hover:text-foreground"
       >
+        <Icon aria-hidden />
         {count ? (
-          <Badge aria-hidden className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px]">{count}</Badge>
+          <span aria-hidden className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] leading-none text-primary-foreground">
+            {count}
+          </span>
         ) : null}
-        {/* The labels mirror each other: Projects reads downward and Psyche reads upward, so the tops of the
-            letters face the map on both sides. sideways-lr turns the text without a transform. */}
-        <span aria-hidden className={cn('text-xs font-medium tracking-wide', side === 'left' ? '[writing-mode:vertical-rl]' : '[writing-mode:sideways-lr]')}>{label}</span>
-        <Chevron
-          aria-hidden
-          className={cn('size-3.5 text-primary transition-transform', side === 'left' ? 'group-hover/rail:translate-x-0.5' : 'group-hover/rail:-translate-x-0.5')}
-        />
-      </button>
+      </Button>
+    </Tip>
   );
 }
 
@@ -213,14 +210,14 @@ const psycheMark = (
   </span>
 );
 
-function ProjectsTab() {
+function ProjectsTrigger() {
   const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
   if (open && !isMobile) return null;
   return (
-    <RailTab
+    <RailTrigger
       side="left"
       label="Projects"
-      id={railIds.projects.tab}
+      id={railIds.projects.trigger}
       controls={isMobile ? undefined : railIds.projects.panel}
       expanded={isMobile && openMobile}
       shortcut="⌘B"
@@ -238,7 +235,7 @@ function ProjectsSidebar() {
   const { open, isMobile, toggleSidebar } = useSidebar();
   // Off canvas, the collapsed rail is still in the DOM; inert keeps it out of the tab order.
   return (
-    <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.tab}>
+    <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.trigger}>
       <SidebarHeader className="gap-0 p-0">
         <RailHeader
           side="left"
@@ -249,7 +246,7 @@ function ProjectsSidebar() {
           controls={isMobile ? undefined : railIds.projects.panel}
           onCollapse={() => {
             toggleSidebar();
-            if (!isMobile) focusAfterRender(railIds.projects.tab);
+            if (!isMobile) focusAfterRender(railIds.projects.trigger);
           }}
         />
         <div className="relative m-2">
@@ -332,10 +329,11 @@ const views = [
   { value: 'compare', label: 'Compare', icon: ChartColumn },
 ];
 
-function Header() {
+function Header({ psycheTrigger }: { psycheTrigger: ReactNode }) {
   const [view, setView] = useState('map');
   return (
     <header className="@container/header flex h-12 shrink-0 items-center gap-2 border-b px-3">
+      <ProjectsTrigger />
       <Breadcrumb className="min-w-0 overflow-hidden">
         <BreadcrumbList className="flex-nowrap">
           <BreadcrumbItem className="hidden @lg/header:inline-flex">
@@ -361,6 +359,7 @@ function Header() {
           ))}
         </ToggleGroup>
         <Button variant="outline" size="sm" className="hidden @3xl/header:inline-flex">View evidence</Button>
+        {psycheTrigger}
       </div>
     </header>
   );
@@ -632,7 +631,7 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
           showCloseButton={false}
           className="w-full gap-0 bg-sidebar p-0 outline-none sm:max-w-md"
           onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}
-          onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(railIds.psyche.tab)?.focus({ preventScroll: true }); }}
+          onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(railIds.psyche.trigger)?.focus({ preventScroll: true }); }}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Psyche</SheetTitle>
@@ -656,7 +655,7 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
         controls={railIds.psyche.panel}
         onCollapse={() => {
           onOpenChange(false);
-          focusAfterRender(railIds.psyche.tab);
+          focusAfterRender(railIds.psyche.trigger);
         }}
       />
       <PsycheBody onReview={onReview} />
@@ -823,27 +822,27 @@ export function KitApp() {
     <TooltipProvider delayDuration={300}>
       <SidebarProvider className="h-svh overflow-hidden">
         <ProjectsSidebar />
-        <ProjectsTab />
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
-          <Header />
+          <Header
+            psycheTrigger={(isMobile || !psycheOpen) && (
+              <RailTrigger
+                side="right"
+                label="Psyche"
+                id={railIds.psyche.trigger}
+                controls={isMobile ? undefined : railIds.psyche.panel}
+                expanded={psycheOpen}
+                count={3}
+                onToggle={() => {
+                  setPsycheChoice(true);
+                  if (!isMobile) focusAfterRender(railIds.psyche.panel);
+                }}
+              />
+            )}
+          />
           <ApprovalBar onReview={openReview} />
           <MapStage />
           <ReplayBar />
         </SidebarInset>
-        {(isMobile || !psycheOpen) && (
-          <RailTab
-            side="right"
-            label="Psyche"
-            id={railIds.psyche.tab}
-            controls={isMobile ? undefined : railIds.psyche.panel}
-            expanded={psycheOpen}
-            count={3}
-            onToggle={() => {
-              setPsycheChoice(true);
-              if (!isMobile) focusAfterRender(railIds.psyche.panel);
-            }}
-          />
-        )}
         <PsycheRail open={psycheOpen} onOpenChange={setPsycheChoice} onReview={openReview} />
         <RequestDialog open={reviewOpen} onOpenChange={setReviewOpen} returnFocus={() => reviewOpener.current?.focus({ preventScroll: true })} />
       </SidebarProvider>

@@ -1,6 +1,7 @@
 // Run beside pinned Playwright with the Compass preview URL and chromium or webkit.
-// The UI kit's rails (ui/src/kit/kit-app.tsx): each rail's header row is its collapse button, a closed rail leaves a
-// full-height thin tab with a vertical label, and focus follows every toggle on desktop and in the phone sheets.
+// The UI kit's rails (ui/src/kit/kit-app.tsx): each rail's header row is its collapse button, a closed rail leaves
+// no column and reopens from an icon trigger in the workspace header, and focus follows every toggle on desktop
+// and in the phone sheets.
 import assert from 'node:assert/strict';
 import {after, test} from 'node:test';
 import {chromium, webkit} from 'playwright';
@@ -27,14 +28,14 @@ async function open(viewport) {
   return {page, errors};
 }
 
-test('desktop rails collapse to full-height tabs and focus follows each toggle', async () => {
+test('desktop rails collapse to header triggers and focus follows each toggle', async () => {
   const {page, errors} = await open({width: 1440, height: 900});
   try {
     assert.equal(await page.locator('header').getByRole('button', {name: /Psyche|sidebar|Projects/i}).count(), 0, 'the header carries neither rail trigger');
     for (const name of ['Coven Compass, collapse Projects', 'Collapse Psyche']) {
       assert.equal(await page.getByRole('button', {name, exact: true}).getAttribute('aria-expanded'), 'true', name);
     }
-    assert.equal(await page.locator('#compass-projects-tab, #compass-psyche-tab').count(), 0, 'open rails show no tabs');
+    assert.equal(await page.locator('#compass-projects-trigger, #compass-psyche-trigger').count(), 0, 'open rails have no header triggers');
     // Each rail's header row is its collapse button: as tall as the workspace header with its bottom border on the
     // same line, the mark and name on the outer side, the collapse icon on the inner side, beside the map.
     const headers = await page.evaluate(() => {
@@ -70,36 +71,44 @@ test('desktop rails collapse to full-height tabs and focus follows each toggle',
     assert.deepEqual(headers[1].tabs, {below: true, fits: true}, 'the Psyche tabs sit below the header and fit');
 
     await page.locator('#compass-projects-collapse [data-rail-title]').click();
-    await page.locator('#compass-projects-tab').waitFor();
-    await expectFocus(page, 'compass-projects-tab');
+    await page.locator('#compass-projects-trigger').waitFor();
+    await expectFocus(page, 'compass-projects-trigger');
     assert.equal(await page.locator('#compass-projects').evaluate(node => node.inert), true, 'the off-canvas rail leaves the tab order');
     await page.getByRole('button', {name: 'Collapse Psyche', exact: true}).click();
-    await page.locator('#compass-psyche-tab').waitFor();
-    await expectFocus(page, 'compass-psyche-tab');
+    await page.locator('#compass-psyche-trigger').waitFor();
+    await expectFocus(page, 'compass-psyche-trigger');
+    assert.equal(await page.getByRole('tooltip').count(), 0, 'focus moved after a click opens no tooltip');
 
-    const tabs = await page.evaluate(() => ['compass-projects-tab', 'compass-psyche-tab'].map(id => {
-      const tab = document.getElementById(id), box = tab.getBoundingClientRect(), label = tab.querySelector('[class*="writing-mode"]');
-      return {left: box.left, right: innerWidth - box.right, width: box.width, height: box.height, name: tab.getAttribute('aria-label'),
-        expanded: tab.getAttribute('aria-expanded'), controls: tab.getAttribute('aria-controls'), vertical: getComputedStyle(label).writingMode};
-    }));
-    assert.deepEqual(tabs.map(tab => [tab.name, tab.expanded, tab.controls]), [
-      ['Open Projects', 'false', 'compass-projects'], ['Open Psyche, 3 pending requests', 'false', 'compass-psyche']]);
-    assert.equal(tabs[0].left, 0); assert.equal(tabs[1].right, 0);
-    for (const tab of tabs) {
-      assert.ok(tab.width <= 32, 'ultra-thin: ' + tab.width + 'px');
-      assert.equal(tab.height, 900, 'full height');
-    }
-    assert.deepEqual(tabs.map(tab => tab.vertical), ['vertical-rl', 'sideways-lr'], 'the labels mirror: Projects reads down, Psyche reads up');
+    // Closed rails leave no column: the map runs edge to edge and the triggers sit at the ends of the header.
+    const closed = await page.evaluate(() => {
+      const header = document.querySelector('header'), box = header.getBoundingClientRect();
+      const buttons = [...header.querySelectorAll('button')].filter(button => button.getBoundingClientRect().width);
+      return {inset: document.querySelector('[data-slot="sidebar-inset"]').getBoundingClientRect().width, aside: document.getElementById('compass-psyche'),
+        triggers: ['compass-projects-trigger', 'compass-psyche-trigger'].map(id => {
+          const trigger = document.getElementById(id), rect = trigger.getBoundingClientRect();
+          return {inHeader: header.contains(trigger), name: trigger.getAttribute('aria-label'), text: trigger.innerText.replace(/\d/g, '').trim(),
+            expanded: trigger.getAttribute('aria-expanded'), controls: trigger.getAttribute('aria-controls'),
+            first: buttons[0] === trigger, last: buttons.at(-1) === trigger, middle: Math.abs((rect.top + rect.bottom) / 2 - (box.top + box.bottom) / 2)};
+        })};
+    });
+    assert.equal(closed.inset, 1440, 'the workspace takes the full width');
+    assert.equal(closed.aside, null, 'the closed Psyche rail leaves nothing behind');
+    assert.deepEqual(closed.triggers.map(t => [t.inHeader, t.name, t.text, t.expanded, t.controls]), [
+      [true, 'Open Projects', '', 'false', 'compass-projects'], [true, 'Open Psyche, 3 pending requests', '', 'false', 'compass-psyche']],
+      'icon-only header triggers');
+    assert.ok(closed.triggers[0].first && closed.triggers[1].last, 'Projects opens from the left end of the header, Psyche from the right');
+    for (const trigger of closed.triggers) assert.ok(trigger.middle <= 1, 'the trigger is centred in the header');
 
     await page.keyboard.press('Enter');
     await page.locator('#compass-psyche').waitFor();
     await expectFocus(page, 'compass-psyche', 'opening focuses the rail');
-    await page.locator('#compass-projects-tab').click();
-    await page.locator('#compass-projects-tab').waitFor({state: 'detached'});
+    assert.equal(await page.locator('#compass-psyche-trigger').count(), 0, 'an open rail drops its header trigger');
+    await page.locator('#compass-projects-trigger').click();
+    await page.locator('#compass-projects-trigger').waitFor({state: 'detached'});
     await expectFocus(page, 'compass-projects');
     assert.equal(await page.locator('#compass-projects').evaluate(node => node.inert), false);
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+b' : 'Control+b');
-    await page.locator('#compass-projects-tab').waitFor();
+    await page.locator('#compass-projects-trigger').waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -107,10 +116,11 @@ test('desktop rails collapse to full-height tabs and focus follows each toggle',
 });
 
 for (const viewport of [{width: 390, height: 844}, {width: 320, height: 568}]) {
-  test(`phone rails open as sheets from their tabs and hand focus back at ${viewport.width}×${viewport.height}`, async () => {
+  test(`phone rails open as sheets from header triggers and hand focus back at ${viewport.width}×${viewport.height}`, async () => {
     const {page, errors} = await open(viewport);
     try {
-      for (const [tab, collapse] of [['#compass-projects-tab', 'Coven Compass, collapse Projects'], ['#compass-psyche-tab', 'Collapse Psyche']]) {
+      for (const [tab, collapse] of [['#compass-projects-trigger', 'Coven Compass, collapse Projects'], ['#compass-psyche-trigger', 'Collapse Psyche']]) {
+        assert.ok(await page.locator('header ' + tab).isVisible(), tab + ' is in the header');
         await page.locator(tab).tap();
         const sheet = page.getByRole('dialog');
         await sheet.waitFor();
@@ -126,7 +136,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 320, height: 568}]) {
         assert.ok(layout.tabsFit, 'the Psyche tabs fit the sheet');
         await sheet.getByRole('button', {name: collapse, exact: true}).tap({position: {x: 120, y: 20}});
         await sheet.waitFor({state: 'detached'});
-        await expectFocus(page, tab.slice(1), 'focus returns to the tab');
+        await expectFocus(page, tab.slice(1), 'focus returns to the trigger');
       }
       const overlap = await page.evaluate(() => {
         const key = document.querySelector('[aria-label$="delegated agents"]').parentElement.getBoundingClientRect();
