@@ -440,7 +440,7 @@
     var apple = /Mac|iPhone|iPad/.test(navigator.platform);
     window.addEventListener('keydown', function (ev) {
       if (ev.key !== 'b' || ev.altKey || ev.shiftKey || ev.repeat || (apple ? !ev.metaKey || ev.ctrlKey : !ev.ctrlKey || ev.metaKey)) return;
-      if (aside.hidden && (document.querySelector('dialog[open], .modal:not([hidden])') || browse.closest('[inert]') || !browse.getClientRects().length)) return;
+      if (aside.hidden && (document.querySelector('dialog[open], .modal:not([hidden]), #compassPortals [role="dialog"]') || browse.closest('[inert]') || !browse.getClientRects().length)) return;
       ev.preventDefault();
       if (aside.hidden) { browseOrigin = document.activeElement; openBrowse(true); } else closeBrowse(true);
     }, true);

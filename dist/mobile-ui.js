@@ -15,8 +15,10 @@
     return window.matchMedia ? window.matchMedia('(max-width: 1100px), (pointer: coarse)').matches : window.innerWidth <= 1100;
   }
 
+  // A native modal dialog, or an island dialog (a shadcn Dialog or Drawer in #compassPortals): both own focus and
+  // Escape while they are open, and neither may be made inert under a sheet.
   function openNativeDialog() {
-    return Array.from(document.querySelectorAll('dialog[open]')).find(function (el) { return el.isConnected && !el.hidden; }) || null;
+    return Array.from(document.querySelectorAll('dialog[open], #compassPortals [role="dialog"][data-state="open"]')).find(function (el) { return el.isConnected && !el.hidden; }) || null;
   }
 
   function visible(el) {

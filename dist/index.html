@@ -1498,7 +1498,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="priority-approval.css">
 <link rel="stylesheet" href="project-evidence.css">
-<link rel="stylesheet" href="atlas.css?v=ui-polish-9">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-10">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1731,23 +1731,10 @@ body.atlas-enhanced #missionEditor > #empty {
   <div class="history-actions"><button class="btn" id="leaveRecording" type="button">Cancel</button><button class="btn pri" id="chooseRecording" type="button" autofocus>Choose recording</button></div>
   <input id="bookmarkFile" type="file" accept=".jsonl,.ndjson,.json,.txt" hidden>
 </dialog>
-<dialog id="approvalDialog" aria-labelledby="approvalHeading" aria-describedby="approvalSource">
-  <header class="queue-head"><span class="approval-label"><svg class="approval-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2"/><rect x="4" y="8" width="12" height="9.5" rx="2"/><path d="M10 12v2"/></svg>Awaiting approval</span><h2 id="approvalHeading" tabindex="-1"></h2><button type="button" class="btn x" id="approvalClose" aria-label="Close approval">×</button></header>
-  <div class="approval-body"><p id="approvalSource"></p><div id="approvalDecision"></div><dl class="queue-facts" id="approvalFacts"></dl></div>
-  <footer><button type="button" id="approvalInbox" class="btn">Open inbox</button></footer>
-</dialog>
-<dialog id="reviewQueue" aria-labelledby="queueHeading">
-  <header class="queue-head">
-    <div class="queue-context"><span class="queue-scope"><i data-i="inbox" aria-hidden="true"></i><span id="queueScope">Coven inbox</span></span><span id="queueSource" hidden></span></div>
-    <h2 id="queueHeading" tabindex="-1">Needs review</h2>
-    <button type="button" id="queueClose" class="btn x" aria-label="Close queue">×</button>
-  </header>
-  <div id="queueTools"><label for="queueFilter" class="sr-only">Filter requests</label><input type="search" id="queueFilter" placeholder="Filter requests" autocomplete="off"></div>
-  <p id="queueStatus" role="status"></p>
-  <div id="queueOutcome" hidden><span id="queueOutcomeText" role="status"></span><button id="queueViewDecision" class="btn sm" type="button">View decision</button></div>
-  <div id="queueList"></div>
-  <div id="queueDetail" hidden></div>
-</dialog>
+<!-- The approval dialog is an island (ui/src/islands/approval-dialog.tsx); dist/priority-approval.js opens it. -->
+<div id="approvalDialogHost"></div>
+<!-- The review queue is an island (ui/src/islands/review-queue.tsx); dist/review-queue-ui.js opens it. -->
+<div id="reviewQueueHost"></div>
 
 <div class="modal" id="keyModal" hidden>
   <div class="modal-bg" id="keyBg"></div>
@@ -5221,7 +5208,13 @@ function requestConfirmation(c, q, fromQueue = false) {
     const toggle = html('summary', null, 'Request evidence');
     toggle.append(html('small', 'disclosure-preview', [cap(GATE_NAME[q.gate]), hm(q.t)].join(' · ')));
     evidence.append(toggle, refs);
-    pop.append(lead, foot, evidence);
+    pop.append(lead, evidence);
+    // The approval dialog draws the decision in its own footer (ui/src/islands/approval-dialog.tsx). A link
+    // beside it leaves the dialog for its Project first, as the reference links in the card do.
+    const leave = (label, run) => ({label, onOpen: () => { priorityApproval.close(); atlasOpenProject(c.key); run(); }});
+    pop.decision = {hold: no.textContent, allow: yes.textContent, enabled: ok, note: !ok && c.recorded ? 'Recorded. Decisions are closed.' : '',
+      link: !ok ? c.recorded ? null : leave('Go live to decide', goLive) : q.limit ? leave('Edit the brief', () => { setNeeds(false); openNew(q.mission); }) : null,
+      onHold: () => decide('held'), onAllow: () => decide('allowed_once')};
   } else pop.append(lead, refs, foot);
   if (ok) {
     const other = html('div', 'request-other');
@@ -5324,7 +5317,7 @@ function syncReviewEntry(coven, count) {
   priorityApproval.sync(coven, count);
   projectEvidence?.update();                                // the status bar drops what the alert now says
   btn.setAttribute('aria-controls', target);
-  btn.setAttribute('aria-pressed', String(coven ? $('reviewQueue').open : needsOpen));
+  btn.setAttribute('aria-pressed', String(coven ? !!$('reviewQueue') : needsOpen));
 }
 const reviewQueue = window.mountReviewQueue({
   html, plural, icons: ICON,
@@ -5379,12 +5372,22 @@ const reviewQueue = window.mountReviewQueue({
   }
 });
 const priorityApproval = window.mountPriorityApproval({
-  html,
   next: coven => window.CovenReviewQueue.priority(projects, coven ? null : active),
   current: key => projects[key],
   confirmation: (project, request) => requestConfirmation(project, request, 'priority'),
   decisionState: (project, request) => [canAct(project), requestCap(project.world, request)],
-  familiarName: key => fam(key).name,
+  // What the dialog's Mission and Requesting familiar links say, and their hover cards.
+  subjects: (project, request) => {
+    const w = project.world, M = w.missions.get(request.mission), k = request.fam, f = k && fam(k), lead = M?.seats[0];
+    const seats = k ? [...w.missions.values()].filter(m => m.seats.includes(k)).length : 0;
+    return {
+      mission: {name: M?.name || request.mission, card: M ? {kind: 'mission', name: M.name, state: M.ownerState ?? SEAL_STATE[sealOf(w, M).state][0],
+        lead: lead ? fam(lead).name : '', leadAvatar: lead ? avatar(lead) : '', agents: countOf(w, a => a.mission === M.id),
+        requests: openAsks(w).filter(q => q.mission === M.id).length} : undefined},
+      familiar: {name: f ? f.name : '', card: f ? {kind: 'familiar', name: f.name, avatar: avatar(k), roles: (f.roles || [f.role]).join(' · '),
+        seats: seats ? plural(seats, 'council') + ' · ' + plural(countOf(w, a => a.fam === k), 'agent') : 'Not seated here'} : undefined}
+    };
+  },
   openSubject: (key, mission, familiar) => { priorityApproval.close(); atlasOpenProject(key); select(mission, familiar); },
   openInbox: () => $('needBtn').click()
 });
@@ -6991,7 +6994,7 @@ function refresh() {
     }
   }
   sync(); drawProject(); drawSummary(); drawCrumb(); drawStop(); syncLeads(); drawNeeds(); drawStream(); syncInspect(); drawLeadCard(); drawComposer(); drawWard(); timelineUI(); if (cur().pick) showPick(); kick(); if (window.CovenAtlas) window.CovenAtlas.update();
-  if ($('reviewQueue').open) reviewQueue.sync();
+  if ($('reviewQueue')) reviewQueue.sync();
   reader?.update();
   if (atlasNavigationReady && cur().navigationNotice) {
     if (window.CovenAtlas) window.CovenAtlas.announce(cur().navigationNotice);

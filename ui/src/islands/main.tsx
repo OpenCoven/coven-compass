@@ -3,8 +3,10 @@ import { flushSync } from "react-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PortalContainer } from "@/lib/portal";
 import { ApprovalBar, type ApprovalBarModel } from "./approval-bar";
+import { ApprovalDialog, type ApprovalDialogModel } from "./approval-dialog";
 import { MissionsRail, type MissionsRailModel, ProjectsRail, type ProjectsRailModel } from "./left-rail";
 import { PsycheRail, type PsycheRailModel } from "./psyche-rail";
+import { ReviewQueue, type ReviewQueueModel } from "./review-queue";
 import { ViewSwitcher } from "./view-switcher";
 import { WorkspaceHeader, type WorkspaceHeaderModel } from "./workspace-header";
 import "./islands.css";
@@ -32,15 +34,17 @@ function island<Model>(render: (model: Model | null) => React.ReactNode, surface
 }
 
 /**
- * Tooltips and popovers leave their island for one element at the end of <body>, which carries the
- * tokens the vanilla <body> does not have. It takes no space: its children are position: fixed.
+ * Tooltips, popovers and dialogs leave their island for one element at the end of <body>, which carries the
+ * tokens the vanilla <body> does not have. It takes no space (its children are position: fixed) and is one
+ * layer above everything the app stacks itself (its highest is 100, plus the phone sheets' own order), so an
+ * island overlay is never under a panel. A native <dialog> is in the browser's top layer, above this.
  */
 function portals() {
   let host = document.getElementById("compassPortals");
   if (!host) {
     host = document.createElement("div");
     host.id = "compassPortals";
-    host.className = "compass-ui dark contents";
+    host.className = "compass-ui dark fixed top-0 left-0 z-200 size-0";
     document.body.append(host);
   }
   return host;
@@ -56,6 +60,8 @@ const rail = "compass-ui dark bg-sidebar text-sidebar-foreground";
 
 const CompassUI = {
   approvalBar: island<ApprovalBarModel>(model => <ApprovalBar model={model} />),
+  approvalDialog: island<ApprovalDialogModel>(model => overlays(<ApprovalDialog model={model} />)),
+  reviewQueue: island<ReviewQueueModel>(model => overlays(<ReviewQueue model={model} />)),
   header: island<WorkspaceHeaderModel>(model => overlays(<WorkspaceHeader model={model} />)),
   viewSwitcher: island<null>(() => overlays(<ViewSwitcher />)),
   projectsRail: island<ProjectsRailModel>(model => <ProjectsRail model={model} />, rail),

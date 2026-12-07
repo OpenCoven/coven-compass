@@ -1,8 +1,26 @@
-// The native dialog keeps the filtered list and its scroll position across a Psyche decision.
+// The queue keeps the filtered list and its scroll position across a Psyche decision.
 window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, watchDecision, inspectEvent, openSubject, html, plural, icons}) {
   const $ = id => document.getElementById(id);
   let queueSelection = null, submittedFromQueue = false, queueKeys = [], queueScroll = 0, queueSignature = '', queueDetailSignature = '';
   let displayedRequest, scope, readDecision, lastReview;
+  // The dialog is the review queue island (ui/src/islands/review-queue.tsx): a shadcn Dialog, or a Drawer on
+  // phones. Its parts are in the page only while it is open; this module writes their text and fills the list
+  // and the open request by ID, as it did when they were static markup.
+  const render = window.CompassUI.reviewQueue($('reviewQueueHost'));
+  const model = {open: false, fromMap: false, source: '', filter: '',
+    onFilter: value => { model.filter = value; syncReviewQueue(); },
+    onViewDecision: () => viewDecision(), onClose: () => closeReviewQueue(), onDismiss: () => dismiss()};
+  function show() {
+    model.open = true; queueSignature = queueDetailSignature = ''; displayedRequest = null;
+    render(model);
+    window.CovenMobileUI?.sync();
+  }
+  function hide() {
+    if (!model.open) return;
+    model.open = false;
+    render(model);
+    window.CovenMobileUI?.sync();
+  }
   const category = row => row.isLimit ? 'Resource limit' : 'Permission';
   function requestMark(row) {
     const mark = html('i', 'queue-mark');
@@ -27,9 +45,9 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
   }
   function closeReviewQueue() {
     queueSelection = null; submittedFromQueue = false; displayedRequest = null;
-    $('queueDetail').replaceChildren(); $('queueList').replaceChildren(); queueKeys = [];
+    queueKeys = [];
     readDecision = lastReview = null;
-    $('reviewQueue').close();
+    hide();
     if (scope) {
       const origin = scope; scope = null;
       if (origin.kind === 'project') $('needBtn').setAttribute('aria-pressed', 'false');
@@ -50,7 +68,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
       list.scrollTop = scroll;
       // WebKit may reveal a partially visible focused row on the next painted frame.
       const restore = () => {
-        if (document.activeElement === next && $('reviewQueue').open) list.scrollTop = scroll;
+        if (document.activeElement === next && model.open) list.scrollTop = scroll;
       };
       requestAnimationFrame(() => { restore(); requestAnimationFrame(restore); });
     }
@@ -66,6 +84,7 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
     queueListFocus(key, index);
   }
   function syncReviewQueue() {
+    if (!model.open) return;
     const rows = getRows(scope);
     const detail = $('queueDetail'), list = $('queueList');
     if (queueSelection) $('queueOutcome').hidden = true;
@@ -114,10 +133,10 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
       if (opening) {
         const inspect = html('button', inspectOnly ? 'btn pri' : 'btn', 'Inspect opening event'); inspect.type = 'button';
         inspect.addEventListener('click', () => {
-          $('reviewQueue').close();
+          hide();
           if (!scope) $('needBtn').setAttribute('aria-pressed', 'false');
           inspectEvent(opening, () => {
-            $('reviewQueue').showModal();
+            show();
             if (!scope) $('needBtn').setAttribute('aria-pressed', 'true');
             const stillPending = getRows(scope).some(candidate => candidate.key === row.key);
             returnToQueue(stillPending ? '' : 'This request is no longer pending at this replay position.');
@@ -187,15 +206,12 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
   }
   function open(origin = null) {
     scope = origin; readDecision = lastReview = null;
-    const fromMap = scope?.kind === 'project';
-    const close = $('queueClose');
-    close.textContent = fromMap ? 'Back to map' : '×';
-    close.setAttribute('aria-label', fromMap ? 'Back to map' : 'Close queue');
-    close.classList.toggle('x', !fromMap);
-    $('queueSource').textContent = scope?.source || '';
-    $('queueSource').hidden = !scope;
-    queueSelection = null; submittedFromQueue = false; displayedRequest = null;
-    queueSignature = ''; $('queueFilter').value = ''; $('reviewQueue').showModal();
+    model.fromMap = scope?.kind === 'project';
+    model.source = scope?.source || '';
+    model.filter = '';
+    queueSelection = null; submittedFromQueue = false;
+    show();
+    $('queueFilter').value = '';
     syncReviewQueue(); $('queueList').scrollTop = queueScroll = 0;
     const rows = scope && getRows(scope);
     if (rows && rows.length === 1) {
@@ -204,32 +220,25 @@ window.mountReviewQueue = function ({getRows, read, confirmation, openingFor, wa
     } else $('queueFilter').focus();
     if (!scope) $('needBtn').setAttribute('aria-pressed', 'true');
   }
-  $('queueViewDecision').addEventListener('click', () => {
+  function viewDecision() {
     const evidence = lastReview?.read();
     if (!evidence?.position) return syncReviewQueue();
-    const scroll = $('queueList').scrollTop;
-    $('reviewQueue').close();
+    const scroll = $('queueList').scrollTop, signature = queueSignature, status = $('queueStatus').textContent;
+    hide();
     inspectEvent(evidence, () => {
-      $('reviewQueue').showModal();
+      show();
       syncReviewQueue();
+      // Nothing changed while the event was open: the queue reads as it did, with any note in its status line.
+      if (queueSignature === signature) $('queueStatus').textContent = status;
       const action = $('queueViewDecision');
       (action.hidden ? $('queueFilter') : action).focus({preventScroll: true});
       $('queueList').scrollTop = scroll;
     }, scope);
-  });
-  $('queueFilter').addEventListener('input', syncReviewQueue);
-  $('queueClose').addEventListener('click', closeReviewQueue);
-  $('reviewQueue').addEventListener('keydown', ev => {
-    ev.stopPropagation();
-    if (ev.key === 'Escape' && !ev.isComposing) {
-      ev.preventDefault();
-      if (queueSelection && !scope?.closeFromDetail) returnToQueue(); else closeReviewQueue();
-    }
-  });
-  $('reviewQueue').addEventListener('cancel', ev => {
-    ev.preventDefault();
+  }
+  // Escape, a backdrop press and a drag on the drawer's handle all take one step back.
+  function dismiss() {
     if (queueSelection && !scope?.closeFromDetail) returnToQueue(); else closeReviewQueue();
-  });
+  }
 
   return {open, close: closeReviewQueue, sync: syncReviewQueue, deciding(project, id) {
     if (queueSelection?.project === project && queueSelection.id === id) submittedFromQueue = true;

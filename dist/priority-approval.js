@@ -1,11 +1,17 @@
 // The priority surface opens one exact folded request, even if another request arrives while it is open.
-window.mountPriorityApproval = function ({html, next, current, confirmation, decisionState, familiarName, openSubject, openInbox}) {
+window.mountPriorityApproval = function ({next, current, confirmation, decisionState, subjects, openSubject, openInbox}) {
   const $ = id => document.getElementById(id);
-  const trigger = $('approvalPriority'), dialog = $('approvalDialog');
+  const trigger = $('approvalPriority');
   // The button stays here; its contents are the approval bar island (ui/src/islands/approval-bar.tsx).
   const renderTrigger = window.CompassUI.approvalBar(trigger);
+  // The dialog is the approval dialog island (ui/src/islands/approval-dialog.tsx): a shadcn Dialog, or a Drawer
+  // on phones. It is in the page only while it is open. This module keeps which request it shows, when it opens
+  // and closes, and where focus goes afterwards.
+  const renderDialog = window.CompassUI.approvalDialog($('approvalDialogHost'));
+  const model = {open: false, title: '', source: '', facts: [], card: null, decision: null, pending: 0,
+    onInbox: () => { close(); openInbox(); }, onClose: () => close()};
   const metadata = new WeakMap();
-  let candidate = null, inspected = null, lastDecision = '', lastTrigger = '';
+  let candidate = null, inspected = null, lastDecision = '', lastTrigger = '', pending = 0;
   function attribution(item) {
     let facts = metadata.get(item.request);
     if (!facts) {
@@ -14,19 +20,23 @@ window.mountPriorityApproval = function ({html, next, current, confirmation, dec
     }
     return facts;
   }
-  function isTabStop(el) {
-    if (el.tabIndex < 0 || el.closest('[hidden],[inert]') || !el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') return false;
-    // WebKit can report layout boxes for controls in a collapsed disclosure.
-    for (let closed = el.closest('details:not([open])'); closed; closed = closed.parentElement?.closest('details:not([open])')) {
-      if (!closed.querySelector(':scope > summary')?.contains(el)) return false;
-    }
-    return true;
-  }
   function close() {
     inspected = null;
-    dialog.close();
-    $('approvalDecision').replaceChildren();
+    model.open = false; model.card = model.decision = null;
+    renderDialog(model);
+    window.CovenMobileUI?.sync();
     (trigger.hidden ? $('needBtn') : trigger).focus({preventScroll: true});
+  }
+  function facts() {
+    const {key, project, request} = inspected, {user, device, approver} = attribution(inspected);
+    const recorded = value => value === 'Not recorded' ? '' : value || '';
+    const subject = subjects(project, request);
+    return [
+      {label: 'User', value: recorded(user)}, {label: 'Device', value: recorded(device)}, {label: 'Approver', value: recorded(approver)},
+      {label: 'Project', value: key},
+      {label: 'Mission', value: subject.mission.name, card: subject.mission.card, onOpen: () => openSubject(key, request.mission, null)},
+      {label: 'Requesting familiar', value: subject.familiar.name, card: subject.familiar.card, onOpen: () => openSubject(key, request.mission, request.fam)}
+    ];
   }
   function syncDialog() {
     if (!inspected) return;
@@ -36,15 +46,25 @@ window.mountPriorityApproval = function ({html, next, current, confirmation, dec
       return;
     }
     const signature = JSON.stringify(decisionState(project, request));
-    if (lastDecision !== signature) {
+    if (lastDecision === signature && model.open && model.pending === pending) return;
+    if (lastDecision !== signature || !model.open) {
       lastDecision = signature;
-      const decision = $('approvalDecision'), hadFocus = decision.contains(document.activeElement);
-      decision.replaceChildren(confirmation(project, request));
+      // The card is rebuilt, so focus inside it moves to the title instead of being lost.
+      const hadFocus = !!model.card && model.card.contains(document.activeElement);
+      model.card = confirmation(project, request);
+      model.decision = model.card.decision;
+      model.facts = facts();
+      model.open = true; model.pending = pending;
+      renderDialog(model);
+      window.CovenMobileUI?.sync();
       if (hadFocus) $('approvalHeading').focus({preventScroll: true});
+      return;
     }
+    model.pending = pending;
+    renderDialog(model);
   }
   function sync(coven, count) {
-    candidate = count ? next(coven) : null;
+    candidate = count ? next(coven) : null; pending = count;
     trigger.hidden = !candidate;
     if (candidate) {
       const {user, device, approver} = attribution(candidate);
@@ -62,41 +82,11 @@ window.mountPriorityApproval = function ({html, next, current, confirmation, dec
   trigger.addEventListener('click', () => {
     if (!candidate || candidate.project.world.asks.get(candidate.request.id) !== candidate.request || candidate.request.status !== 'open') return;
     inspected = candidate; lastDecision = '';
-    const {key, request, project} = inspected, {user, device, approver} = attribution(inspected);
-    $('approvalHeading').textContent = request.title;
-    $('approvalSource').textContent = (project.recorded ? 'Imported recording' : 'Local simulation') + ' · Oldest pending request';
-    const facts = $('approvalFacts');
-    facts.replaceChildren();
-    for (const [label, value] of [['User', user], ['Device', device], ['Approver', approver], ['Project', key], ['Mission', project.world.missions.get(request.mission)?.name || request.mission], ['Requesting familiar', request.fam && familiarName(request.fam)]]) {
-      const field = html('div');
-      const text = value || 'Not recorded', detail = html('dd', '', text);
-      field.classList.toggle('unrecorded', text === 'Not recorded');
-      if (value && (label === 'Mission' || label === 'Requesting familiar')) {
-        const link = html('button', 'approval-subject', text); link.type = 'button';
-        link.addEventListener('click', () => openSubject(key, request.mission, label === 'Mission' ? null : request.fam));
-        detail.replaceChildren(link);
-      }
-      field.append(html('dt', '', label), detail); facts.append(field);
-    }
+    const {request, project} = inspected;
+    model.title = request.title;
+    model.source = (project.recorded ? 'Imported recording' : 'Local simulation') + ' · Oldest pending request';
     syncDialog();
-    dialog.showModal(); $('approvalHeading').focus({preventScroll: true});
-  });
-  $('approvalClose').addEventListener('click', close);
-  $('approvalInbox').addEventListener('click', () => { close(); openInbox(); });
-  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-  dialog.addEventListener('keydown', event => {
-    event.stopPropagation();
-    if (event.key === 'Escape' && !event.isComposing) {
-      event.preventDefault(); close();
-    } else if (event.key === 'Tab') {
-      // Cycle the native controls explicitly; WebKit's keyboard preference can otherwise skip buttons.
-      const controls = Array.from(dialog.querySelectorAll('button:enabled,a[href],input:enabled,select:enabled,textarea:enabled,summary'))
-        .filter(isTabStop);
-      if (!controls.length) return;
-      event.preventDefault();
-      const index = controls.indexOf(document.activeElement);
-      controls[index < 0 ? event.shiftKey ? controls.length - 1 : 0 : (index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length].focus();
-    }
+    if (model.open) $('approvalHeading').focus({preventScroll: true});
   });
   return {sync, close};
 };
