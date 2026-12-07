@@ -165,6 +165,11 @@
       }
       const project = chosen();
       if (!project) return;
+      // The approval alert beside this bar may already name this Project's request. The bar then keeps
+      // its own line for assistive technology only (.repeated in project-evidence.css).
+      const alert = $('approvalPriority'), repeated = !alert.hidden && alert.dataset.project === project.key;
+      const line = $('projectHealthBlocker');
+      if (line.classList.contains('repeated') !== repeated) line.classList.toggle('repeated', repeated);
       const snapshot = summarize(project, queue);
       if (previousProject === project && previousSnapshot === snapshot) return;
       previousProject = project; previousSnapshot = snapshot;

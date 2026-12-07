@@ -6,11 +6,33 @@
 #projectHealthSummary > strong { max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #projectHealthSummary #summary { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; flex: 1 1 10rem; }
 #projectHealthBlocker { color: var(--primary-hi); font-weight: 600; overflow-wrap: anywhere; }
+/* The approval alert in the same status row already says this; the line stays for assistive technology. */
+#projectHealthBlocker.repeated { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #projectHealthSummary #overviewProjectCaption { order: -1; align-items: center; padding: 0; border: 0; gap: 3px; }
 #projectHealthSummary #overviewProjectCaption strong { font-size: inherit; }
 body[data-atlas-scope="coven"] #projectHealthSummary:has(#overviewProjectCaption:not([hidden])) #projectHealthName { display: none; }
 body:not([data-reader-display="map"])[data-reader-display] #projectHealthSummary { display: none; }
-body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden])) #projectHealthSummary { margin-inline-start: var(--inspect-width, 350px); }
+/* One status row under the workspace header: the approval alert (#approvalPriority) and this bar. On touch
+   layouts the wrapper has no box, so each strip keeps its own row or grid cell. On desktop they share a row
+   while the alert has room for its one-line form, and stack below that. */
+.workspace-status { display: contents; }
+body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status {
+  display: flex; flex-wrap: wrap; flex: none; min-width: 0; container: status / inline-size;
+}
+body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden])) .workspace-status { margin-inline-start: var(--inspect-width, 350px); }
+body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority { flex: 1 1 0; width: auto; min-width: 0; }
+body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #projectHealthSummary { flex: 1 1 auto; }
+@container status (min-width: 960px) {
+  body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority:not([hidden]) + #projectHealthSummary {
+    flex: 0 1 auto; flex-wrap: nowrap; max-width: 40%; border-inline-start: 1px solid var(--border-strong); border-block-end-color: var(--border-strong);
+  }
+  body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority:not([hidden]) + #projectHealthSummary #summary {
+    flex: 0 1 auto; flex-wrap: nowrap; white-space: nowrap;
+  }
+}
+@container status (max-width: 959.98px) {
+  body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority { flex-basis: 100%; }
+}
 #projectEvidence {
   box-sizing: border-box; width: min(30rem, calc(100% - 24px)); max-height: min(42rem, calc(100dvh - 28px));
   margin: auto max(12px, 3vw) auto auto; padding: 0; border: 1px solid var(--border-strong); border-radius: 9px;

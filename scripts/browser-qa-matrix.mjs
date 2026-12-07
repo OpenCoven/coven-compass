@@ -76,6 +76,7 @@ export const SCRIPTS = {
   'seal-legend-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
   'team-templates-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
   'trace-panel-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
+  'workspace-header-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
 };
 // Modes that describe a revision before a fix. They assert the old behavior, so they don't run against a candidate.
 export const EXCLUDED = [

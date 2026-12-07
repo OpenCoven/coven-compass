@@ -15,9 +15,19 @@
     b.type = 'button'; if (id) b.id = id;
     b.addEventListener('click', fn); return b;
   }
+  var SHIELDED = ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchend', 'keydown'];
   function shield(el) {
-    ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchend', 'keydown'].forEach(function (type) {
+    SHIELDED.forEach(function (type) {
       el.addEventListener(type, function (ev) { ev.stopPropagation(); });
+    });
+  }
+  // The same shield for some controls of a React island. It listens on the island's host, where React
+  // listens too, so the island still sees the event and nothing above the host does.
+  function shieldWithin(host, parts) {
+    SHIELDED.forEach(function (type) {
+      host.addEventListener(type, function (ev) {
+        if (parts.some(function (part) { return part.contains(ev.target); })) ev.stopPropagation();
+      });
     });
   }
   function bindResultKeys(drawer, search, list, close) {
@@ -145,7 +155,9 @@
     var hadFocus = notice.contains(document.activeElement);
     notice.hidden = true;
     if (hadFocus) {
-      var next = Array.prototype.find.call(document.querySelectorAll('#atlasHeader button'), function (b) { return b.getClientRects().length; });
+      // The scope switch when it is showing, else the first header control that is.
+      var next = [$('atlasOverview'), $('atlasProject')].concat(Array.prototype.slice.call(document.querySelectorAll('#atlasHeader button')))
+        .find(function (b) { return b && b.getClientRects().length; });
       if (next) next.focus({ preventScroll: true });
     }
   }
@@ -402,38 +414,31 @@
     document.body.dataset.atlasScope = 'coven';
     document.body.classList.remove('atlas-browse-open');
     var stage = $('stage');
-    var head = node('header', 'atlas-header'); head.id = 'atlasHeader';
-    var brand = node('div', 'atlas-brand');
-    var logo = node('img');
-    logo.src = 'icons/compass.png'; logo.alt = 'Compass'; logo.width = logo.height = 28;
-    brand.append(logo); brand.title = 'Compass';
-    var nav = node('nav', 'atlas-nav'); nav.setAttribute('aria-label', 'Workspace scope');
-    nav.append(
-      button('atlasOverview', 'Coven', function () { closeBrowse(false); closeMissions(false); api.overview(); }),
-      button('atlasProject', 'Project', function () { closeBrowse(false); closeMissions(false); api.openProject(api.snapshot().active); })
-    );
-    var browse = headerAction(button('atlasBrowse', '', function (event) {
+    // The header's controls are drawn by the workspace header island (ui/src/islands/workspace-header.tsx,
+    // mounted by workspace-header.js). This module keeps their events and state.
+    var head = $('atlasHeader');
+    $('atlasOverview').addEventListener('click', function () { closeBrowse(false); closeMissions(false); api.overview(); });
+    $('atlasProject').addEventListener('click', function () { closeBrowse(false); closeMissions(false); api.openProject(api.snapshot().active); });
+    var browse = $('atlasBrowse');
+    browse.addEventListener('click', function (event) {
       if ($('atlasSidebar').hidden) openBrowse(event.detail === 0); else closeBrowse(false);
-    }), 'Projects', '<path d="M3 4v13h5v-4a2 2 0 0 1 4 0v4h5V4h-3v3h-3V4H9v3H6V4Z"/>');
-    browse.setAttribute('aria-expanded', 'false'); browse.setAttribute('aria-controls', 'atlasSidebar');
+    });
     browse.addEventListener('pointerdown', function () { browseOrigin = document.activeElement; });
     browse.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') browseOrigin = browse;
     });
-    browse.title = 'Browse Projects'; browse.setAttribute('aria-label', 'Browse Projects');
-    var missions = headerAction(button('atlasMissions', '', function () {
+    var missions = $('atlasMissions');
+    missions.addEventListener('click', function () {
       if ($('atlasMissionBrowser').hidden) openMissions(false); else closeMissions(false);
-    }), 'Missions', '<circle cx="10" cy="6" r="3"/><circle cx="6" cy="13.5" r="3"/><circle cx="14" cy="13.5" r="3"/>');
-    missions.setAttribute('aria-expanded', 'false'); missions.setAttribute('aria-controls', 'atlasMissionBrowser');
-    missions.title = 'Find a mission and explore its details';
-    var lab = headerAction(button('atlasLab', '', function () {
+    });
+    var lab = $('atlasLab');
+    lab.addEventListener('click', function () {
       closeBrowse(false); closeMissions(false);
       if (window.CovenSealLab) window.CovenSealLab.open(lab);
-    }), 'Seal lab', '<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2" fill="currentColor" stroke="none"/><path d="M10 3v5 M12 11l4 2.5 M8 11l-4 2.5"/>');
-    lab.title = 'Explore the mission seals'; lab.setAttribute('aria-label', 'Open the seal lab');
-    lab.setAttribute('aria-haspopup', 'dialog');
-    var actions = node('div', 'atlas-actions'); actions.append(browse, missions, lab);
-    head.append(brand, nav, actions); shield(head);
+    });
+    // Place and view controls keep their presses and keys from the page, as before. Inbox, Stop and Tools
+    // do not: the page closes their panels on an outside press.
+    shieldWithin(head, [browse, $('atlasOverview'), $('atlasProject'), $('atlasViewSlot'), missions, lab]);
 
     var aside = node('aside', 'atlas-sidebar'); aside.id = 'atlasSidebar'; aside.hidden = true;
     // WebKit can focus a button’s ancestor on mouse-down. Keep that focus inside the open drawer.
@@ -604,8 +609,7 @@
       control.setAttribute('aria-label', item[2]); control.title = item[2]; cameraDock.append(control);
     });
     shield(cameraDock);
-    var bar = $('workspaceBar'), tools = $('workspaceTools'), toolsButton = tools.firstElementChild;
-    bar.insertBefore(head, bar.firstChild);
+    var tools = $('workspaceTools'), toolsButton = tools.firstElementChild;
     tools.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape' || !tools.open) return;
       var pill = tools.querySelector('.pill[open]');

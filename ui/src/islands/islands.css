@@ -2,7 +2,7 @@
  * Styles for React islands inside dist/index.html (AGENTS.md, "UI stack").
  * The vanilla app owns the page, so this file adds no global reset and no :root variables of its own:
  * - no Tailwind preflight; a reset scoped to .compass-ui stands in for it (layer base, below);
- * - utilities come only from ui/src/islands and the components it uses (source(none) + @source),
+ * - utilities come only from ui/src/islands and the shadcn components listed below (source(none) + @source),
  *   and check-generated.mjs fails if a generated class or theme variable shares a name with the app;
  * - the app's element resets sit in the lower compass-base layer (dist/index.html), so utilities win.
  */
@@ -10,11 +10,21 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./";
+/* The shadcn components the islands compose. Listed one by one, so a component no island uses adds nothing. */
+@source "../components/ui/{badge,button,popover,separator,toggle,tooltip}.tsx";
 @import "../styles/tokens.css";
 @import "../styles/theme.css";
 
 /* Mobile landscape keeps every status strip on one short row (see the matching rules in dist/atlas.css). */
 @custom-variant landscape-strip (body[data-mobile-layout="landscape"][data-reader-display="map"] &);
+/* Where the app enlarges its touch targets to 44px (the same query as dist/atlas.css). */
+@custom-variant compact {
+  @media (max-width: 1100px), (pointer: coarse) { @slot; }
+}
+/* The view switcher while it sits in the workspace header; dist/reader-views.js moves it to the dock on phones. */
+@custom-variant in-header (#atlasViewSlot &);
+/* The Coven scope has no single project to stop or tune. */
+@custom-variant coven-scope (body[data-atlas-scope="coven"] &);
 
 @layer base {
   .compass-ui, .compass-ui *, .compass-ui ::before, .compass-ui ::after {

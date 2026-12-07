@@ -71,10 +71,6 @@ dialog[id]::backdrop, dialog.csl-dialog::backdrop, .modal .modal-bg {
   :is(dialog, .modal-card, [role="dialog"]) button.btn { border-color: ButtonText; }
 }
 
-.workspace-tools > summary {
-  display: inline-flex; width: auto; padding-inline: 8px; border: 1px solid var(--border);
-  background: var(--card); font: 550 12px/1 var(--f-body);
-}
 /* The approval title receives initial reading focus, distinct from a button. */
 #approvalDialog #approvalHeading:focus {
   outline: none;
