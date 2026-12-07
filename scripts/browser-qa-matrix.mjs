@@ -73,6 +73,7 @@ export const SCRIPTS = {
   'project-selection-qa.mjs': {engines: ENGINES, parser: 'selection', modes: ['pointer', 'controls'], jobs: (c, e, m) => [[c.url, e, m]]},
   'request-dialogs-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'overlay-islands-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'projection-page-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'reader-views-qa.mjs': {engines: ENGINES, parser: 'node-test', modes: ['desktop', 'portrait', 'landscape'],
     jobs: (c, e, mode) => [[c.url, e, mode, c.shots(), c.result('timings.json'), c.revision]]},
   'replay-bookmark-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},

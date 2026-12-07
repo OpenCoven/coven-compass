@@ -6,6 +6,9 @@
   'use strict';
   var drawn = '', choose = function () {};
   var model = {tab: 'chat', inbox: 0, docked: true, onTab: function (tab) { choose(tab); }};
+  // Without the island bundle nothing here can draw. A projection page (dist/projection-source.js) still renders
+  // its plain form, so this must not throw while the scripts load.
+  if (!root.CompassUI) return;
   var render = root.CompassUI.psycheRail(root.document.getElementById('psyche'));
   render(model);
   root.CovenPsycheRail = {
