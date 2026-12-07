@@ -67,6 +67,8 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -306,10 +308,12 @@ function ProjectsSidebar({ active, onSelect, onOpenPsyche }: { active: string; o
                           <SidebarMenuSub>
                             {nested.map(mission => (
                               <SidebarMenuSubItem key={mission.name}>
-                                <SidebarMenuSubButton href="#" isActive={mission.name === 'Review readiness'}>
-                                  <span>{mission.name}</span>
-                                  {mission.requests > 0 && <span className="ml-auto font-mono text-[11px] text-primary">{mission.requests}</span>}
-                                </SidebarMenuSubButton>
+                                <MissionHover name={mission.name} side="right">
+                                  <SidebarMenuSubButton href="#" isActive={mission.name === 'Review readiness'}>
+                                    <span>{mission.name}</span>
+                                    {mission.requests > 0 && <span className="ml-auto font-mono text-[11px] text-primary">{mission.requests}</span>}
+                                  </SidebarMenuSubButton>
+                                </MissionHover>
                               </SidebarMenuSubItem>
                             ))}
                           </SidebarMenuSub>
@@ -717,23 +721,68 @@ type OpenReview = (event: MouseEvent<HTMLElement>) => void;
 // Dialog.Trigger).
 const raised = 'bg-linear-to-b from-white/[0.045] to-white/[0.01] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06),0_1px_3px_0_rgb(0_0_0/0.35)] ring-1 ring-white/[0.07]';
 const eyebrow = 'text-[10.5px] font-medium tracking-[0.08em] text-subtle uppercase';
+// Details, evidence and another response are tabs: a recessed segmented list over a raised panel.
+const requestTab =
+  'h-full rounded-md text-[13px] text-muted-foreground hover:text-foreground data-[state=active]:bg-white/[0.08] data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.08),0_1px_2px_0_rgb(0_0_0/0.45)] dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-white/[0.08]';
+const requestPanel = 'rounded-xl bg-card px-4 py-1.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_1px_2px_0_rgb(0_0_0/0.3)] ring-1 ring-white/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-function Disclosure({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+// Hover cards: a familiar's or a mission's summary, wherever its name is a link. Radix skips touch pointers, so
+// on phones the name stays a plain link.
+const hoverCard = 'w-72 rounded-xl border-white/[0.08] p-4 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_16px_40px_-12px_rgb(0_0_0/0.6)]';
+
+function FamiliarHover({ name, children }: { name: Familiar; children: ReactNode }) {
+  const familiar = familiars.find(f => f.name === name);
+  const leads = missions.filter(m => m.lead === name).map(m => m.name);
   return (
-    <Collapsible className={cn('group/disclosure rounded-lg transition-[background-color,box-shadow] data-[state=open]:bg-card', 'data-[state=open]:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_1px_2px_0_rgb(0_0_0/0.3)] data-[state=open]:ring-1 data-[state=open]:ring-white/[0.06]')}>
-      <CollapsibleTrigger className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring group-data-[state=open]/disclosure:text-foreground">
-        <ChevronRight className="size-3.5 shrink-0 text-subtle transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden />
-        <span className="font-medium">{title}</span>
-        {hint ? <span className="ml-auto hidden truncate text-xs text-subtle sm:inline group-data-[state=open]/disclosure:invisible">{hint}</span> : null}
-      </CollapsibleTrigger>
-      <CollapsibleContent className="px-3 pb-3">{children}</CollapsibleContent>
-    </Collapsible>
+    <HoverCard openDelay={200} closeDelay={100}>
+      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      <HoverCardContent side="top" align="start" className={hoverCard}>
+        <div className="flex gap-3">
+          <FamiliarMark name={name} className="size-10 ring-4 ring-current/[0.07] [&_svg]:size-[18px]" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-sm font-medium">{name}</span>
+            <span className="text-xs text-muted-foreground">Familiar · {familiar?.agents} delegated agents</span>
+            <span className="text-xs text-subtle">{leads.length ? 'Leads ' + leads.join(', ') : 'Leads no mission'}</span>
+          </div>
+        </div>
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
+function MissionHover({ name, side = 'top', children }: { name: string; side?: 'top' | 'right'; children: ReactNode }) {
+  const mission = missions.find(m => m.name === name);
+  if (!mission) return <>{children}</>;
+  return (
+    <HoverCard openDelay={200} closeDelay={100}>
+      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      {/* Beside the rail, a sub-item ends 32px inside the rail's edge: clear it by 8px. */}
+      <HoverCardContent side={side} align="start" sideOffset={side === 'right' ? 40 : 8} className={hoverCard}>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-sm font-medium">{mission.name}</span>
+            <Badge variant="outline" className={cn('shrink-0 font-normal', mission.requests ? 'text-warning' : 'text-muted-foreground')}>{mission.state}</Badge>
+          </div>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            <FamiliarMark name={mission.lead} className="size-5 [&_svg]:size-3" />Led by {mission.lead}
+          </span>
+          <dl className="grid grid-cols-2 gap-2">
+            {[['Agents', mission.agents], ['Requests', mission.requests]].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-background/60 px-3 py-2 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.35)]">
+                <dt className={eyebrow}>{label}</dt>
+                <dd className="font-mono text-sm">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </HoverCardContent>
+    </HoverCard>
   );
 }
 
 function FactList({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="divide-y divide-white/[0.05] pl-6 text-[13px]">
+    <dl className="divide-y divide-white/[0.05] text-[13px]">
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-4 py-1.5">
           <dt className="shrink-0 text-muted-foreground">{label}</dt>
@@ -746,17 +795,27 @@ function FactList({ rows }: { rows: [string, ReactNode][] }) {
 
 function RequestDialog({ open, onOpenChange, returnFocus }: { open: boolean; onOpenChange: (open: boolean) => void; returnFocus: () => void }) {
   const [reply, setReply] = useState('');
+  // shadcn's responsive dialog: a centred Dialog from md up, a bottom Drawer on phones. Both are Radix Dialogs, so the
+  // body's DialogClose, DialogTitle and DialogDescription serve either shell.
+  const isMobile = useIsMobile();
+  const Root = isMobile ? Drawer : Dialog;
+  const Content = isMobile ? DrawerContent : DialogContent;
   const subject = 'cursor-pointer rounded-sm underline-offset-4 outline-none decoration-white/30 hover:underline focus-visible:ring-2 focus-visible:ring-ring';
   return (
-    <Dialog open={open} onOpenChange={next => { onOpenChange(next); if (!next) setReply(''); }}>
-      <DialogContent
-        className="flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-popover p-0 shadow-[0_24px_64px_-12px_rgb(0_0_0/0.7)] sm:max-w-[38rem]"
+    <Root open={open} onOpenChange={next => { onOpenChange(next); if (!next) setReply(''); }}>
+      <Content
+        className={cn(
+          'flex flex-col gap-0 overflow-hidden bg-popover p-0',
+          isMobile
+            ? 'border-white/[0.08] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_-24px_64px_-12px_rgb(0_0_0/0.7)]'
+            : 'max-h-[calc(100svh-2rem)] rounded-2xl shadow-[0_24px_64px_-12px_rgb(0_0_0/0.7)] sm:max-w-[38rem]',
+        )}
         onOpenAutoFocus={event => { event.preventDefault(); document.getElementById('compass-request-title')?.focus(); }}
         onCloseAutoFocus={event => { event.preventDefault(); returnFocus(); }}
       >
         <div data-request-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0">
-          <DialogHeader className="gap-2 px-6 pt-6 pb-5 text-left">
-            <span className="inline-flex items-center gap-2 pr-8 text-xs font-medium text-warning">
+          <DialogHeader className={cn('gap-2 px-6 pb-5 text-left', isMobile ? 'pt-3' : 'pt-6')}>
+            <span className={cn('inline-flex items-center gap-2 text-xs font-medium text-warning', !isMobile && 'pr-8')}>
               <span className="relative flex size-1.5" aria-hidden>
                 <span className="absolute inset-0 rounded-full bg-warning/40 blur-[3px]" />
                 <span className="relative size-1.5 rounded-full bg-warning" />
@@ -779,11 +838,15 @@ function RequestDialog({ open, onOpenChange, returnFocus }: { open: boolean; onO
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px] font-medium">
                     <span className="sr-only">Requested by </span>
-                    <DialogClose className={subject}>Cody</DialogClose>
+                    <FamiliarHover name="Cody">
+                      <DialogClose className={subject}>Cody</DialogClose>
+                    </FamiliarHover>
                   </span>
                   <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
                     <span className="sr-only">Mission </span>
-                    <DialogClose className={cn(subject, 'truncate')}>Review readiness</DialogClose>
+                    <MissionHover name="Review readiness">
+                      <DialogClose className={cn(subject, 'truncate')}>Review readiness</DialogClose>
+                    </MissionHover>
                     <span className="text-subtle" aria-hidden>·</span>
                     <span className="sr-only">Project </span>
                     <span className="truncate">psyche-build</span>
@@ -800,34 +863,37 @@ function RequestDialog({ open, onOpenChange, returnFocus }: { open: boolean; onO
               </div>
             </section>
 
-            <div className="flex flex-col gap-1 rounded-xl bg-black/20 p-1 ring-1 ring-white/[0.04]">
-              <Disclosure title="Details" hint="Sample reviewer">
+            <Tabs defaultValue="details" className="gap-2">
+              <TabsList aria-label="Request" className="h-9 w-full rounded-lg bg-black/25 p-1 ring-1 ring-white/[0.05]">
+                {[['details', 'Details'], ['evidence', 'Evidence'], ['response', 'Response']].map(([value, label]) => (
+                  <TabsTrigger key={value} value={value} className={requestTab}>{label}</TabsTrigger>
+                ))}
+              </TabsList>
+              <TabsContent value="details" className={requestPanel}>
                 <FactList rows={[['Approver', 'Sample reviewer'], ['User', 'Sample operator'], ['Device', 'Sample workstation']]} />
-              </Disclosure>
-              <Disclosure title="Request evidence" hint="Write gate · 14:32">
+              </TabsContent>
+              <TabsContent value="evidence" className={requestPanel}>
                 <FactList rows={[['Gate', 'Write'], ['Agent', <span className="font-mono text-[12.5px]">cody-7f2</span>], ['Ward', 'Requires approval'], ['Asked', '14:32']]} />
-              </Disclosure>
-              <Disclosure title="Other response">
-                <div className="flex flex-col gap-2 pl-6">
-                  <Textarea
-                    aria-label="Other response"
-                    placeholder="Tell Cody what to do instead"
-                    value={reply}
-                    onChange={event => setReply(event.target.value)}
-                    className="min-h-20 resize-none border-white/[0.06] bg-background/70 text-[13px] shadow-[inset_0_1px_3px_0_rgb(0_0_0/0.4)]"
-                  />
-                  <div className="flex justify-end">
-                    <DialogClose asChild>
-                      <Button size="sm" variant="secondary" disabled={!reply.trim()}>Send reply</Button>
-                    </DialogClose>
-                  </div>
+              </TabsContent>
+              <TabsContent value="response" className={cn(requestPanel, 'flex flex-col gap-2 py-3')}>
+                <Textarea
+                  aria-label="Other response"
+                  placeholder="Tell Cody what to do instead"
+                  value={reply}
+                  onChange={event => setReply(event.target.value)}
+                  className="min-h-20 resize-none border-white/[0.06] bg-background/70 text-[13px] shadow-[inset_0_1px_3px_0_rgb(0_0_0/0.4)]"
+                />
+                <div className="flex justify-end">
+                  <DialogClose asChild>
+                    <Button size="sm" variant="secondary" disabled={!reply.trim()}>Send reply</Button>
+                  </DialogClose>
                 </div>
-              </Disclosure>
-            </div>
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 gap-3 border-t border-white/[0.06] bg-black/25 px-6 py-4 sm:items-center sm:justify-between">
+        <DialogFooter className="shrink-0 gap-3 border-t border-white/[0.06] bg-black/25 px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:justify-between">
           <DialogClose asChild>
             <Button
               variant="ghost"
@@ -852,8 +918,8 @@ function RequestDialog({ open, onOpenChange, returnFocus }: { open: boolean; onO
             </DialogClose>
           </div>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </Content>
+    </Root>
   );
 }
 
