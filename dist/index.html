@@ -262,11 +262,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .badge{min-width:20px;height:20px;padding:0 6px;border-radius:var(--radius);display:grid;place-items:center;font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:600;font-variant-numeric:tabular-nums;
   background:var(--attention);color:var(--primary-foreground)}
 .badge.zero{background:var(--card-raised);color:var(--subtle);box-shadow:inset 0 0 0 1px var(--border)}
-.p-h{display:flex;align-items:flex-start;gap:8px;padding:16px 14px 14px 20px;border-bottom:1px solid var(--border-strong);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0));position:relative;z-index:3}
-.p-h .ttl{flex:1;min-width:0}
-.p-h h1{font-family:var(--f-display);font-weight:400;font-size:calc(30px * var(--fs,1) * var(--fsl,1));line-height:1;letter-spacing:-.3px}
-.p-h p{display:flex;align-items:center;gap:9px;margin-top:8px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
-.p-h p i{width:6px;height:6px;flex:none;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px var(--primary-soft),0 0 10px var(--glow)}
 .needs{position:relative;z-index:2;background:var(--well);border-bottom:1px solid var(--border-strong);box-shadow:inset 0 2px 5px rgba(0,0,0,.65),0 14px 18px -14px rgba(0,0,0,.9)}
 .needs-h{display:flex;align-items:center;gap:9px;width:100%;padding:11px 20px;font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500;text-align:left}
 .needs-h>svg:first-child{width:15px;height:15px;color:var(--attention)}
@@ -300,7 +295,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .msg.you .body{max-width:86%;padding:9px 13px;background:var(--sheen),var(--card-raised);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--shadow-raised)}
 .msg.you .who{justify-content:flex-end;font-weight:400;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
 .msg.you p{color:var(--foreground)}
-.comp{position:relative;z-index:1;border-top:1px solid var(--border-strong);padding:12px 16px 16px;background:var(--sheen),var(--card-raised);box-shadow:0 -14px 18px -16px rgba(0,0,0,.9);display:flex;flex-direction:column;gap:8px}
+.comp{position:relative;z-index:1}
 .comp-note{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .ctx{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 2px 0 9px;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);
   background:var(--card-raised);border:1px solid var(--border-strong);border-radius:var(--radius)}
@@ -410,12 +405,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
   background:linear-gradient(180deg,var(--surface-hi),var(--surface-lo)) padding-box,var(--hair) border-box;
   box-shadow:0 0 0 1px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.5),0 34px 80px -18px rgba(0,0,0,.95),0 0 130px -34px var(--glow);
   animation:rise .22s cubic-bezier(.2,.8,.2,1);transform-origin:bottom right}
-.app.docked .psyche{background:linear-gradient(180deg,var(--surface-hi),var(--surface-lo))}
-.p-h{align-items:center;gap:10px;padding:12px 10px 12px 14px}
-.p-mark{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--radius);background:var(--well);box-shadow:var(--shadow-inset);color:var(--primary)}
-.p-mark svg{width:22px;height:22px}
-.p-h h1{font-size:calc(22px * var(--fs,1) * var(--fsl,1));line-height:1.05}
-.p-h p{margin-top:1px;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .needs-h{padding:9px 14px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1))}
 .needs-h:disabled{cursor:default;color:var(--muted-foreground)}
 .needs-h:disabled .chev{display:none}
@@ -446,7 +435,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .msg.you .body{flex:0 1 auto;max-width:84%;padding:8px 12px;background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.15);border-radius:var(--radius);box-shadow:var(--shadow-raised)}
 .msg.you p{margin:0;opacity:1}
 .msg.you .meta{margin-top:4px;font-size:calc(11px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);text-align:right}
-.comp{padding:10px 12px 12px;gap:8px}
 .field{padding:4px 4px 4px 12px}
 .app:not(.docked) .grip{display:block;width:8px}
 .app:not(.docked) .grip::after{display:none}
@@ -701,13 +689,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .hud p{margin:0;font-size:calc(12px * var(--fs,1) * var(--fsl,1))}
 .hud-stats{gap:20px}
 .hud-stats b{font-size:calc(20px * var(--fs,1) * var(--fsl,1));letter-spacing:-.02em}
-/* Psyche title */
-.p-h{min-height:calc(44px * var(--fs,1));padding:0 6px 0 14px;gap:9px;background:none}
-.p-mark{width:18px;height:18px;background:none;box-shadow:none}
-.p-mark svg{width:18px;height:18px}
-.p-h .ttl{display:flex;align-items:baseline;gap:8px;min-width:0}
-.p-h h1{flex:none;font-family:var(--f-body);font-weight:500;font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));letter-spacing:-.01em;line-height:1.3}
-.p-h p{margin:0;min-width:0;display:block;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* panel and card titles */
 .i-head{gap:9px}
 .i-head .avatar{width:22px;height:22px}
@@ -777,8 +758,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .sug{position:absolute;inset:0;display:flex;align-items:center;font-size:calc(14px * var(--fs,1) * var(--fsl,1));letter-spacing:0;white-space:pre;overflow:hidden;pointer-events:none;color:var(--subtle)}
 .sug i{flex:none;font-style:normal;visibility:hidden}
 .sug span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.sug-key{flex:none;min-height:22px;padding:0 7px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--border-strong);font-family:var(--f-mono);font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);background:rgba(255,255,255,.04);transition:color .12s,border-color .12s}
-.sug-key:hover{color:var(--foreground);border-color:var(--primary)}
 @media (pointer:coarse){.sug-key{min-height:32px;padding:0 10px}}
 /* ================= trace: peek at an event, read and change its JSON ================= */
 .evs{display:flex;flex-direction:column}
@@ -1068,13 +1047,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .pj-meta dd.off{font-family:var(--f-body);color:var(--subtle)}
 
 /* ================= the side rail has two panels: the conversation in front, what needs you behind it ================= */
-.p-tabs{display:flex;align-items:flex-end;gap:2px;padding:6px 10px 0;background:rgba(0,0,0,.28);box-shadow:inset 0 -1px 0 var(--border-strong),inset 0 8px 9px -9px rgba(0,0,0,.9);position:relative;z-index:2}
-.p-tab{display:inline-flex;align-items:center;gap:7px;min-height:calc(32px * var(--fs,1));padding:0 12px;border:1px solid transparent;border-bottom:0;border-radius:var(--radius) var(--radius) 0 0;
-  font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--subtle);transition:color .15s,background-color .15s}
-.p-tab:hover{color:var(--foreground)}
-.p-tab[aria-selected="true"]{color:var(--foreground);border-color:var(--border-strong);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 70%),var(--surface-hi);box-shadow:0 1px 0 var(--surface-hi)}
-.p-tab b{min-width:17px;padding:0 5px;border-radius:9px;font:500 calc(10.5px * var(--fs,1) * var(--fsl,1))/17px var(--f-mono);text-align:center;color:var(--primary-foreground);background:var(--attention)}
-.p-tab b:empty{display:none}
 .psyche .notif{position:static;flex:1;min-height:0;width:auto;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;animation:fade .16s ease-out}
 .psyche .notif .needs-list{padding-top:0}
 .n-none{display:flex;flex-direction:column;align-items:center;gap:6px;margin:auto;padding:40px 24px;text-align:center;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
@@ -1367,23 +1339,18 @@ button.fm-r:hover svg{color:var(--hue,var(--primary))}
 .fm-w span{color:var(--subtle)}
 
 /* ================= composer: one field. The route is its top strip, the message its body, both on one left edge ================= */
-.comp{padding:10px 12px 12px;gap:8px}
-.comp .field{flex-wrap:wrap;gap:0 8px;padding:0;align-items:center;background:var(--well);border-color:var(--border-strong);box-shadow:inset 0 2px 5px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.04)}
 #comp #say{border-bottom:2px solid transparent}
 #comp #say:focus-visible{outline:none;border-bottom-color:var(--primary)}
 #comp button:focus-visible{outline-offset:-2px}
 @media (forced-colors:active){#comp #say:focus-visible{border-bottom-color:Highlight}}
-.comp .field>.route{flex:0 0 100%;box-sizing:border-box;min-height:calc(34px * var(--fs,1));padding:5px 6px 5px 13px;gap:5px 7px;flex-wrap:nowrap;border-bottom:1px solid var(--border);border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
+.comp .field>.route{min-height:calc(34px * var(--fs,1));gap:5px 7px;flex-wrap:nowrap}
 .comp .field>.route .rt-k{flex:none}
 .comp .field>.route .rt-c{flex:0 1 auto;min-width:0;min-height:calc(22px * var(--fs,1));overflow:hidden}
 .comp .field>.route .rt-w{flex:1 1 0}
 .comp .field>.route .rt-b{flex:none;min-height:calc(24px * var(--fs,1))}
 .rt-x{display:grid;place-items:center;width:16px;height:16px;margin:0 -3px 0 1px;border-radius:50%;font-size:13px;line-height:1;color:var(--subtle)}
 .rt-x:hover{color:var(--foreground);background:rgba(255,255,255,.12)}
-.comp .field>.say-w{margin-left:13px}
-.comp .field>.say-w input{height:calc(40px * var(--fs,1))}
-.comp .field>.sug-key{margin-right:0}
-.comp .field>#send{margin:4px 5px 4px 0}
+.comp .say-w input{height:calc(40px * var(--fs,1))}
 .plate.ask-note{z-index:1}
 .plate.ask-note:hover{z-index:5}
 .plate.ask-note.sel{z-index:4;border-color:var(--hue);box-shadow:var(--shadow-pop),0 0 0 4px color-mix(in srgb,var(--hue) 20%,transparent)}
@@ -1391,7 +1358,6 @@ button.fm-r:hover svg{color:var(--hue,var(--primary))}
 
 /* ================= project tab: the open project in one place ================= */
 .psyche .cast{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;animation:fade .16s ease-out}
-.p-tab{padding:0 10px}
 .cs-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:14px 14px 12px}
 .cs-mark{display:grid;place-items:center;width:calc(34px * var(--fs,1));height:calc(34px * var(--fs,1));border-radius:var(--radius);color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px rgba(179,170,235,.28)}
 .cs-mark svg{width:18px;height:18px}
@@ -1442,7 +1408,6 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .core.crown{fill:var(--primary);filter:none}
 .huborb{fill:var(--primary);stroke:none;filter:none;transition:fill .15s}
 .hubhit{fill:transparent}
-.p-mark{color:var(--primary)}
 
 /* ================= the mission seal ================= */
 :root{--warn:#F2836B}
@@ -1533,7 +1498,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="priority-approval.css">
 <link rel="stylesheet" href="project-evidence.css">
-<link rel="stylesheet" href="atlas.css?v=ui-polish-8">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-9">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1705,40 +1670,9 @@ body.atlas-enhanced #missionEditor > #empty {
       <div id="inspectGrip" role="separator" aria-label="Resize details" aria-controls="inspect" aria-orientation="vertical" tabindex="0" title="Drag to resize details · Double-click to reset"></div>
     </section>
 
-    <aside class="psyche card" id="psyche" aria-label="Psyche, the channel" hidden>
-      <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Resize Psyche. Arrow keys change its size." tabindex="0"></div>
-      <div class="grip-t" id="gripT" aria-hidden="true"></div>
-      <div class="grip-c" id="gripC" aria-hidden="true"></div>
-      <div class="p-h">
-        <span class="p-mark"><svg viewBox="-16 -16 32 32" aria-hidden="true"><use href="#crown" x="-11.4" y="-10.9" width="22.8" height="21" fill="currentColor"/></svg></span>
-        <div class="ttl"><h1>Psyche</h1></div>
-        <button class="btn icon ghost" type="button" id="dockBtn"></button>
-        <button class="btn icon ghost" type="button" id="minBtn" title="Minimize to corner" aria-label="Minimize to corner"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 6 6m0-4v4H6m3 3h4V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-        <button class="btn icon ghost" type="button" id="railBtn" title="Collapse to rail" aria-label="Collapse to rail"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 4 4 4-4 4m7-9v10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="p-tabs" role="tablist" aria-label="Psyche panel">
-        <button class="p-tab" type="button" role="tab" id="tabChat" aria-controls="stream" aria-selected="true">Conversation</button>
-        <button class="p-tab" type="button" role="tab" id="tabNeeds" aria-controls="notif" aria-selected="false">Inbox<b id="tabNeedsN"></b></button>
-        <button class="p-tab" type="button" role="tab" id="tabProject" aria-controls="castPane" aria-selected="false">Project</button>
-        <button class="p-tab" type="button" role="tab" id="tabFams" aria-controls="fams" aria-selected="false">Familiars</button>
-      </div>
-      <div class="stream" id="stream" role="tabpanel" aria-labelledby="tabChat" aria-live="polite"></div>
-      <section class="notif" id="notif" role="tabpanel" aria-labelledby="tabNeeds" hidden></section>
-      <section class="cast" id="castPane" role="tabpanel" aria-labelledby="tabProject" hidden></section>
-      <section class="fams" id="fams" role="tabpanel" aria-labelledby="tabFams" hidden></section>
-      <form class="comp" id="comp" autocomplete="off">
-        <div class="comp-note" id="compNote" hidden></div>
-        <fieldset id="replyChoices" class="reply-choices" hidden><legend>Reply options</legend><div></div></fieldset>
-        <span class="ctx" id="ctx" hidden></span>
-        <div class="route" id="route" hidden></div>
-        <div class="field">
-          <div class="say-w"><span class="sug" id="sug" aria-hidden="true"><i id="sugTyped"></i><span id="sugRest"></span></span><input id="say" type="text" maxlength="500" aria-label="Message to Psyche" aria-describedby="sugSr" placeholder="Tell Psyche what you need"></div>
-          <button class="sug-key" type="button" id="sugKey" tabindex="-1" aria-label="Use the suggested message" hidden>Tab</button>
-          <span class="sr" id="sugSr"></span>
-          <button class="btn pri icon" type="submit" id="send" aria-label="Send to Psyche" disabled><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.2V3M3.6 6.3 7 2.9l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </div>
-      </form>
-    </aside>
+    <!-- psyche-rail.js renders the Psyche rail island (ui/src/islands/psyche-rail.tsx) into this host: the tab row that is its
+         header, the four tab panels this page fills, and the composer. -->
+    <aside class="psyche card" id="psyche" aria-label="Psyche, the channel" hidden></aside>
   </main>
 </div>
 
@@ -1888,6 +1822,7 @@ body.atlas-enhanced #missionEditor > #empty {
 
 <script src="ui/islands.js"></script>
 <script src="workspace-header.js"></script>
+<script src="psyche-rail.js"></script>
 <script src="modal-dismiss.js"></script>
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
@@ -2056,7 +1991,6 @@ const ICON = {
   pause: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 3v8M9.5 3v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   lock: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="6.2" width="8" height="5.8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 6.2V4.6a2.2 2.2 0 0 1 4.4 0v1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
   unlock: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="6.2" width="8" height="5.8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 6.2V4.6a2.2 2.2 0 0 1 4.2-.9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
-  dock: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8.6 2.5v9" stroke="currentColor" stroke-width="1.3"/></svg>',
   check: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.5l2.6 2.6L11 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   write: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.8 11.2l.6-2.6 5.7-5.7a1.3 1.3 0 0 1 1.8 0l.2.2a1.3 1.3 0 0 1 0 1.8l-5.7 5.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
   send: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M12 2 6.3 7.7M12 2 8.4 12 6.3 7.7 2 5.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>',
@@ -2065,7 +1999,6 @@ const ICON = {
   gate: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="7" r="1.8" fill="currentColor"/></svg>',
   folder: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4.3c0-.7.5-1.2 1.2-1.2h2.2l1.2 1.4h4.2c.7 0 1.2.5 1.2 1.2v4.1c0 .7-.5 1.2-1.2 1.2H3.2c-.7 0-1.2-.5-1.2-1.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
   card: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="3.5" width="8" height="5.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 9v2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
-  float: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="7" y="7" width="3.6" height="3" rx=".6" fill="currentColor"/></svg>',
 };
 
 Object.assign(ICON, {
@@ -5341,8 +5274,7 @@ function drawNeeds() {
   $('stream').hidden = $('comp').hidden = railTab !== 'chat';            // one panel at a time: the conversation, what is waiting on you, or the familiars
   $('fams').hidden = railTab !== 'fams'; $('castPane').hidden = railTab !== 'project';
 
-  [['chat', 'tabChat'], ['needs', 'tabNeeds'], ['project', 'tabProject'], ['fams', 'tabFams']].forEach(([t, id]) => { $(id).setAttribute('aria-selected', String(railTab === t)); $(id).tabIndex = railTab === t ? 0 : -1; });
-  $('tabNeedsN').textContent = open.length ? String(open.length) : ''; $('tabNeeds').classList.toggle('q', open.length > 0);
+  window.CovenPsycheRail.draw({tab: railTab, inbox: open.length});          // the island draws the tab row
   placeCard();
   if (!needsOpen) return;
   if (!open.length) { const none = html('div', 'n-none'); none.innerHTML = ICON.check; none.append(html('b', null, 'Inbox clear'), html('span', null, `Requests from the gates of ${active} appear here.`)); box.appendChild(none); return; }
@@ -5373,7 +5305,7 @@ function drawNeeds() {
   box.appendChild(list);
 }
 // Needs you is a tab of the side rail, behind the conversation. Opening it docks the rail so it has the full height.
-const TABS = ['chat', 'needs', 'project', 'fams'], TAB_ID = {chat: 'tabChat', needs: 'tabNeeds', project: 'tabProject', fams: 'tabFams'};
+const TAB_ID = {chat: 'tabChat', needs: 'tabNeeds', project: 'tabProject', fams: 'tabFams'};
 function setTab(tab, focus, stay) {
   railTab = tab; needsOpen = tab === 'needs'; if (!needsOpen) cur().expanded.clear();
   if (tab !== 'chat' && (psy.mode === 'closed' || (!stay && psy.mode !== 'dock'))) setMode('dock');          // on a narrow screen this becomes the chat window
@@ -5460,8 +5392,7 @@ $('needBtn').addEventListener('click', () => {
   if (atlasScope === 'coven') reviewQueue.open();
   else setNeeds(!needsOpen || psy.mode === 'closed');
 });
-TABS.forEach(t => $(TAB_ID[t]).addEventListener('click', () => setTab(t, false, true)));        // a floating window stays floating
-document.querySelector('.p-tabs').addEventListener('keydown', ev => { const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return; ev.preventDefault(); setTab(TABS[(TABS.indexOf(railTab) + d + TABS.length) % TABS.length], true, true); });
+window.CovenPsycheRail.onTab(tab => setTab(tab, false, true));        // a press or an arrow key on the tab row; a floating window stays floating
 // ------------------------------------------------------------ familiars: who Psyche coordinates, what each is for, how each is drawn
 const famsOpen = new Set(), famSec = {}; let famTry = '';
 const saveFams = () => { const o = {}; Object.keys(FAM_DEF).forEach(k => { o[k] = {roles: FAM[k].roles, sym: FAM[k].sym, color: FAM[k].color}; }); store.set('coven-compass-fams', o); };
@@ -5826,7 +5757,6 @@ $('comp').addEventListener('submit', ev => {
 // who a message is for. Named agents, then everyone if it says so, then named familiars, then what is selected or named;
 // with no one named, whoever's role the words match; failing that, the lead of every council.
 const cast = {on: false};
-$('comp').querySelector('.field').prepend($('route'));         // the route is the top strip of the composer's one field
 function routeOf(c, text, force) {
   const w = c.world, l = String(text).toLowerCase(), ms = [...w.missions.values()], T = [];
   const add = (m, k, agent) => { if (!T.some(x => x.mission === m && x.familiar === k && x.agent === agent)) T.push(agent ? {mission: m, familiar: k, agent} : {mission: m, familiar: k}); };
@@ -6870,15 +6800,13 @@ const savePsy = () => store.set('coven-compass-psyche', {...psy});
 function setMode(mode, focus) {
   psy.mode = mode;
   if (mode === 'closed' && railTab !== 'chat') { railTab = 'chat'; needsOpen = false; cur().expanded.clear(); needsSig = ''; drawNeeds(); drawSummary(); }
-  const dock = $('dockBtn');
   $('app').classList.toggle('docked', mode === 'dock' && !narrow.matches);
   $('launcher').dataset.placement = psy.launcher;
   $('launcher').setAttribute('aria-expanded', String(mode !== 'closed'));
   $('psyche').hidden = mode === 'closed'; $('launcher').hidden = mode !== 'closed';
   if (window.CovenMobileUI) window.CovenMobileUI.sync();
-  dock.innerHTML = mode === 'dock' ? ICON.float : ICON.dock;
-  dock.setAttribute('aria-label', mode === 'dock' ? 'Float Psyche as a chat window' : 'Dock Psyche as a side panel');
-  dock.title = dock.getAttribute('aria-label');
+  window.CovenPsycheRail.draw({docked: (mode === 'closed' ? psy.openMode : mode) !== 'float'});          // the island draws the dock button
+  window.CovenWorkspaceHeader.psyche(mode !== 'closed');
   savePsy();
   if (focus) {
     const target = mode === 'closed' ? $('launcher') : $('railBtn');
@@ -6903,6 +6831,12 @@ function closePsyche(placement) {
   setMode('closed', true);
 }
 $('railBtn').addEventListener('click', () => closePsyche('rail'));
+// The header's rail toggle: it opens Psyche as the launcher does, and closes it without moving the launcher.
+window.CovenWorkspaceHeader.onPsyche(() => {
+  if (psy.mode === 'closed') return $('launcher').click();
+  setMode('closed');
+  $('atlasPsyche').focus({preventScroll: true});
+});
 $('minBtn').addEventListener('click', () => closePsyche('corner'));
 $('dockBtn').addEventListener('click', () => {
   psy.openMode = psy.mode === 'dock' ? 'float' : 'dock';
