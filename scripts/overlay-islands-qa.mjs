@@ -9,13 +9,14 @@ const [base, engine, shots] = process.argv.slice(2);
 const browser = await ({chromium, webkit}[engine]).launch();
 after(() => browser.close());
 
-async function withPage(width, height, path, run) {
+async function withPage(width, height, path, run, prepare) {
   const touch = width < 1000;
   const page = await browser.newPage({viewport: {width, height}, hasTouch: touch, reducedMotion: 'reduce'});
   page.setDefaultTimeout(7000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
+    if (prepare) await prepare(page);
     await page.goto(new URL(path, base).href);
     await run(page, touch);
     assert.deepEqual(errors, []);
@@ -32,6 +33,8 @@ const behind = page => page.evaluate(() => [location.hash, ...['#atlasSidebar', 
 const shielded = (page, behindIt) => behindIt.evaluate(node => [!!node.closest('[aria-hidden="true"]'), document.body.style.pointerEvents]);
 
 const PROJECT = '?display=map#/project/psyche-build';
+// How long the first-frame tests hold every 0ms timer back, in ms.
+const HELD = 3000;
 const OVERLAYS = {
   'Map key': {id: 'mapKey', heading: 'keyTitle', described: null, close: 'Close', shell: 'dialog', width: 608, above: 48,
     // Its button is in the Tools menu, which closes as the key opens; focus goes back to the menu.
@@ -136,6 +139,45 @@ for (const [name, d] of Object.entries(OVERLAYS)) {
       assert.ok(await isFocused(back), 'focus goes back after the close control');
       assert.equal(await page.locator('#compassPortals [role="dialog"]').count(), 0, 'a closed overlay leaves the page');
     }));
+
+    // Radix starts listening for a press outside one timer tick after an overlay mounts. With every 0ms timer held
+    // back, that listener is not there yet, as in the first moments of a slow open: the backdrop must still answer.
+    test('the ' + name + ' answers a backdrop press from its first frame at ' + width + '×' + height, () => withPage(width, height, PROJECT, async (page, touch) => {
+      const back = d.returnsTo(page), dialog = page.locator('#' + d.id), heading = page.locator('#' + d.heading);
+      await back.waitFor();
+      const before = await behind(page);
+      await page.evaluate(id => {
+        window.__life = {};
+        new MutationObserver(() => {
+          const there = !!document.getElementById(id);
+          if (there && !window.__life.from) window.__life.from = performance.now();
+          if (!there && window.__life.from && !window.__life.to) window.__life.to = performance.now();
+        }).observe(document.getElementById('compassPortals'), {childList: true, subtree: true});
+      }, d.id);
+      await d.open(page, touch);
+      await dialog.waitFor();
+      const at = await box(dialog), outside = touch ? [195, Math.min(24, at.y / 2)] : [6, 6];
+      if (!touch) {
+        const from = await box(heading);
+        await page.mouse.move(from.x + 10, from.y + 5);
+        await page.mouse.down();
+        await page.mouse.move(...outside, {steps: 5});
+        await page.mouse.up();
+        assert.ok(await dialog.isVisible(), 'a drag that starts inside and ends on the backdrop leaves it open');
+      }
+      if (touch) await page.touchscreen.tap(...outside); else await page.mouse.click(...outside);
+      await dialog.waitFor({state: 'hidden'});
+      const life = await page.evaluate(() => window.__life.to - window.__life.from);
+      assert.ok(life < HELD, 'it closed before the held timers could run: ' + life);
+      assert.ok(await isFocused(back), 'focus goes back');
+      assert.deepEqual(await shielded(page, back), [false, ''], 'the page is back in reach');
+      assert.deepEqual(await behind(page), before, 'the press reached nothing behind the overlay');
+      await d.open(page, touch);
+      await dialog.waitFor();
+    }, page => page.addInitScript(held => {
+      const original = window.setTimeout;
+      window.setTimeout = (run, delay, ...rest) => original(run, delay ? delay : held, ...rest);
+    }, HELD)));
   }
 
   test('the ' + name + '\'s drawer follows a drag on its handle', () => withPage(390, 844, PROJECT, async (page, touch) => {
