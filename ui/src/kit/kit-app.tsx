@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import {
   ArrowRight,
   ArrowUp,
@@ -19,10 +19,10 @@ import {
   ListTree,
   Lock,
   Map as MapIcon,
+  PanelLeft,
   PanelLeftClose,
-  PanelLeftOpen,
+  PanelRight,
   PanelRightClose,
-  PanelRightOpen,
   Play,
   Plus,
   Scan,
@@ -59,10 +59,12 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -71,14 +73,14 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
-  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
+  SidebarInput,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -88,6 +90,7 @@ import {
   SidebarProvider,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -120,44 +123,42 @@ function FamiliarMark({ name, className }: { name: Familiar; className?: string 
 }
 
 /* ── Rail toggles ─────────────────────────────────────────────────────────────────────
- * An open rail collapses from its own header row. A closed rail leaves no column: it reopens from an icon-only
- * trigger in the workspace header, Projects at the left end and Psyche (with its pending count) at the right.
- * Opening focuses the rail itself and collapsing focuses its header trigger, so focus never drops to <body>.
- * Phone sheets focus themselves on open and hand focus back to the trigger on close (Radix only returns focus
- * to a Dialog.Trigger, and these sheets open from state). */
+ * After shadcn's sidebar-15 block (left and right sidebars): both rails toggle from buttons that always sit in
+ * the workspace header, Projects at its left end and Psyche at its right, each beside a vertical separator.
+ * A closed rail leaves no column. Focus stays on the toggle, as with shadcn's SidebarTrigger. Phone sheets focus
+ * themselves on open and hand focus back to the toggle on close (Radix only returns focus to a Dialog.Trigger,
+ * and these sheets open from state), and each sheet has its own close button on its inner side. */
 
 const railIds = {
-  projects: { panel: 'compass-projects', trigger: 'compass-projects-trigger', collapse: 'compass-projects-collapse' },
-  psyche: { panel: 'compass-psyche', trigger: 'compass-psyche-trigger', collapse: 'compass-psyche-collapse' },
+  projects: { panel: 'compass-projects', trigger: 'compass-projects-trigger', close: 'compass-projects-close' },
+  psyche: { panel: 'compass-psyche', trigger: 'compass-psyche-trigger', close: 'compass-psyche-close' },
 };
 
-function focusAfterRender(id: string) {
-  requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
-}
-
-function RailTrigger({ side, label, id, controls, expanded, count, shortcut, onToggle }: {
+function RailToggle({ side, label, id, controls, expanded, count, shortcut, onToggle }: {
   side: 'left' | 'right'; label: string; id: string; controls?: string; expanded: boolean; count?: number; shortcut?: string; onToggle: () => void;
 }) {
-  const Icon = side === 'left' ? PanelLeftOpen : PanelRightOpen;
+  const Icon = side === 'left' ? PanelLeft : PanelRight;
+  const pending = count && !expanded ? count : 0;
   return (
-    <Tip label={'Open ' + label + (shortcut ? ' (' + shortcut + ')' : '')} side="bottom">
+    <Tip label={'Toggle ' + label + (shortcut ? ' (' + shortcut + ')' : '')} side="bottom">
       <Button
         variant="ghost"
         size="icon"
         id={id}
-        aria-label={'Open ' + label + (count ? ', ' + count + ' pending requests' : '')}
+        data-rail-toggle={side}
+        aria-label={'Toggle ' + label + (pending ? ', ' + pending + ' pending requests' : '')}
         aria-expanded={expanded}
         aria-controls={controls}
         onClick={onToggle}
-        // Collapsing a rail moves focus here in code. After a click that focus is not :focus-visible, so the
-        // tooltip stays shut (Radix skips its own focus handler when this one prevents default).
+        // A sheet hands focus back here in code when it closes; that focus is not :focus-visible after a tap, so
+        // the tooltip stays shut (Radix skips its own focus handler when this one prevents default).
         onFocus={event => { if (!event.currentTarget.matches(':focus-visible')) event.preventDefault(); }}
-        className="relative size-8 shrink-0 text-muted-foreground hover:text-foreground"
+        className="relative size-7 shrink-0 text-muted-foreground hover:text-foreground"
       >
         <Icon aria-hidden />
-        {count ? (
-          <span aria-hidden className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] leading-none text-primary-foreground">
-            {count}
+        {pending ? (
+          <span aria-hidden className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] leading-none text-primary-foreground">
+            {pending}
           </span>
         ) : null}
       </Button>
@@ -165,153 +166,188 @@ function RailTrigger({ side, label, id, controls, expanded, count, shortcut, onT
   );
 }
 
-// A rail's header row is its collapse control: one button across the row, as tall as the workspace header
-// (48px, border included) so the three bottom borders line up. The mark and name sit on the outer side and the
-// collapse icon on the inner side, beside the map: Projects reads [mark name … icon], Psyche [icon … name].
-// The accessible name contains the visible name.
-function RailHeader({ side, id, label, controls, mark, title, onCollapse }: {
-  side: 'left' | 'right'; id: string; label: string; controls?: string; mark?: ReactNode; title: string; onCollapse: () => void;
-}) {
-  const Icon = side === 'left' ? PanelLeftClose : PanelRightClose;
-  const icon = (
-    <span data-collapse-icon className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors group-hover/collapse:text-foreground">
-      <Icon className="size-4" aria-hidden />
-    </span>
-  );
-  const name = (
-    <span data-rail-title className={cn('flex min-w-0 items-center gap-2', side === 'left' && 'flex-1')}>
-      {mark}
-      <span className="truncate">{title}</span>
-    </span>
-  );
-  return (
-    <button
-      type="button"
-      id={id}
-      aria-label={title === label ? 'Collapse ' + label : title + ', collapse ' + label}
-      title={'Collapse ' + label + (side === 'left' ? ' (⌘B)' : '')}
-      aria-expanded
-      aria-controls={controls}
-      onClick={onCollapse}
-      className={cn(
-        'group/collapse flex h-12 w-full shrink-0 cursor-pointer items-center gap-2 border-b text-left text-sm leading-5 font-medium text-sidebar-foreground outline-none transition-colors',
-        'hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset',
-        side === 'left' ? 'pr-2 pl-3' : 'justify-between pr-3 pl-2',
-      )}
-    >
-      {side === 'left' ? <>{name}{icon}</> : <>{icon}{name}</>}
-    </button>
-  );
-}
-
-const compassMark = <img src="../icons/compass.png" alt="" width={24} height={24} className="size-6 shrink-0" />;
-
-function ProjectsTrigger() {
+function ProjectsToggle() {
   const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
-  if (open && !isMobile) return null;
   return (
-    <RailTrigger
+    <RailToggle
       side="left"
       label="Projects"
       id={railIds.projects.trigger}
       controls={isMobile ? undefined : railIds.projects.panel}
-      expanded={isMobile && openMobile}
+      expanded={isMobile ? openMobile : open}
       shortcut="⌘B"
-      onToggle={() => {
-        toggleSidebar();
-        if (!isMobile) focusAfterRender(railIds.projects.panel);
-      }}
+      onToggle={toggleSidebar}
     />
   );
 }
 
-/* ── Left rail: Projects and their missions in one Sidebar ─────────────────────────────── */
+// A sheet's own close button, on its inner side: the sheet covers the header toggle that opened it.
+function SheetClose({ side, id, label, onClose }: { side: 'left' | 'right'; id: string; label: string; onClose: () => void }) {
+  const Icon = side === 'left' ? PanelLeftClose : PanelRightClose;
+  return (
+    <Button variant="ghost" size="icon" id={id} aria-label={'Close ' + label} onClick={onClose} className="size-7 shrink-0 text-muted-foreground hover:text-foreground">
+      <Icon aria-hidden />
+    </Button>
+  );
+}
 
-function ProjectsSidebar() {
-  const { open, isMobile, toggleSidebar } = useSidebar();
+/* ── Left rail: Projects, after sidebar-15's SidebarLeft ──────────────────────────────────
+ * Header: a switcher (sidebar-15's TeamSwitcher) with the Compass mark, opening the projects with ⌘1–⌘4.
+ * Content: search and the main nav, then the projects as collapsible items whose missions are sub-items
+ * (sidebar-15's NavWorkspaces), then the secondary nav pinned to the bottom. */
+
+function ProjectSwitcher({ active, onSelect }: { active: string; onSelect: (project: string) => void }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  return (
+    <div className="flex h-12 shrink-0 items-center gap-1 border-b border-sidebar-border px-2">
+      <SidebarMenu className="min-w-0 flex-1">
+        <SidebarMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SidebarMenuButton className="w-fit max-w-full px-1.5 data-[state=open]:bg-sidebar-accent">
+                <img src="../icons/compass.png" alt="" width={20} height={20} className="size-5 shrink-0" />
+                <span className="truncate font-medium">Coven Compass</span>
+                <ChevronDown className="opacity-50" aria-hidden />
+              </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-64 rounded-lg" align="start" side="bottom" sideOffset={4}>
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Projects</DropdownMenuLabel>
+              {projects.map((project, index) => (
+                <DropdownMenuItem key={project.name} onSelect={() => onSelect(project.name)} className="gap-2 p-2">
+                  <span className="flex size-6 items-center justify-center rounded-sm border">
+                    <Castle className="size-3.5 shrink-0" aria-hidden />
+                  </span>
+                  <span className={cn('truncate', project.dormant && 'text-muted-foreground')}>{project.name}</span>
+                  {project.name === active ? <Check className="ml-auto size-4" aria-label="Active project" /> : null}
+                  <DropdownMenuShortcut className={cn(project.name === active && 'ml-2')}>⌘{index + 1}</DropdownMenuShortcut>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="gap-2 p-2">
+                <span className="flex size-6 items-center justify-center rounded-md border bg-background">
+                  <Plus className="size-4" aria-hidden />
+                </span>
+                <span className="font-medium text-muted-foreground">New project</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+      {isMobile ? <SheetClose side="left" id={railIds.projects.close} label="Projects" onClose={() => setOpenMobile(false)} /> : null}
+    </div>
+  );
+}
+
+function ProjectsSidebar({ active, onSelect, onOpenPsyche }: { active: string; onSelect: (project: string) => void; onOpenPsyche: (tab?: string) => void }) {
+  const { open, isMobile } = useSidebar();
+  const nav = [
+    { title: 'Map', icon: MapIcon, current: true },
+    { title: 'Inbox', icon: InboxIcon, badge: 3, onClick: () => onOpenPsyche('inbox') },
+    { title: 'Ask Psyche', icon: Sparkles, onClick: () => onOpenPsyche('conversation') },
+  ];
   // Off canvas, the collapsed rail is still in the DOM; inert keeps it out of the tab order.
   return (
-    <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.trigger}>
+    <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="border-r-0 outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.trigger}>
       <SidebarHeader className="gap-0 p-0">
-        <RailHeader
-          side="left"
-          id={railIds.projects.collapse}
-          label="Projects"
-          title="Coven Compass"
-          mark={compassMark}
-          controls={isMobile ? undefined : railIds.projects.panel}
-          onCollapse={() => {
-            toggleSidebar();
-            if (!isMobile) focusAfterRender(railIds.projects.trigger);
-          }}
-        />
-        <div className="relative m-2">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label="Search projects or missions" placeholder="Search projects or missions" className="h-8 bg-background pl-8 text-sm" />
-        </div>
+        <ProjectSwitcher active={active} onSelect={onSelect} />
       </SidebarHeader>
 
       <SidebarContent>
+        <SidebarGroup className="gap-1">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <SidebarInput aria-label="Search projects or missions" placeholder="Search" className="pl-8" />
+          </div>
+          <SidebarMenu>
+            {nav.map(item => (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton isActive={item.current} aria-current={item.current ? 'page' : undefined} onClick={item.onClick}>
+                  <item.icon aria-hidden />
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+                {item.badge ? <SidebarMenuBadge className="bg-primary-soft text-primary">{item.badge}</SidebarMenuBadge> : null}
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+
         <SidebarGroup>
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
-          <Tip label="New project" side="right">
-            <SidebarGroupAction aria-label="New project">
-              <Plus />
-            </SidebarGroupAction>
-          </Tip>
           <SidebarGroupContent>
             <SidebarMenu>
               {projects.map(project => {
-                const active = project.name === 'psyche-build';
+                const current = project.name === active;
+                const nested = project.name === 'psyche-build' ? missions : [];
                 return (
-                  <SidebarMenuItem key={project.name}>
-                    <SidebarMenuButton isActive={active} tooltip={project.name} className={cn(project.dormant && 'text-muted-foreground')}>
-                      <Castle aria-hidden />
-                      <span>{project.name}</span>
-                    </SidebarMenuButton>
-                    {project.requests > 0 ? (
-                      <SidebarMenuBadge className="bg-primary-soft text-primary">{project.requests}</SidebarMenuBadge>
-                    ) : project.dormant ? (
-                      <SidebarMenuBadge className="font-normal text-subtle">Dormant</SidebarMenuBadge>
-                    ) : null}
-                    {active && (
-                      <SidebarMenuSub>
-                        {missions.map(mission => (
-                          <SidebarMenuSubItem key={mission.name}>
-                            <SidebarMenuSubButton href="#" isActive={mission.name === 'Review readiness'}>
-                              <span>{mission.name}</span>
-                              {mission.requests > 0 && (
-                                <span className="ml-auto font-mono text-[11px] text-primary">{mission.requests}</span>
-                              )}
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
-                    )}
-                  </SidebarMenuItem>
+                  <Collapsible key={project.name} defaultOpen={project.name === 'psyche-build'} asChild>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton aria-current={current ? 'true' : undefined} onClick={() => onSelect(project.name)} className={cn(current && 'font-medium', project.dormant && 'text-muted-foreground')}>
+                        <Castle aria-hidden />
+                        <span>{project.name}</span>
+                      </SidebarMenuButton>
+                      {nested.length ? (
+                        <CollapsibleTrigger asChild>
+                          <SidebarMenuAction showOnHover aria-label={'Missions in ' + project.name} className="left-2 bg-sidebar-accent text-sidebar-accent-foreground data-[state=open]:rotate-90">
+                            <ChevronRight />
+                          </SidebarMenuAction>
+                        </CollapsibleTrigger>
+                      ) : null}
+                      {project.requests > 0 ? (
+                        <SidebarMenuBadge className="bg-primary-soft text-primary transition-opacity md:group-hover/menu-item:opacity-0 md:group-focus-within/menu-item:opacity-0">{project.requests}</SidebarMenuBadge>
+                      ) : project.dormant ? (
+                        <SidebarMenuBadge className="font-normal text-subtle transition-opacity md:group-hover/menu-item:opacity-0 md:group-focus-within/menu-item:opacity-0">Dormant</SidebarMenuBadge>
+                      ) : null}
+                      {/* Phones have no hover, so the add action would sit on the count: it shows from md up. */}
+                      <SidebarMenuAction showOnHover aria-label={'New mission in ' + project.name} className="hidden md:flex">
+                        <Plus />
+                      </SidebarMenuAction>
+                      {nested.length ? (
+                        <CollapsibleContent>
+                          <SidebarMenuSub>
+                            {nested.map(mission => (
+                              <SidebarMenuSubItem key={mission.name}>
+                                <SidebarMenuSubButton href="#" isActive={mission.name === 'Review readiness'}>
+                                  <span>{mission.name}</span>
+                                  {mission.requests > 0 && <span className="ml-auto font-mono text-[11px] text-primary">{mission.requests}</span>}
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            ))}
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
+                      ) : null}
+                    </SidebarMenuItem>
+                  </Collapsible>
                 );
               })}
+              <SidebarMenuItem>
+                <SidebarMenuButton className="text-sidebar-foreground/70">
+                  <Plus aria-hidden />
+                  <span>New project</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup className="mt-auto">
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton>
+                  <FlaskConical aria-hidden />
+                  <span>Seal lab</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton>
+                  <Info aria-hidden />
+                  <span>Map key</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Seal lab">
-              <FlaskConical aria-hidden />
-              <span>Seal lab</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Map key">
-              <Info aria-hidden />
-              <span>Map key</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
     </Sidebar>
   );
 }
@@ -325,11 +361,12 @@ const views = [
   { value: 'compare', label: 'Compare', icon: ChartColumn },
 ];
 
-function Header({ psycheTrigger }: { psycheTrigger: ReactNode }) {
+function Header({ project, psycheToggle }: { project: string; psycheToggle: ReactNode }) {
   const [view, setView] = useState('map');
   return (
     <header className="@container/header flex h-12 shrink-0 items-center gap-2 border-b px-3">
-      <ProjectsTrigger />
+      <ProjectsToggle />
+      <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <Breadcrumb className="min-w-0 overflow-hidden">
         <BreadcrumbList className="flex-nowrap">
           <BreadcrumbItem className="hidden @lg/header:inline-flex">
@@ -337,7 +374,7 @@ function Header({ psycheTrigger }: { psycheTrigger: ReactNode }) {
           </BreadcrumbItem>
           <BreadcrumbSeparator className="hidden @lg/header:block" />
           <BreadcrumbItem>
-            <BreadcrumbPage className="truncate font-medium">psyche-build</BreadcrumbPage>
+            <BreadcrumbPage className="truncate font-medium">{project}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -355,7 +392,8 @@ function Header({ psycheTrigger }: { psycheTrigger: ReactNode }) {
           ))}
         </ToggleGroup>
         <Button variant="outline" size="sm" className="hidden @3xl/header:inline-flex">View evidence</Button>
-        {psycheTrigger}
+        <Separator orientation="vertical" className="ml-1 data-[orientation=vertical]:h-4" />
+        {psycheToggle}
       </div>
     </header>
   );
@@ -584,9 +622,9 @@ function Inbox({ onReview }: { onReview: OpenReview }) {
 const psycheTab =
   'h-full rounded-none px-2 text-[13px] group-data-[orientation=horizontal]/tabs:after:bottom-[-1px] after:bg-primary focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none';
 
-function PsycheBody({ onReview }: { onReview: OpenReview }) {
+function PsycheBody({ onReview, tab, onTabChange }: { onReview: OpenReview; tab: string; onTabChange: (tab: string) => void }) {
   return (
-    <Tabs defaultValue="conversation" className="flex min-h-0 flex-1 flex-col gap-0">
+    <Tabs value={tab} onValueChange={onTabChange} className="flex min-h-0 flex-1 flex-col gap-0">
       <div className="flex h-10 shrink-0 border-b px-2">
         <TabsList variant="line" aria-label="Psyche" className="h-full! w-full gap-0 p-0">
           <TabsTrigger value="conversation" className={psycheTab}>Conversation</TabsTrigger>
@@ -617,8 +655,14 @@ function PsycheBody({ onReview }: { onReview: OpenReview }) {
   );
 }
 
-function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenChange: (open: boolean) => void; onReview: OpenReview }) {
+/* After sidebar-15's SidebarRight: a shadcn Sidebar on the right with collapsible="none", shown or not by the
+ * header toggle. Its header is the title alone, on the workspace header's 48px line. Phones get a sheet with
+ * the same header and a close button on its inner side. */
+function PsycheRail({ open, onOpenChange, onReview, tab, onTabChange }: {
+  open: boolean; onOpenChange: (open: boolean) => void; onReview: OpenReview; tab: string; onTabChange: (tab: string) => void;
+}) {
   const isMobile = useIsMobile();
+  const title = <span className="truncate text-sm font-medium">Psyche Orchestration</span>;
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
@@ -629,32 +673,35 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
           onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(railIds.psyche.trigger)?.focus({ preventScroll: true }); }}
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>Psyche</SheetTitle>
-            <SheetDescription>Conversation with Psyche and the council leads</SheetDescription>
+          <SheetHeader className="h-12 shrink-0 flex-row items-center justify-between gap-2 border-b border-sidebar-border py-0 pr-4 pl-2">
+            <SheetClose side="right" id={railIds.psyche.close} label="Psyche" onClose={() => onOpenChange(false)} />
+            <SheetTitle asChild>{title}</SheetTitle>
+            <SheetDescription className="sr-only">Conversation with Psyche and the council leads</SheetDescription>
           </SheetHeader>
-          <RailHeader side="right" id={railIds.psyche.collapse} label="Psyche" title="Psyche Orchestration" onCollapse={() => onOpenChange(false)} />
-          <PsycheBody onReview={onReview} />
+          <PsycheBody onReview={onReview} tab={tab} onTabChange={onTabChange} />
         </SheetContent>
       </Sheet>
     );
   }
   if (!open) return null;
   return (
-    <aside id={railIds.psyche.panel} aria-label="Psyche" tabIndex={-1} className="flex outline-none h-svh w-[380px] shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground">
-      <RailHeader
-        side="right"
-        id={railIds.psyche.collapse}
-        label="Psyche"
-        title="Psyche Orchestration"
-        controls={railIds.psyche.panel}
-        onCollapse={() => {
-          onOpenChange(false);
-          focusAfterRender(railIds.psyche.trigger);
-        }}
-      />
-      <PsycheBody onReview={onReview} />
-    </aside>
+    <Sidebar
+      side="right"
+      collapsible="none"
+      id={railIds.psyche.panel}
+      role="region"
+      aria-label="Psyche"
+      tabIndex={-1}
+      className="sticky top-0 h-svh border-l outline-none"
+      style={{ '--sidebar-width': '380px' } as CSSProperties}
+    >
+      <SidebarHeader className="h-12 shrink-0 flex-row items-center justify-end border-b border-sidebar-border px-4 py-0">
+        <h2 className="min-w-0">{title}</h2>
+      </SidebarHeader>
+      <SidebarContent className="gap-0">
+        <PsycheBody onReview={onReview} tab={tab} onTabChange={onTabChange} />
+      </SidebarContent>
+    </Sidebar>
   );
 }
 
@@ -817,6 +864,12 @@ export function KitApp() {
   // Desktop opens with Psyche docked; phones start on the map and open Psyche as a sheet.
   const [psycheChoice, setPsycheChoice] = useState<boolean | null>(null);
   const psycheOpen = psycheChoice ?? !isMobile;
+  const [psycheTab, setPsycheTab] = useState('conversation');
+  const [project, setProject] = useState('psyche-build');
+  const openPsyche = (tab?: string) => {
+    if (tab) setPsycheTab(tab);
+    setPsycheChoice(true);
+  };
   const [reviewOpen, setReviewOpen] = useState(false);
   // The button that opened the request dialog gets focus back when it closes. It comes from the click, because
   // WebKit does not focus a button on click.
@@ -828,29 +881,27 @@ export function KitApp() {
   return (
     <TooltipProvider delayDuration={300}>
       <SidebarProvider className="h-svh overflow-hidden">
-        <ProjectsSidebar />
+        <ProjectsSidebar active={project} onSelect={setProject} onOpenPsyche={openPsyche} />
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
           <Header
-            psycheTrigger={(isMobile || !psycheOpen) && (
-              <RailTrigger
+            project={project}
+            psycheToggle={
+              <RailToggle
                 side="right"
                 label="Psyche"
                 id={railIds.psyche.trigger}
                 controls={isMobile ? undefined : railIds.psyche.panel}
                 expanded={psycheOpen}
                 count={3}
-                onToggle={() => {
-                  setPsycheChoice(true);
-                  if (!isMobile) focusAfterRender(railIds.psyche.panel);
-                }}
+                onToggle={() => setPsycheChoice(!psycheOpen)}
               />
-            )}
+            }
           />
           <ApprovalBar onReview={openReview} />
           <MapStage />
           <ReplayBar />
         </SidebarInset>
-        <PsycheRail open={psycheOpen} onOpenChange={setPsycheChoice} onReview={openReview} />
+        <PsycheRail open={psycheOpen} onOpenChange={setPsycheChoice} onReview={openReview} tab={psycheTab} onTabChange={setPsycheTab} />
         <RequestDialog open={reviewOpen} onOpenChange={setReviewOpen} returnFocus={() => reviewOpener.current?.focus({ preventScroll: true })} />
       </SidebarProvider>
     </TooltipProvider>

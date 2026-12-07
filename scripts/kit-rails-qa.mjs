@@ -1,7 +1,8 @@
 // Run beside pinned Playwright with the Compass preview URL and chromium or webkit.
-// The UI kit's rails (ui/src/kit/kit-app.tsx): each rail's header row is its collapse button, a closed rail leaves
-// no column and reopens from an icon trigger in the workspace header, and focus follows every toggle on desktop
-// and in the phone sheets.
+// The UI kit's rails (ui/src/kit/kit-app.tsx), after shadcn's sidebar-15 block: both rails toggle from buttons that
+// always sit at the ends of the workspace header; the left rail opens with a project switcher, main nav and
+// collapsible projects; the right rail is a shadcn Sidebar titled "Psyche Orchestration"; rail headers share the
+// workspace header's 48px line; a closed rail leaves no column; phones open the rails as sheets that hand focus back.
 import assert from 'node:assert/strict';
 import {after, test} from 'node:test';
 import {chromium, webkit} from 'playwright';
@@ -11,7 +12,7 @@ const url = new URL('ui/kit.html', base).href;
 const browser = await {chromium, webkit}[engine].launch();
 after(() => browser.close());
 const focused = page => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
-// Focus moves one animation frame after the render that follows a toggle, so wait for it to arrive.
+// Focus can move a frame after the render that follows a toggle, so wait for it to arrive.
 async function expectFocus(page, id, message) {
   await page.waitForFunction(id => document.activeElement?.id === id, id, {timeout: 2000})
     .catch(async () => assert.equal(await focused(page), id, message));
@@ -28,90 +29,105 @@ async function open(viewport) {
   return {page, errors};
 }
 
-test('desktop rails collapse to header triggers and focus follows each toggle', async () => {
+const toggles = page => page.evaluate(() => {
+  const header = document.querySelector('header'), box = header.getBoundingClientRect();
+  const buttons = [...header.querySelectorAll('button')].filter(button => button.getBoundingClientRect().width);
+  return ['compass-projects-trigger', 'compass-psyche-trigger'].map(id => {
+    const toggle = document.getElementById(id), rect = toggle.getBoundingClientRect();
+    const neighbour = id.includes('projects') ? toggle.nextElementSibling : toggle.previousElementSibling;
+    return {name: toggle.getAttribute('aria-label'), text: toggle.innerText.replace(/\d/g, '').trim(), expanded: toggle.getAttribute('aria-expanded'),
+      controls: toggle.getAttribute('aria-controls'), first: buttons[0] === toggle, last: buttons.at(-1) === toggle,
+      separated: neighbour?.getAttribute('data-slot') === 'separator', middle: Math.abs((rect.top + rect.bottom) / 2 - (box.top + box.bottom) / 2)};
+  });
+});
+
+test('desktop rails follow sidebar-15: header toggles, switcher, collapsible projects, aligned headers', async () => {
   const {page, errors} = await open({width: 1440, height: 900});
   try {
-    assert.equal(await page.locator('header').getByRole('button', {name: /Psyche|sidebar|Projects/i}).count(), 0, 'the header carries neither rail trigger');
-    for (const name of ['Coven Compass, collapse Projects', 'Psyche Orchestration, collapse Psyche']) {
-      assert.equal(await page.getByRole('button', {name, exact: true}).getAttribute('aria-expanded'), 'true', name);
+    // Both toggles always sit at the ends of the workspace header, beside a vertical separator.
+    let state = await toggles(page);
+    assert.deepEqual(state.map(t => [t.name, t.text, t.expanded, t.controls]), [
+      ['Toggle Projects', '', 'true', 'compass-projects'], ['Toggle Psyche', '', 'true', 'compass-psyche']], 'icon-only toggles, both rails open');
+    assert.ok(state[0].first && state[1].last, 'Projects toggles from the left end of the header, Psyche from the right');
+    for (const t of state) {
+      assert.ok(t.separated, t.name + ' sits beside a vertical separator');
+      assert.ok(t.middle <= 1, t.name + ' is centred in the header');
     }
-    assert.equal(await page.locator('#compass-projects-trigger, #compass-psyche-trigger').count(), 0, 'open rails have no header triggers');
-    // Each rail's header row is its collapse button: as tall as the workspace header with its bottom border on the
-    // same line, the mark and name on the outer side, the collapse icon on the inner side, beside the map.
-    // The Compass mark is an image: let it finish loading before reading it.
-    await page.locator('#compass-projects-collapse img').evaluate(img => img.complete ? null : new Promise(resolve => img.addEventListener('load', resolve, {once: true})));
+
+    // Rail headers sit on the workspace header's 48px line, each with a bottom border.
+    await page.locator('#compass-projects img').first().evaluate(img => img.complete ? null : new Promise(resolve => img.addEventListener('load', resolve, {once: true})));
     const headers = await page.evaluate(() => {
-      const header = document.querySelector('header').getBoundingClientRect();
-      return [['compass-projects', 'compass-projects-collapse', 'left'], ['compass-psyche', 'compass-psyche-collapse', 'right']].map(([rail, id, side]) => {
-        const panel = document.getElementById(rail);
-        const edge = (panel.querySelector('[data-slot="sidebar-inner"]') || panel).getBoundingClientRect();
-        const row = document.getElementById(id), box = row.getBoundingClientRect(), style = getComputedStyle(row);
-        const icon = row.querySelector('[data-collapse-icon]').getBoundingClientRect(), title = row.querySelector('[data-rail-title]');
-        const titleBox = title.getBoundingClientRect(), mark = row.querySelector('img');
-        const tabs = panel.querySelector('[role="tablist"]');
-        return {text: row.innerText.trim(), width: edge.width - box.width, top: box.top - edge.top, height: box.height,
-          bottom: box.bottom - header.bottom, border: style.borderBottomWidth, lines: title.lastElementChild.getClientRects().length,
-          inner: side === 'left' ? edge.right - icon.right : icon.left - edge.left,
-          outer: side === 'left' ? titleBox.left - edge.left : edge.right - titleBox.right,
-          mark: mark ? mark.complete && mark.naturalWidth > 0 && new URL(mark.src).pathname : title.children.length > 1 ? 'icon' : null,
-          tabs: tabs && {below: tabs.getBoundingClientRect().top >= box.bottom, fits: tabs.scrollWidth <= tabs.clientWidth},
-          railText: panel.innerText};
-      });
+      const line = document.querySelector('header').getBoundingClientRect().bottom;
+      const projects = document.querySelector('#compass-projects [data-slot="sidebar-header"] > div');
+      const psyche = document.querySelector('#compass-psyche[data-slot="sidebar"] > [data-slot="sidebar-header"]');
+      const rail = document.getElementById('compass-psyche').getBoundingClientRect();
+      return [projects, psyche].map(row => {
+        const box = row.getBoundingClientRect(), mark = row.querySelector('img');
+        return {text: row.innerText.trim(), bottom: box.bottom - line, height: box.height, border: getComputedStyle(row).borderBottomWidth,
+          mark: mark ? mark.complete && mark.naturalWidth > 0 && new URL(mark.src).pathname : row.querySelector('svg:not(.lucide-chevron-down)') ? 'icon' : null,
+          outer: rail.right - row.querySelector('span').getBoundingClientRect().right};
+      }).concat([{railText: document.getElementById('compass-projects').innerText}]);
     });
-    assert.deepEqual(headers.map(header => header.text), ['Coven Compass', 'Psyche Orchestration']);
-    for (const header of headers) {
-      assert.ok(header.width <= 1 && header.top <= 1, header.text + ': the header row spans the top of the rail');
-      assert.equal(header.height, 48, header.text + ': the header is one 48px row');
-      assert.equal(header.bottom, 0, header.text + ': its bottom border lines up with the workspace header');
-      assert.equal(header.border, '1px', header.text + ': it has a bottom border');
-      assert.equal(header.lines, 1, header.text + ': the name sits on one line');
-      assert.ok(header.inner >= 0 && header.inner <= 12, header.text + ': the collapse icon is on the inner edge: ' + header.inner + 'px');
-      assert.ok(header.outer >= 0 && header.outer <= 16, header.text + ': the name is on the outer side: ' + header.outer + 'px');
+    assert.deepEqual(headers.slice(0, 2).map(h => h.text), ['Coven Compass', 'Psyche Orchestration']);
+    for (const h of headers.slice(0, 2)) {
+      assert.equal(h.bottom, 0, h.text + ': its bottom border lines up with the workspace header');
+      assert.equal(h.height, 48, h.text + ': the header row is 48px');
+      assert.equal(h.border, '1px', h.text + ': it has a bottom border');
     }
-    assert.equal(headers[0].mark, '/icons/compass.png', 'the Projects rail shows the Compass mark');
+    assert.equal(headers[0].mark, '/icons/compass.png', 'the switcher shows the Compass mark');
     assert.equal(headers[1].mark, null, 'the Psyche header is its title alone');
-    assert.equal(/Local simulation/.test(headers[0].railText), false, 'the Projects rail does not say Local simulation');
-    assert.deepEqual(headers[1].tabs, {below: true, fits: true}, 'the Psyche tabs sit below the header and fit');
+    assert.ok(headers[1].outer >= 0 && headers[1].outer <= 16.5, 'the Psyche title sits at the outer end (16px padding): ' + headers[1].outer + 'px');
+    assert.equal(/Local simulation/.test(headers[2].railText), false, 'the Projects rail does not say Local simulation');
 
-    await page.locator('#compass-projects-collapse [data-rail-title]').click();
-    await page.locator('#compass-projects-trigger').waitFor();
+    // The switcher lists the projects with shortcuts and sets the breadcrumb.
+    await page.getByRole('button', {name: /Coven Compass/}).click();
+    const menu = page.getByRole('menu');
+    await menu.waitFor();
+    assert.deepEqual(await menu.getByRole('menuitem').allInnerTexts().then(items => items.map(item => item.replace(/\s+/g, ' ').trim())),
+      ['psyche-build ⌘1', 'coven-cave ⌘2', 'ui ⌘3', 'brand ⌘4', 'New project']);
+    await menu.getByRole('menuitem', {name: /coven-cave/}).click();
+    assert.equal(await page.locator('header [data-slot="breadcrumb-page"]').innerText(), 'coven-cave', 'the switcher sets the project');
+    await page.locator('#compass-projects').getByRole('button', {name: 'psyche-build', exact: true}).click();
+    assert.equal(await page.locator('header [data-slot="breadcrumb-page"]').innerText(), 'psyche-build');
+
+    // Projects are collapsible items whose missions are sub-items.
+    const missions = page.locator('#compass-projects [data-sidebar="menu-sub"] a');
+    assert.equal(await missions.count(), 4, 'psyche-build opens with its missions');
+    const chevron = page.getByRole('button', {name: 'Missions in psyche-build'});
+    assert.equal(await chevron.getAttribute('aria-expanded'), 'true');
+    await chevron.click();
+    assert.equal(await chevron.getAttribute('aria-expanded'), 'false');
+    assert.equal(await missions.count(), 0, 'collapsing hides the missions');
+    await chevron.click();
+    assert.equal(await missions.count(), 4);
+
+    // Collapsing leaves no column; focus stays on the toggle, as with shadcn's SidebarTrigger. The toggles are
+    // pressed from the keyboard here: WebKit does not focus a button on click, so only a key press says where
+    // focus goes.
+    await page.locator('#compass-projects-trigger').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('compass-projects').inert, null, {timeout: 2000});
     await expectFocus(page, 'compass-projects-trigger');
-    assert.equal(await page.locator('#compass-projects').evaluate(node => node.inert), true, 'the off-canvas rail leaves the tab order');
-    await page.getByRole('button', {name: 'Psyche Orchestration, collapse Psyche', exact: true}).click();
-    await page.locator('#compass-psyche-trigger').waitFor();
+    await page.locator('#compass-psyche-trigger').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#compass-psyche').waitFor({state: 'detached'});
     await expectFocus(page, 'compass-psyche-trigger');
-    assert.equal(await page.getByRole('tooltip').count(), 0, 'focus moved after a click opens no tooltip');
+    await page.waitForFunction(() => document.querySelector('[data-slot="sidebar-inset"]').getBoundingClientRect().width === innerWidth, null, {timeout: 2000})
+      .catch(() => assert.fail('the workspace takes the full width'));
+    state = await toggles(page);
+    assert.deepEqual(state.map(t => [t.name, t.expanded]), [['Toggle Projects', 'false'], ['Toggle Psyche, 3 pending requests', 'false']]);
 
-    // Closed rails leave no column: the map runs edge to edge and the triggers sit at the ends of the header.
-    const closed = await page.evaluate(() => {
-      const header = document.querySelector('header'), box = header.getBoundingClientRect();
-      const buttons = [...header.querySelectorAll('button')].filter(button => button.getBoundingClientRect().width);
-      return {inset: document.querySelector('[data-slot="sidebar-inset"]').getBoundingClientRect().width, aside: document.getElementById('compass-psyche'),
-        triggers: ['compass-projects-trigger', 'compass-psyche-trigger'].map(id => {
-          const trigger = document.getElementById(id), rect = trigger.getBoundingClientRect();
-          return {inHeader: header.contains(trigger), name: trigger.getAttribute('aria-label'), text: trigger.innerText.replace(/\d/g, '').trim(),
-            expanded: trigger.getAttribute('aria-expanded'), controls: trigger.getAttribute('aria-controls'),
-            first: buttons[0] === trigger, last: buttons.at(-1) === trigger, middle: Math.abs((rect.top + rect.bottom) / 2 - (box.top + box.bottom) / 2)};
-        })};
-    });
-    assert.equal(closed.inset, 1440, 'the workspace takes the full width');
-    assert.equal(closed.aside, null, 'the closed Psyche rail leaves nothing behind');
-    assert.deepEqual(closed.triggers.map(t => [t.inHeader, t.name, t.text, t.expanded, t.controls]), [
-      [true, 'Open Projects', '', 'false', 'compass-projects'], [true, 'Open Psyche, 3 pending requests', '', 'false', 'compass-psyche']],
-      'icon-only header triggers');
-    assert.ok(closed.triggers[0].first && closed.triggers[1].last, 'Projects opens from the left end of the header, Psyche from the right');
-    for (const trigger of closed.triggers) assert.ok(trigger.middle <= 1, 'the trigger is centred in the header');
-
+    // The keyboard reopens Psyche; ⌘B reopens Projects; Inbox in the main nav opens Psyche on its inbox.
     await page.keyboard.press('Enter');
     await page.locator('#compass-psyche').waitFor();
-    await expectFocus(page, 'compass-psyche', 'opening focuses the rail');
-    assert.equal(await page.locator('#compass-psyche-trigger').count(), 0, 'an open rail drops its header trigger');
-    await page.locator('#compass-projects-trigger').click();
-    await page.locator('#compass-projects-trigger').waitFor({state: 'detached'});
-    await expectFocus(page, 'compass-projects');
-    assert.equal(await page.locator('#compass-projects').evaluate(node => node.inert), false);
+    await page.locator('#compass-psyche-trigger').click();
+    await page.locator('#compass-psyche').waitFor({state: 'detached'});
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+b' : 'Control+b');
-    await page.locator('#compass-projects-trigger').waitFor();
+    assert.equal(await page.locator('#compass-projects').evaluate(node => node.inert), false, '⌘B reopens Projects');
+    await page.locator('#compass-projects').getByRole('button', {name: /^Inbox/}).click();
+    await page.locator('#compass-psyche').waitFor();
+    const selected = await page.locator('#compass-psyche').getByRole('tab', {selected: true}).innerText();
+    assert.equal(selected.replace(/\d/g, '').trim(), 'Inbox', 'Inbox opens Psyche on its inbox');
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -119,27 +135,34 @@ test('desktop rails collapse to header triggers and focus follows each toggle', 
 });
 
 for (const viewport of [{width: 390, height: 844}, {width: 320, height: 568}]) {
-  test(`phone rails open as sheets from header triggers and hand focus back at ${viewport.width}×${viewport.height}`, async () => {
+  test(`phone rails open as sheets from the header toggles and hand focus back at ${viewport.width}×${viewport.height}`, async () => {
     const {page, errors} = await open(viewport);
     try {
-      for (const [tab, collapse] of [['#compass-projects-trigger', 'Coven Compass, collapse Projects'], ['#compass-psyche-trigger', 'Psyche Orchestration, collapse Psyche']]) {
-        assert.ok(await page.locator('header ' + tab).isVisible(), tab + ' is in the header');
-        await page.locator(tab).tap();
+      for (const [toggle, close, side] of [['compass-projects-trigger', 'compass-projects-close', 'left'], ['compass-psyche-trigger', 'compass-psyche-close', 'right']]) {
+        assert.ok(await page.locator('header #' + toggle).isVisible(), toggle + ' is in the header');
+        await page.locator('#' + toggle).tap();
         const sheet = page.getByRole('dialog');
         await sheet.waitFor();
         assert.equal(await page.getByRole('tooltip').count(), 0, 'no tooltip pops when the sheet opens');
         assert.ok(await sheet.evaluate(node => node.contains(document.activeElement)), 'the sheet takes focus');
-        const layout = await sheet.getByRole('button', {name: collapse, exact: true}).evaluate(button => {
-          const sheet = button.closest('[role="dialog"]').getBoundingClientRect(), box = button.getBoundingClientRect();
-          const tabs = button.closest('[role="dialog"]').querySelector('[role="tablist"]');
-          return {row: box.height === 48 && box.top - sheet.top <= 1, wide: sheet.width - box.width <= 1, tabsFit: !tabs || tabs.scrollWidth <= tabs.clientWidth};
-        });
-        assert.ok(layout.row, collapse + ' is the sheet\'s 48px top row');
-        assert.ok(layout.wide, 'the whole header row toggles the sheet');
-        assert.ok(layout.tabsFit, 'the Psyche tabs fit the sheet');
-        await sheet.getByRole('button', {name: collapse, exact: true}).tap({position: {x: 120, y: 20}});
+        const layout = await page.locator('#' + close).evaluate((button, side) => {
+          const sheet = button.closest('[role="dialog"]').getBoundingClientRect(), row = button.parentElement.getBoundingClientRect(), box = button.getBoundingClientRect();
+          return {row: Math.round(row.height) === 48 && row.top - sheet.top <= 1, inner: side === 'left' ? sheet.right - box.right : box.left - sheet.left};
+        }, side);
+        assert.ok(layout.row, close + ' sits in the sheet\'s 48px top row');
+        assert.ok(layout.inner >= 0 && layout.inner <= 16, close + ' is on the inner side: ' + layout.inner + 'px');
+        if (side === 'left') {
+          const overlap = await sheet.evaluate(node => [...node.querySelectorAll('[data-sidebar="menu-item"]')].some(item => {
+            const shown = el => el.getBoundingClientRect().width && getComputedStyle(el).opacity !== '0';
+            const badges = [...item.querySelectorAll(':scope > [data-sidebar="menu-badge"]')].filter(shown).map(el => el.getBoundingClientRect());
+            const actions = [...item.querySelectorAll(':scope > [data-sidebar="menu-action"]')].filter(shown).map(el => el.getBoundingClientRect());
+            return badges.some(b => actions.some(a => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top));
+          }));
+          assert.equal(overlap, false, 'no row action covers a count');
+        }
+        await page.locator('#' + close).tap();
         await sheet.waitFor({state: 'detached'});
-        await expectFocus(page, tab.slice(1), 'focus returns to the trigger');
+        await expectFocus(page, toggle, 'focus returns to the toggle');
       }
       const overlap = await page.evaluate(() => {
         const key = document.querySelector('[aria-label$="delegated agents"]').parentElement.getBoundingClientRect();
