@@ -1,0 +1,65 @@
+/*
+ * Compass tokens on shadcn/ui's contract (AGENTS.md, "UI stack").
+ * Values are the muted palette settled in #116 (dist/index.html :root); only the names follow shadcn.
+ * Compass is dark-only, so there is a single theme. The tokens live on .compass-ui rather than :root
+ * because dist/index.html already defines several of the same names for the vanilla app: an island
+ * root carries the class, and so does the kit's <html>.
+ */
+.compass-ui {
+  color-scheme: dark;
+  --radius: 0.5rem;
+
+  --background: #09090b;
+  --foreground: #edecf2;
+  --card: #141417;
+  --card-foreground: #edecf2;
+  --popover: #1b1b20;
+  --popover-foreground: #edecf2;
+  --primary: #b3aaeb;
+  --primary-foreground: #15131f;
+  --secondary: #1b1b20;
+  --secondary-foreground: #edecf2;
+  --muted: #16161a;
+  --muted-foreground: #a6a5b1;
+  --accent: #212127;
+  --accent-foreground: #edecf2;
+  --destructive: #f2836b;
+  --destructive-foreground: #15131f;
+  --warning: #f2836b;
+  --border: rgb(255 255 255 / 0.075);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: rgb(179 170 235 / 0.6);
+
+  /* Compass roles with no shadcn equivalent */
+  --subtle: #82818e;
+  --attention: #f6f4ff;
+  --primary-soft: rgb(179 170 235 / 0.13);
+  --fam-astra: #9cc2f2;
+  --fam-cody: #e8c99a;
+  --fam-echo: #ebaacb;
+  --fam-charm: #a3dcc3;
+
+  --sidebar: #141417;
+  --sidebar-foreground: #edecf2;
+  --sidebar-primary: #b3aaeb;
+  --sidebar-primary-foreground: #15131f;
+  --sidebar-accent: #1b1b20;
+  --sidebar-accent-foreground: #edecf2;
+  --sidebar-border: rgb(255 255 255 / 0.075);
+  --sidebar-ring: rgb(179 170 235 / 0.6);
+
+  --chart-1: var(--fam-astra);
+  --chart-2: var(--fam-cody);
+  --chart-3: var(--fam-echo);
+  --chart-4: var(--fam-charm);
+  --chart-5: var(--primary);
+}
+
+@media (prefers-contrast: more) {
+  .compass-ui {
+    --border: rgb(255 255 255 / 0.22);
+    --input: rgb(255 255 255 / 0.36);
+    --muted-foreground: #c9c8d2;
+    --subtle: #a6a5b1;
+  }
+}

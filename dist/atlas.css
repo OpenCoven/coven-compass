@@ -2123,13 +2123,10 @@ body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="
 body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > .plan-body {
   grid-column: span 3;
 }
+/* The island keeps its two-row layout here (landscape-strip variant in ui/src/islands/islands.css). */
 body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]) {
-  display: grid; grid-template-columns: 20px minmax(0,max-content) minmax(0,1fr); grid-template-rows: auto auto;
-  align-content: center; gap: 1px 5px; padding: 3px 6px;
+  padding: 3px 6px;
 }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-lock { grid-row: 1 / span 2; }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority #approvalPriorityStatus { max-width: none; }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority .approval-identity { grid-column: 2 / -1; margin: 0; }
 
 @media (max-height: 510px) {
   body.atlas-adaptive-mobile[data-reader-display="map"][data-mobile-layout="landscape"] #projectHealthSummary {

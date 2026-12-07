@@ -1,0 +1,85 @@
+/*
+ * The Tailwind theme over the Compass tokens, shared by the kit and the islands.
+ * tw-animate-css is deliberately absent: its keyframes use translate3d/scale3d, which the 2D-only
+ * restriction (AGENTS.md invariant 7, scripts/check-source.mjs) forbids. 2D keyframes live below.
+ * Radix ScrollArea is excluded for the same reason (its thumb moves with translate3d); use native
+ * overflow with the scroll-thin utility instead.
+ */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-subtle: var(--subtle);
+  --color-attention: var(--attention);
+  --color-primary-soft: var(--primary-soft);
+  --color-fam-astra: var(--fam-astra);
+  --color-fam-cody: var(--fam-cody);
+  --color-fam-echo: var(--fam-echo);
+  --color-fam-charm: var(--fam-charm);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --animate-in: compass-in 150ms ease-out;
+  --animate-out: compass-out 120ms ease-in;
+}
+
+/* Flat 2D enter/exit used in place of tw-animate-css. */
+@keyframes compass-in {
+  from { opacity: 0; transform: translate(var(--compass-enter-x, 0), var(--compass-enter-y, 2px)) scale(var(--compass-enter-scale, 0.98)); }
+}
+@keyframes compass-out {
+  to { opacity: 0; transform: translate(var(--compass-exit-x, 0), var(--compass-exit-y, 2px)) scale(var(--compass-exit-scale, 0.98)); }
+}
+/* Sheet edges slide in plane. Other tw-animate-css names (fade-*, zoom-*) are intentionally no-ops. */
+@utility slide-in-from-left { --compass-enter-x: -100%; --compass-enter-y: 0; --compass-enter-scale: 1; }
+@utility slide-in-from-right { --compass-enter-x: 100%; --compass-enter-y: 0; --compass-enter-scale: 1; }
+@utility slide-in-from-top { --compass-enter-x: 0; --compass-enter-y: -100%; --compass-enter-scale: 1; }
+@utility slide-in-from-bottom { --compass-enter-x: 0; --compass-enter-y: 100%; --compass-enter-scale: 1; }
+@utility slide-out-to-left { --compass-exit-x: -100%; --compass-exit-y: 0; --compass-exit-scale: 1; }
+@utility slide-out-to-right { --compass-exit-x: 100%; --compass-exit-y: 0; --compass-exit-scale: 1; }
+@utility slide-out-to-top { --compass-exit-x: 0; --compass-exit-y: -100%; --compass-exit-scale: 1; }
+@utility slide-out-to-bottom { --compass-exit-x: 0; --compass-exit-y: 100%; --compass-exit-scale: 1; }
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}

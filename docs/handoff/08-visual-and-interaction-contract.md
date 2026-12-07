@@ -92,6 +92,10 @@ Give every expandable section a visible, specific label and make the entire row 
 
 Clicking or tapping a modal backdrop follows the same dismissal path as Escape. It returns keyboard focus to the opener or an appropriate fallback. Inside clicks and drags from content to the backdrop leave the modal open. The [shared handler](../../dist/modal-dismiss.js) applies this behavior to native dialogs opened with `showModal()`.
 
+### Component system
+
+The interface uses shadcn/ui, built with React and Tailwind v4 (Val, 2026-12-06; see [AGENTS.md](../../AGENTS.md#ui-stack-shadcnui-dependencies-allowed)). Build header controls, sidebars, sheets, dialogs, badges, tabs and menus from shadcn components and shadcn token names so that each control has a single look and a single selected state. The rules in this chapter still decide what each control means and where it goes. shadcn decides how it looks and behaves.
+
 ## 6. Real data requires additional explicit states
 
 The simulation's complete in-memory world does not model every production transport failure. Add explicit connection/freshness/coverage treatment before live integration. A disconnected or partial roster must not appear as an empty dormant Project. An unavailable count should be unknown or unavailable, not zero. A retained last-known view must show its revision/time and stale status.

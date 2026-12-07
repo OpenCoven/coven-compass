@@ -52,6 +52,8 @@ export const SCRIPTS = {
   'duo-companion-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'filtered-review-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},
   'inbox-event-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
+  'kit-rails-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
+  'kit-request-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
   'mission-table-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'mission-history-qa.mjs': {engines: ENGINES, parser: 'progress',
     modes: ['desktop', 'keyboard', 'touch', 'landscape'], jobs: (c, e, m) => [[c.url, e, m, c.file(HISTORY), c.shots()]]},

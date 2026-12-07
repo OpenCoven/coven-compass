@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Buildless, dependency-free source checks. Application code is parsed, never run.
+ * Source checks that need no packages to run. Application code is parsed, never run.
  * This is not a browser, CSS validator, CommonMark implementation, or security audit.
  */
 import fs from 'node:fs';
@@ -348,9 +348,17 @@ const spatialRendering = [
   /<fe(?:SpecularLighting|DiffuseLighting|DistantLight|PointLight|SpotLight)\b/i,
   /\b(?:atlasOrbit|v3d|sealDepth|drawSolid|solidPreview|CovenCastleMap)\b|['"](?:3d|orbit)['"]/i,
 ];
-for (const file of dist.filter(file => /\.(?:html?|css|svg|m?js)$/i.test(file))) {
-  const raw = read(file);
-  if (raw === null) continue;
+// tailwind-merge (behind shadcn/ui's cn()) bundles a lookup table of Tailwind class-group names in the
+// exact shape `perspective:[{perspective:[…` or `"perspective-origin":[{"perspective-origin":[…`. It only
+// names classes; it renders nothing. Only that shape, only in the generated dist/ui/ scripts, is set aside.
+// Styles, markup, authored ui/src code and every other script keep every rule.
+const classGroupTable = /(["']?)(perspective(?:-origin)?)\1:\[\{\1\2\1:\[/g;
+const isUiBundleScript = file => /^dist\/ui\/.+\.m?js$/i.test(relative(file));
+const authoredUi = walk(path.join(root, 'ui', 'src'));
+for (const file of [...dist, ...authoredUi].filter(file => /\.(?:html?|css|svg|m?js|tsx?)$/i.test(file))) {
+  const source = read(file);
+  if (source === null) continue;
+  const raw = isUiBundleScript(file) ? source.replace(classGroupTable, '') : source;
   const match = spatialRendering.map(rule => rule.exec(raw)).find(Boolean);
   if (match) fail(file, '2D-only presentation restriction: ' + match[0] + '. See AGENTS.md for the owner override process.');
 }

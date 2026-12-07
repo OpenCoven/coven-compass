@@ -23,7 +23,7 @@ Do not convert any one label into another. A prototype UI event is not a daemon 
 
 ## 3. Implemented behavior
 
-The application is buildless HTML, CSS, SVG, and JavaScript. The scene/UI source is joined by the pure layout and viewport helpers and the canonical crown renderer listed below. It has no bundled application framework or npm dependency graph. The inherited optional Google Fonts request has system-font fallbacks.
+Today the application is buildless HTML, CSS, SVG, and JavaScript. On 2026-12-06 Val decided to rebuild the interface on shadcn/ui (React, Tailwind v4, Vite) as islands around the existing map, and to allow npm dependencies for it. See [AGENTS.md](../../AGENTS.md#ui-stack-shadcnui-dependencies-allowed). This section still describes the code before that migration. The scene/UI source is joined by the pure layout and viewport helpers and the canonical crown renderer listed below. It has no bundled application framework or npm dependency graph. The inherited optional Google Fonts request has system-font fallbacks.
 
 The simulation starts with four Projects, seven missions, and 114 delegated agents. It supports Project/mission selection, familiar highlighting, detailed tasks and agent rows, synthetic event replay, locally simulated decisions and Psyche conversations, adjustable familiar presentation, and an isolated Seal lab. Activity may change with the simulation clock. Browser display preferences do not constitute durable mission or identity state.
 

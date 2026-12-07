@@ -1,0 +1,30 @@
+/*
+ * Styles for React islands inside dist/index.html (AGENTS.md, "UI stack").
+ * The vanilla app owns the page, so this file adds no global reset and no :root variables of its own:
+ * - no Tailwind preflight; a reset scoped to .compass-ui stands in for it (layer base, below);
+ * - utilities come only from ui/src/islands and the components it uses (source(none) + @source),
+ *   and check-generated.mjs fails if a generated class or theme variable shares a name with the app;
+ * - the app's element resets sit in the lower compass-base layer (dist/index.html), so utilities win.
+ */
+@layer compass-base, theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+@import "../styles/tokens.css";
+@import "../styles/theme.css";
+
+/* Mobile landscape keeps every status strip on one short row (see the matching rules in dist/atlas.css). */
+@custom-variant landscape-strip (body[data-mobile-layout="landscape"][data-reader-display="map"] &);
+
+@layer base {
+  .compass-ui, .compass-ui *, .compass-ui ::before, .compass-ui ::after {
+    box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; border-color: var(--border);
+  }
+  .compass-ui { font-family: var(--font-sans); color: var(--foreground); -webkit-font-smoothing: antialiased; }
+  .compass-ui :is(button, input, select, textarea) { font: inherit; color: inherit; background: transparent; }
+  .compass-ui svg { display: block; flex: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass-ui, .compass-ui *, .compass-ui *::before, .compass-ui *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
