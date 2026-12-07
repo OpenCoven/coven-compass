@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   ArrowUp,
   AudioLines,
   Castle,
+  Check,
   ChartColumn,
   ChevronDown,
   ChevronLeft,
@@ -10,6 +11,8 @@ import {
   Code,
   Crown,
   Diamond,
+  FolderLock,
+  Inbox as InboxIcon,
   FlaskConical,
   Info,
   LayoutGrid,
@@ -41,6 +44,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Dialog,
   DialogClose,
@@ -83,6 +87,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Slider } from '@/components/ui/slider';
+import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -151,7 +156,9 @@ function RailTab({ side, label, id, controls, expanded, count, shortcut, onToggl
         {count ? (
           <Badge aria-hidden className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px]">{count}</Badge>
         ) : null}
-        <span aria-hidden className="text-xs font-medium tracking-wide [writing-mode:vertical-rl]">{label}</span>
+        {/* The labels mirror each other: Projects reads downward and Psyche reads upward, so the tops of the
+            letters face the map on both sides. sideways-lr turns the text without a transform. */}
+        <span aria-hidden className={cn('text-xs font-medium tracking-wide', side === 'left' ? '[writing-mode:vertical-rl]' : '[writing-mode:sideways-lr]')}>{label}</span>
         <Chevron
           aria-hidden
           className={cn('size-3.5 text-primary transition-transform', side === 'left' ? 'group-hover/rail:translate-x-0.5' : 'group-hover/rail:-translate-x-0.5')}
@@ -160,27 +167,38 @@ function RailTab({ side, label, id, controls, expanded, count, shortcut, onToggl
   );
 }
 
-function CollapseButton({ side, label, id, controls, onCollapse }: { side: 'left' | 'right'; label: string; id: string; controls?: string; onCollapse: () => void }) {
-  const Icon = side === 'left' ? PanelLeftClose : PanelRightClose;
+// The Psyche rail's collapse button opens its tab row, on the inner edge beside the map.
+function PsycheCollapse({ controls, onCollapse }: { controls?: string; onCollapse: () => void }) {
   return (
-    <Tip label={'Collapse ' + label + (side === 'left' ? ' (⌘B)' : '')} side="bottom">
-      <Button variant="ghost" size="icon" id={id} className="size-8 shrink-0 text-muted-foreground hover:text-foreground" aria-label={'Collapse ' + label} aria-expanded aria-controls={controls} onClick={onCollapse}>
-        <Icon aria-hidden />
+    <Tip label="Collapse Psyche" side="bottom">
+      <Button variant="ghost" size="icon" id={railIds.psyche.collapse} className="size-8 shrink-0 text-muted-foreground hover:text-foreground" aria-label="Collapse Psyche" aria-expanded aria-controls={controls} onClick={onCollapse}>
+        <PanelRightClose aria-hidden />
       </Button>
     </Tip>
   );
 }
 
-// A rail's title: one row, an icon tile and a name. The rail's collapse button sits beside it on the inner side.
-// Props pass through so the sheet's SheetTitle can render as it (asChild) and keep its id for aria-labelledby.
-function RailTitle({ children, className, ...props }: ComponentProps<'span'>) {
+// The Projects rail's title row is its collapse control: one button across the row, with the Compass mark and
+// name at the outer end and the collapse icon at the inner end, beside the map. The accessible name starts with
+// the visible name.
+function ProjectsTitle({ controls, onCollapse }: { controls?: string; onCollapse: () => void }) {
   return (
-    <span data-rail-title {...props} className={cn('flex min-w-0 flex-1 items-center gap-2 text-sm leading-5 font-medium text-sidebar-foreground', className)}>
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-        <Crown className="size-3.5" aria-hidden />
+    <button
+      type="button"
+      id={railIds.projects.collapse}
+      aria-label="Coven Compass, collapse Projects"
+      title="Collapse Projects (⌘B)"
+      aria-expanded
+      aria-controls={controls}
+      onClick={onCollapse}
+      className="group/collapse flex h-12 w-full shrink-0 cursor-pointer items-center gap-2 pr-2 pl-3 text-left text-sm leading-5 font-medium text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset"
+    >
+      <img src="../icons/compass.png" alt="" width={24} height={24} className="size-6 shrink-0" />
+      <span data-rail-title className="min-w-0 flex-1 truncate">Coven Compass</span>
+      <span data-collapse-icon className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors group-hover/collapse:text-foreground">
+        <PanelLeftClose className="size-4" aria-hidden />
       </span>
-      <span className="truncate">{children}</span>
-    </span>
+    </button>
   );
 }
 
@@ -211,19 +229,13 @@ function ProjectsSidebar() {
   return (
     <Sidebar collapsible="offcanvas" id={railIds.projects.panel} tabIndex={-1} role="region" aria-label="Projects" className="outline-none" inert={!isMobile && !open} mobileReturnFocusId={railIds.projects.tab}>
       <SidebarHeader className="gap-0 p-0">
-        <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-3">
-          <RailTitle>Coven Compass</RailTitle>
-          <CollapseButton
-            side="left"
-            label="Projects"
-            id={railIds.projects.collapse}
-            controls={isMobile ? undefined : railIds.projects.panel}
-            onCollapse={() => {
-              toggleSidebar();
-              if (!isMobile) focusAfterRender(railIds.projects.tab);
-            }}
-          />
-        </div>
+        <ProjectsTitle
+          controls={isMobile ? undefined : railIds.projects.panel}
+          onCollapse={() => {
+            toggleSidebar();
+            if (!isMobile) focusAfterRender(railIds.projects.tab);
+          }}
+        />
         <div className="relative mx-2 mb-2">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input aria-label="Search projects or missions" placeholder="Search projects or missions" className="h-8 bg-background pl-8 text-sm" />
@@ -340,7 +352,7 @@ function Header() {
 
 /* ── Context bar: the oldest pending request, once ─────────────────────────────────────── */
 
-function ApprovalBar({ onReview }: { onReview: () => void }) {
+function ApprovalBar({ onReview }: { onReview: OpenReview }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-card px-3 py-2 text-sm">
       <ShieldAlert className="size-4 text-destructive" aria-hidden />
@@ -535,7 +547,7 @@ function Conversation() {
   );
 }
 
-function Inbox({ onReview }: { onReview: () => void }) {
+function Inbox({ onReview }: { onReview: OpenReview }) {
   return (
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="flex flex-col gap-3 p-4">
@@ -557,16 +569,22 @@ function Inbox({ onReview }: { onReview: () => void }) {
   );
 }
 
-function PsycheBody({ onReview }: { onReview: () => void }) {
+// The rail has no title row: its tabs are the top row, led by the collapse button on the inner edge. The tabs
+// are underlined (line variant) and sit on the row's bottom border, at the workspace header's height.
+const psycheTab =
+  'h-full flex-none rounded-none px-2.5 text-[13px] group-data-[orientation=horizontal]/tabs:after:bottom-[-1px] after:bg-primary focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none';
+
+function PsycheBody({ onReview, collapse }: { onReview: OpenReview; collapse: ReactNode }) {
   return (
     <Tabs defaultValue="conversation" className="flex min-h-0 flex-1 flex-col gap-0">
-      <div className="border-b px-3 pb-2">
-        <TabsList className="w-full">
-          <TabsTrigger value="conversation">Conversation</TabsTrigger>
-          <TabsTrigger value="inbox" className="gap-1.5">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-2">
+        {collapse}
+        <TabsList variant="line" aria-label="Psyche" className="h-full! min-w-0 flex-1 justify-end gap-0 p-0">
+          <TabsTrigger value="conversation" className={psycheTab}>Conversation</TabsTrigger>
+          <TabsTrigger value="inbox" className={cn(psycheTab, 'gap-1.5')}>
             Inbox <Badge className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px]">3</Badge>
           </TabsTrigger>
-          <TabsTrigger value="familiars">Familiars</TabsTrigger>
+          <TabsTrigger value="familiars" className={psycheTab}>Familiars</TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="conversation" className="flex min-h-0 flex-col">
@@ -590,7 +608,7 @@ function PsycheBody({ onReview }: { onReview: () => void }) {
   );
 }
 
-function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenChange: (open: boolean) => void; onReview: () => void }) {
+function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenChange: (open: boolean) => void; onReview: OpenReview }) {
   const isMobile = useIsMobile();
   if (isMobile) {
     return (
@@ -602,12 +620,11 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
           onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(railIds.psyche.tab)?.focus({ preventScroll: true }); }}
         >
-          <SheetHeader className="h-12 flex-row items-center gap-2 border-b py-0 pr-3 pl-2">
-            <CollapseButton side="right" label="Psyche" id={railIds.psyche.collapse} onCollapse={() => onOpenChange(false)} />
-            <SheetTitle asChild><RailTitle>Psyche</RailTitle></SheetTitle>
-            <SheetDescription className="sr-only">Conversation with Psyche and the council leads</SheetDescription>
+          <SheetHeader className="sr-only">
+            <SheetTitle>Psyche</SheetTitle>
+            <SheetDescription>Conversation with Psyche and the council leads</SheetDescription>
           </SheetHeader>
-          <PsycheBody onReview={onReview} />
+          <PsycheBody onReview={onReview} collapse={<PsycheCollapse onCollapse={() => onOpenChange(false)} />} />
         </SheetContent>
       </Sheet>
     );
@@ -615,67 +632,161 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
   if (!open) return null;
   return (
     <aside id={railIds.psyche.panel} aria-label="Psyche" tabIndex={-1} className="flex outline-none h-svh w-[380px] shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground">
-      <div className="flex h-12 shrink-0 items-center gap-2 pr-3 pl-2">
-        <CollapseButton
-          side="right"
-          label="Psyche"
-          id={railIds.psyche.collapse}
-          controls={railIds.psyche.panel}
-          onCollapse={() => {
-            onOpenChange(false);
-            focusAfterRender(railIds.psyche.tab);
-          }}
-        />
-        <RailTitle>Psyche</RailTitle>
-      </div>
-      <PsycheBody onReview={onReview} />
+      <PsycheBody
+        onReview={onReview}
+        collapse={
+          <PsycheCollapse
+            controls={railIds.psyche.panel}
+            onCollapse={() => {
+              onOpenChange(false);
+              focusAfterRender(railIds.psyche.tab);
+            }}
+          />
+        }
+      />
     </aside>
   );
 }
 
+type OpenReview = (event: MouseEvent<HTMLElement>) => void;
+
 /* ── Request dialog ─────────────────────────────────────────────────────────────────── */
 
-function RequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const facts = [
-    ['User', 'Sample operator'],
-    ['Device', 'Sample workstation'],
-    ['Approver', 'Sample reviewer'],
-    ['Project', 'psyche-build'],
-    ['Mission', 'Review readiness'],
-    ['Requesting familiar', 'Cody'],
+// The request review dialog. It mirrors the app's approval dialog: status and source, the request, the rule,
+// the facts, evidence and another response behind disclosures, then Hold or Allow once. It opens from state, so
+// it focuses its title on open and hands focus back to whatever opened it on close (Radix only does that for a
+// Dialog.Trigger).
+function RequestDialog({ open, onOpenChange, returnFocus }: { open: boolean; onOpenChange: (open: boolean) => void; returnFocus: () => void }) {
+  const [reply, setReply] = useState('');
+  const facts: { label: string; value: ReactNode; subject?: boolean }[] = [
+    { label: 'Requested by', value: <><FamiliarMark name="Cody" className="size-5 [&_svg]:size-3" />Cody</>, subject: true },
+    { label: 'Mission', value: 'Review readiness', subject: true },
+    { label: 'Project', value: 'psyche-build' },
+    { label: 'Approver', value: 'Sample reviewer' },
+    { label: 'User', value: 'Sample operator' },
+    { label: 'Device', value: 'Sample workstation' },
   ];
+  const evidence = [['Gate', 'Write'], ['Agent', 'cody-7f2'], ['Ward', 'Requires approval'], ['Asked', '14:32']];
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <ShieldAlert className="size-4 text-destructive" aria-hidden /> Awaiting approval · Local simulation
-          </div>
-          <DialogTitle className="text-lg">Write outside its locations</DialogTitle>
-          <DialogDescription>
-            Cody may not write beyond its locations alone. Your answer applies to this request only.
-          </DialogDescription>
-        </DialogHeader>
-        <code className="rounded-md border bg-muted px-2 py-1 font-mono text-sm">/native/ios/Config</code>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-xs text-muted-foreground">{k}</dt>
-              <dd className="font-medium">{v}</dd>
+    <Dialog open={open} onOpenChange={next => { onOpenChange(next); if (!next) setReply(''); }}>
+      <DialogContent
+        className="flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[34rem]"
+        onOpenAutoFocus={event => { event.preventDefault(); document.getElementById('compass-request-title')?.focus(); }}
+        onCloseAutoFocus={event => { event.preventDefault(); returnFocus(); }}
+      >
+        <div data-request-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0">
+          <DialogHeader className="gap-3 px-6 pt-6 pb-5 text-left">
+            <div className="flex items-center gap-3 pr-8">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset">
+                <Lock className="size-[18px]" aria-hidden />
+              </span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-warning">
+                  <span className="size-1.5 rounded-full bg-warning" aria-hidden />Awaiting approval
+                </span>
+                <span className="text-xs text-muted-foreground">Local simulation · Oldest pending request</span>
+              </span>
             </div>
-          ))}
-        </dl>
-        <DialogFooter className="items-center sm:justify-between">
-          <span className="text-xs text-subtle">UI kit preview · choices here are not recorded</span>
+            <DialogTitle id="compass-request-title" tabIndex={-1} className="text-xl leading-tight font-semibold tracking-tight outline-none">
+              Write outside its locations
+            </DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              Cody may not write outside its locations alone. Your answer applies to this request only.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-4 px-6 pb-5 *:shrink-0">
+            <div className="flex items-center gap-3 rounded-lg border bg-card px-3.5 py-3">
+              <FolderLock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-xs text-muted-foreground">Write to</span>
+                <code className="truncate font-mono text-sm text-foreground">/native/ios/Config</code>
+              </span>
+              <Badge variant="outline" className="hidden shrink-0 font-normal text-muted-foreground sm:inline-flex">Outside its locations</Badge>
+            </div>
+
+            <dl aria-label="Request facts" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
+              {facts.map(fact => (
+                <div key={fact.label} className="flex min-w-0 flex-col gap-1 bg-background px-3.5 py-2.5">
+                  <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+                  <dd className="min-w-0 text-sm font-medium">
+                    {fact.subject ? (
+                      <DialogClose className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                        {fact.value}
+                      </DialogClose>
+                    ) : (
+                      <span className="block truncate">{fact.value}</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="divide-y overflow-hidden rounded-lg border">
+              <Collapsible>
+                <CollapsibleTrigger className={disclosureRow}>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden />
+                  Request evidence
+                  <span className="ml-auto hidden text-xs font-normal text-muted-foreground sm:inline">Write gate · 14:32</span>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 px-3.5 pt-1 pb-3 pl-10 text-sm">
+                    {evidence.map(([label, value]) => (
+                      <div key={label} className="contents">
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className={cn('min-w-0 truncate', label === 'Agent' && 'font-mono text-[13px]')}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </CollapsibleContent>
+              </Collapsible>
+              <Collapsible>
+                <CollapsibleTrigger className={disclosureRow}>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden />
+                  Other response
+                  <span className="ml-auto hidden text-xs font-normal text-muted-foreground sm:inline">Reply in your own words</span>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="flex flex-col gap-2 px-3.5 pt-1 pb-3">
+                  <Textarea
+                    aria-label="Other response"
+                    placeholder="Tell Cody what to do instead"
+                    value={reply}
+                    onChange={event => setReply(event.target.value)}
+                    className="min-h-20 resize-none bg-background"
+                  />
+                  <div className="flex justify-end">
+                    <DialogClose asChild>
+                      <Button size="sm" variant="secondary" disabled={!reply.trim()}>Send reply</Button>
+                    </DialogClose>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
+
+            <p className="flex items-center gap-1.5 text-xs text-subtle">
+              <Info className="size-3.5 shrink-0" aria-hidden />UI kit preview · choices here are not recorded
+            </p>
+          </div>
+        </div>
+
+        <DialogFooter className="shrink-0 gap-3 border-t bg-muted/40 px-6 py-4 sm:items-center sm:justify-between">
+          <DialogClose asChild>
+            <Button variant="ghost" size="sm" className="self-start text-muted-foreground sm:-ml-2">
+              <InboxIcon aria-hidden />Open inbox
+            </Button>
+          </DialogClose>
           <div className="flex gap-2">
-            <DialogClose asChild><Button variant="outline">Hold</Button></DialogClose>
-            <DialogClose asChild><Button>Allow once</Button></DialogClose>
+            <DialogClose asChild><Button variant="outline" className="flex-1 sm:flex-none">Hold</Button></DialogClose>
+            <DialogClose asChild><Button className="flex-1 sm:flex-none"><Check aria-hidden />Allow once</Button></DialogClose>
           </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+const disclosureRow =
+  'group/disclosure flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors outline-none hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
 
 /* ── Page ───────────────────────────────────────────────────────────────────────────── */
 
@@ -685,6 +796,13 @@ export function KitApp() {
   const [psycheChoice, setPsycheChoice] = useState<boolean | null>(null);
   const psycheOpen = psycheChoice ?? !isMobile;
   const [reviewOpen, setReviewOpen] = useState(false);
+  // The button that opened the request dialog gets focus back when it closes. It comes from the click, because
+  // WebKit does not focus a button on click.
+  const reviewOpener = useRef<HTMLElement | null>(null);
+  const openReview: OpenReview = event => {
+    reviewOpener.current = event.currentTarget;
+    setReviewOpen(true);
+  };
   return (
     <TooltipProvider delayDuration={300}>
       <SidebarProvider className="h-svh overflow-hidden">
@@ -692,7 +810,7 @@ export function KitApp() {
         <ProjectsTab />
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
           <Header />
-          <ApprovalBar onReview={() => setReviewOpen(true)} />
+          <ApprovalBar onReview={openReview} />
           <MapStage />
           <ReplayBar />
         </SidebarInset>
@@ -710,8 +828,8 @@ export function KitApp() {
             }}
           />
         )}
-        <PsycheRail open={psycheOpen} onOpenChange={setPsycheChoice} onReview={() => setReviewOpen(true)} />
-        <RequestDialog open={reviewOpen} onOpenChange={setReviewOpen} />
+        <PsycheRail open={psycheOpen} onOpenChange={setPsycheChoice} onReview={openReview} />
+        <RequestDialog open={reviewOpen} onOpenChange={setReviewOpen} returnFocus={() => reviewOpener.current?.focus({ preventScroll: true })} />
       </SidebarProvider>
     </TooltipProvider>
   );
