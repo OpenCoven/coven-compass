@@ -3790,6 +3790,7 @@ $('vProject').addEventListener('click', setView);
 // Fit the complete Coven inside the measured chrome-safe frame.
 $('vAll').addEventListener('click', () => {
   if (cam.locked) return;
+  const enteringOverview = atlasScope !== 'coven';
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   atlasScope = 'coven'; document.body.dataset.atlasScope = 'coven';
   // The Project's caption list shortens the stage. Clear it before the overview measures the stage,
@@ -3798,6 +3799,8 @@ $('vAll').addEventListener('click', () => {
   drawNew();
   window.CovenMobileUI?.settleMapViewport();
   atlasFitScene(true);
+  // A new scope opens at its fitted scale. Refitting the current scope keeps its camera transition.
+  if (enteringOverview) Object.assign(cam, camT);
   if (window.CovenAtlas) window.CovenAtlas.update();
   atlasWriteRoute();
   // Reveal the fitted overview before paint, after all synchronous safe-frame reads.
