@@ -137,7 +137,12 @@ for (const scope of ['coven','project']) for (const source of ['sample','recordi
     assert.ok(await needs.isVisible() && await tableRow.locator('[data-field="state"]').isVisible());
     assert.ok(await frame.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'Table fits available width');
     const disclosure=tableRow.locator('.reader-facts summary');
-    if (mode==='portrait') assert.ok(await disclosure.isVisible(),'phone exposes one-action mission facts');
+    if (mode==='portrait') {
+      assert.ok(await disclosure.isVisible(),'phone exposes one-action mission facts');
+      assert.equal(await disclosure.innerText(), project);
+      assert.equal(await disclosure.getAttribute('aria-label'), project + ' · Mission details for ' + mission.name);
+      assert.ok(!(await el('.reader-filter-count').isVisible()),'no empty filter badge');
+    }
     if (await disclosure.isVisible()) await disclosure.click();
     assert.match(await tableRow.innerText(),new RegExp(mission.owner));
     if (source==='recording') {
