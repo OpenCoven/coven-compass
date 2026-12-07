@@ -32,12 +32,14 @@ test('desktop rails collapse to header triggers and focus follows each toggle', 
   const {page, errors} = await open({width: 1440, height: 900});
   try {
     assert.equal(await page.locator('header').getByRole('button', {name: /Psyche|sidebar|Projects/i}).count(), 0, 'the header carries neither rail trigger');
-    for (const name of ['Coven Compass, collapse Projects', 'Collapse Psyche']) {
+    for (const name of ['Coven Compass, collapse Projects', 'Psyche Orchestration, collapse Psyche']) {
       assert.equal(await page.getByRole('button', {name, exact: true}).getAttribute('aria-expanded'), 'true', name);
     }
     assert.equal(await page.locator('#compass-projects-trigger, #compass-psyche-trigger').count(), 0, 'open rails have no header triggers');
     // Each rail's header row is its collapse button: as tall as the workspace header with its bottom border on the
     // same line, the mark and name on the outer side, the collapse icon on the inner side, beside the map.
+    // The Compass mark is an image: let it finish loading before reading it.
+    await page.locator('#compass-projects-collapse img').evaluate(img => img.complete ? null : new Promise(resolve => img.addEventListener('load', resolve, {once: true})));
     const headers = await page.evaluate(() => {
       const header = document.querySelector('header').getBoundingClientRect();
       return [['compass-projects', 'compass-projects-collapse', 'left'], ['compass-psyche', 'compass-psyche-collapse', 'right']].map(([rail, id, side]) => {
@@ -51,12 +53,12 @@ test('desktop rails collapse to header triggers and focus follows each toggle', 
           bottom: box.bottom - header.bottom, border: style.borderBottomWidth, lines: title.lastElementChild.getClientRects().length,
           inner: side === 'left' ? edge.right - icon.right : icon.left - edge.left,
           outer: side === 'left' ? titleBox.left - edge.left : edge.right - titleBox.right,
-          mark: mark ? mark.complete && mark.naturalWidth > 0 && new URL(mark.src).pathname : null,
+          mark: mark ? mark.complete && mark.naturalWidth > 0 && new URL(mark.src).pathname : title.children.length > 1 ? 'icon' : null,
           tabs: tabs && {below: tabs.getBoundingClientRect().top >= box.bottom, fits: tabs.scrollWidth <= tabs.clientWidth},
           railText: panel.innerText};
       });
     });
-    assert.deepEqual(headers.map(header => header.text), ['Coven Compass', 'Psyche']);
+    assert.deepEqual(headers.map(header => header.text), ['Coven Compass', 'Psyche Orchestration']);
     for (const header of headers) {
       assert.ok(header.width <= 1 && header.top <= 1, header.text + ': the header row spans the top of the rail');
       assert.equal(header.height, 48, header.text + ': the header is one 48px row');
@@ -67,6 +69,7 @@ test('desktop rails collapse to header triggers and focus follows each toggle', 
       assert.ok(header.outer >= 0 && header.outer <= 16, header.text + ': the name is on the outer side: ' + header.outer + 'px');
     }
     assert.equal(headers[0].mark, '/icons/compass.png', 'the Projects rail shows the Compass mark');
+    assert.equal(headers[1].mark, null, 'the Psyche header is its title alone');
     assert.equal(/Local simulation/.test(headers[0].railText), false, 'the Projects rail does not say Local simulation');
     assert.deepEqual(headers[1].tabs, {below: true, fits: true}, 'the Psyche tabs sit below the header and fit');
 
@@ -74,7 +77,7 @@ test('desktop rails collapse to header triggers and focus follows each toggle', 
     await page.locator('#compass-projects-trigger').waitFor();
     await expectFocus(page, 'compass-projects-trigger');
     assert.equal(await page.locator('#compass-projects').evaluate(node => node.inert), true, 'the off-canvas rail leaves the tab order');
-    await page.getByRole('button', {name: 'Collapse Psyche', exact: true}).click();
+    await page.getByRole('button', {name: 'Psyche Orchestration, collapse Psyche', exact: true}).click();
     await page.locator('#compass-psyche-trigger').waitFor();
     await expectFocus(page, 'compass-psyche-trigger');
     assert.equal(await page.getByRole('tooltip').count(), 0, 'focus moved after a click opens no tooltip');
@@ -119,7 +122,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 320, height: 568}]) {
   test(`phone rails open as sheets from header triggers and hand focus back at ${viewport.width}×${viewport.height}`, async () => {
     const {page, errors} = await open(viewport);
     try {
-      for (const [tab, collapse] of [['#compass-projects-trigger', 'Coven Compass, collapse Projects'], ['#compass-psyche-trigger', 'Collapse Psyche']]) {
+      for (const [tab, collapse] of [['#compass-projects-trigger', 'Coven Compass, collapse Projects'], ['#compass-psyche-trigger', 'Psyche Orchestration, collapse Psyche']]) {
         assert.ok(await page.locator('header ' + tab).isVisible(), tab + ' is in the header');
         await page.locator(tab).tap();
         const sheet = page.getByRole('dialog');

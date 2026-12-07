@@ -1,6 +1,6 @@
 // Run beside pinned Playwright with the Compass preview URL and chromium or webkit.
-// The UI kit's request review dialog (RequestDialog in ui/src/kit/kit-app.tsx): it carries the request, the
-// rule, the facts, evidence and another response behind disclosures, and Hold or Allow once. It takes focus on
+// The UI kit's request review dialog (RequestDialog in ui/src/kit/kit-app.tsx): the request and rule up front,
+// details, evidence and another response folded behind disclosures, and Hold or Allow once. It takes focus on
 // its title, returns focus to its opener, closes on Escape and on a backdrop click, and fits a phone screen.
 import assert from 'node:assert/strict';
 import {after, test} from 'node:test';
@@ -35,20 +35,36 @@ test('desktop request dialog: content, disclosures, focus and dismissal', async 
     const dialog = page.getByRole('dialog', {name: 'Write outside its locations'});
     await dialog.waitFor();
     await expectFocus(page, () => document.activeElement?.id === 'compass-request-title', 'the dialog focuses its title');
-    assert.match(await dialog.innerText(), /Awaiting approval/);
-    assert.match(await dialog.innerText(), /\/native\/ios\/Config/);
-    assert.match(await dialog.innerText(), /choices here are not recorded/, 'the kit says it records nothing');
-    const facts = await dialog.getByRole('definition').evaluateAll(nodes => nodes.length);
-    assert.ok(facts >= 6, 'the facts are a definition list');
-    for (const name of ['Hold', 'Allow once', 'Open inbox']) await dialog.getByRole('button', {name}).waitFor();
+    const text = await dialog.innerText();
+    for (const part of ['Awaiting approval', 'Local simulation', 'Cody', 'Review readiness', 'psyche-build', '/native/ios/Config']) {
+      assert.ok(text.includes(part), 'the dialog shows ' + part);
+    }
+    for (const name of ['Hold', 'Allow once']) await dialog.getByRole('button', {name, exact: true}).waitFor();
+    await dialog.getByRole('button', {name: 'Open inbox, 3 pending requests', exact: true}).waitFor();
+    assert.equal(text.includes('not recorded'), false, 'no kit-preview note in the dialog');
 
-    const evidence = dialog.getByRole('button', {name: /Request evidence/});
-    assert.equal(await evidence.getAttribute('aria-expanded'), 'false', 'evidence starts collapsed');
-    await evidence.click();
-    assert.equal(await evidence.getAttribute('aria-expanded'), 'true');
+    // Progressive disclosure: details, evidence and another response start folded, and each opens on its own.
+    const sections = ['Details', 'Request evidence', 'Other response'].map(name => dialog.getByRole('button', {name: new RegExp('^' + name)}));
+    for (const section of sections) assert.equal(await section.getAttribute('aria-expanded'), 'false', 'each section starts folded');
+    assert.equal(text.includes('Sample operator'), false, 'secondary facts wait behind Details');
+    await sections[0].click();
+    for (const fact of ['Sample reviewer', 'Sample operator', 'Sample workstation']) await dialog.getByRole('definition').filter({hasText: fact}).waitFor();
+    await sections[1].click();
+    assert.equal(await sections[1].getAttribute('aria-expanded'), 'true');
     await dialog.getByText('Requires approval').waitFor();
+    // The section's card fades its background in; wait for it to settle on the card colour.
+    const lifted = await sections[1].evaluate(node => new Promise(resolve => {
+      const card = node.closest('[data-slot="collapsible"]'), started = performance.now();
+      (function check() {
+        const background = getComputedStyle(card).backgroundColor, closed = getComputedStyle(card.parentElement.lastElementChild).backgroundColor; // Other response, still folded
+        const settled = !card.getAnimations().length;
+        if (settled || performance.now() - started > 2000) resolve({background, closed});
+        else requestAnimationFrame(check);
+      })();
+    }));
+    assert.notEqual(lifted.background, lifted.closed, 'an open section lifts into its own card');
 
-    await dialog.getByRole('button', {name: /Other response/}).click();
+    await sections[2].click();
     const send = dialog.getByRole('button', {name: 'Send reply'});
     assert.equal(await send.isDisabled(), true, 'an empty reply cannot be sent');
     await dialog.getByRole('textbox', {name: 'Other response'}).fill('Use the staging config instead.');

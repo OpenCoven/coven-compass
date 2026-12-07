@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
+  ArrowRight,
   ArrowUp,
   AudioLines,
   Castle,
@@ -166,10 +167,10 @@ function RailTrigger({ side, label, id, controls, expanded, count, shortcut, onT
 
 // A rail's header row is its collapse control: one button across the row, as tall as the workspace header
 // (48px, border included) so the three bottom borders line up. The mark and name sit on the outer side and the
-// collapse icon on the inner side, beside the map: Projects reads [mark name … icon], Psyche [icon … mark name].
+// collapse icon on the inner side, beside the map: Projects reads [mark name … icon], Psyche [icon … name].
 // The accessible name contains the visible name.
 function RailHeader({ side, id, label, controls, mark, title, onCollapse }: {
-  side: 'left' | 'right'; id: string; label: string; controls?: string; mark: ReactNode; title: string; onCollapse: () => void;
+  side: 'left' | 'right'; id: string; label: string; controls?: string; mark?: ReactNode; title: string; onCollapse: () => void;
 }) {
   const Icon = side === 'left' ? PanelLeftClose : PanelRightClose;
   const icon = (
@@ -204,11 +205,6 @@ function RailHeader({ side, id, label, controls, mark, title, onCollapse }: {
 }
 
 const compassMark = <img src="../icons/compass.png" alt="" width={24} height={24} className="size-6 shrink-0" />;
-const psycheMark = (
-  <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-    <Crown className="size-3.5" aria-hidden />
-  </span>
-);
 
 function ProjectsTrigger() {
   const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
@@ -637,7 +633,7 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
             <SheetTitle>Psyche</SheetTitle>
             <SheetDescription>Conversation with Psyche and the council leads</SheetDescription>
           </SheetHeader>
-          <RailHeader side="right" id={railIds.psyche.collapse} label="Psyche" title="Psyche" mark={psycheMark} onCollapse={() => onOpenChange(false)} />
+          <RailHeader side="right" id={railIds.psyche.collapse} label="Psyche" title="Psyche Orchestration" onCollapse={() => onOpenChange(false)} />
           <PsycheBody onReview={onReview} />
         </SheetContent>
       </Sheet>
@@ -650,8 +646,7 @@ function PsycheRail({ open, onOpenChange, onReview }: { open: boolean; onOpenCha
         side="right"
         id={railIds.psyche.collapse}
         label="Psyche"
-        title="Psyche"
-        mark={psycheMark}
+        title="Psyche Orchestration"
         controls={railIds.psyche.panel}
         onCollapse={() => {
           onOpenChange(false);
@@ -667,141 +662,153 @@ type OpenReview = (event: MouseEvent<HTMLElement>) => void;
 
 /* ── Request dialog ─────────────────────────────────────────────────────────────────── */
 
-// The request review dialog. It mirrors the app's approval dialog: status and source, the request, the rule,
-// the facts, evidence and another response behind disclosures, then Hold or Allow once. It opens from state, so
-// it focuses its title on open and hands focus back to whatever opened it on close (Radix only does that for a
+// The request review dialog. It mirrors the app's approval dialog, with progressive disclosure: up front only
+// what a decision needs (who asks, for what, where), and the rest (details, evidence, another response) folded
+// into a tray of quiet rows. An open row lifts into its own card. Depth comes from surfaces, not colour: a raised
+// request card holds a recessed path well, and the dialog sits on a darker footer. It opens from state, so it
+// focuses its title on open and hands focus back to whatever opened it on close (Radix only does that for a
 // Dialog.Trigger).
+const raised = 'bg-linear-to-b from-white/[0.045] to-white/[0.01] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06),0_1px_3px_0_rgb(0_0_0/0.35)] ring-1 ring-white/[0.07]';
+const eyebrow = 'text-[10.5px] font-medium tracking-[0.08em] text-subtle uppercase';
+
+function Disclosure({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <Collapsible className={cn('group/disclosure rounded-lg transition-[background-color,box-shadow] data-[state=open]:bg-card', 'data-[state=open]:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_1px_2px_0_rgb(0_0_0/0.3)] data-[state=open]:ring-1 data-[state=open]:ring-white/[0.06]')}>
+      <CollapsibleTrigger className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring group-data-[state=open]/disclosure:text-foreground">
+        <ChevronRight className="size-3.5 shrink-0 text-subtle transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden />
+        <span className="font-medium">{title}</span>
+        {hint ? <span className="ml-auto hidden truncate text-xs text-subtle sm:inline group-data-[state=open]/disclosure:invisible">{hint}</span> : null}
+      </CollapsibleTrigger>
+      <CollapsibleContent className="px-3 pb-3">{children}</CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function FactList({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="divide-y divide-white/[0.05] pl-6 text-[13px]">
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex items-baseline justify-between gap-4 py-1.5">
+          <dt className="shrink-0 text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 truncate text-right">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function RequestDialog({ open, onOpenChange, returnFocus }: { open: boolean; onOpenChange: (open: boolean) => void; returnFocus: () => void }) {
   const [reply, setReply] = useState('');
-  const facts: { label: string; value: ReactNode; subject?: boolean }[] = [
-    { label: 'Requested by', value: <><FamiliarMark name="Cody" className="size-5 [&_svg]:size-3" />Cody</>, subject: true },
-    { label: 'Mission', value: 'Review readiness', subject: true },
-    { label: 'Project', value: 'psyche-build' },
-    { label: 'Approver', value: 'Sample reviewer' },
-    { label: 'User', value: 'Sample operator' },
-    { label: 'Device', value: 'Sample workstation' },
-  ];
-  const evidence = [['Gate', 'Write'], ['Agent', 'cody-7f2'], ['Ward', 'Requires approval'], ['Asked', '14:32']];
+  const subject = 'cursor-pointer rounded-sm underline-offset-4 outline-none decoration-white/30 hover:underline focus-visible:ring-2 focus-visible:ring-ring';
   return (
     <Dialog open={open} onOpenChange={next => { onOpenChange(next); if (!next) setReply(''); }}>
       <DialogContent
-        className="flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[34rem]"
+        className="flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-popover p-0 shadow-[0_24px_64px_-12px_rgb(0_0_0/0.7)] sm:max-w-[38rem]"
         onOpenAutoFocus={event => { event.preventDefault(); document.getElementById('compass-request-title')?.focus(); }}
         onCloseAutoFocus={event => { event.preventDefault(); returnFocus(); }}
       >
         <div data-request-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0">
-          <DialogHeader className="gap-3 px-6 pt-6 pb-5 text-left">
-            <div className="flex items-center gap-3 pr-8">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset">
-                <Lock className="size-[18px]" aria-hidden />
+          <DialogHeader className="gap-2 px-6 pt-6 pb-5 text-left">
+            <span className="inline-flex items-center gap-2 pr-8 text-xs font-medium text-warning">
+              <span className="relative flex size-1.5" aria-hidden>
+                <span className="absolute inset-0 rounded-full bg-warning/40 blur-[3px]" />
+                <span className="relative size-1.5 rounded-full bg-warning" />
               </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-warning">
-                  <span className="size-1.5 rounded-full bg-warning" aria-hidden />Awaiting approval
-                </span>
-                <span className="text-xs text-muted-foreground">Local simulation · Oldest pending request</span>
-              </span>
-            </div>
-            <DialogTitle id="compass-request-title" tabIndex={-1} className="text-xl leading-tight font-semibold tracking-tight outline-none">
+              Awaiting approval
+              <span className="font-normal text-subtle">· Local simulation</span>
+            </span>
+            <DialogTitle id="compass-request-title" tabIndex={-1} className="text-[22px] leading-tight font-semibold tracking-[-0.01em] outline-none">
               Write outside its locations
             </DialogTitle>
-            <DialogDescription className="leading-relaxed">
+            <DialogDescription className="text-[13.5px] leading-relaxed">
               Cody may not write outside its locations alone. Your answer applies to this request only.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 px-6 pb-5 *:shrink-0">
-            <div className="flex items-center gap-3 rounded-lg border bg-card px-3.5 py-3">
-              <FolderLock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-xs text-muted-foreground">Write to</span>
-                <code className="truncate font-mono text-sm text-foreground">/native/ios/Config</code>
-              </span>
-              <Badge variant="outline" className="hidden shrink-0 font-normal text-muted-foreground sm:inline-flex">Outside its locations</Badge>
-            </div>
-
-            <dl aria-label="Request facts" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
-              {facts.map(fact => (
-                <div key={fact.label} className="flex min-w-0 flex-col gap-1 bg-background px-3.5 py-2.5">
-                  <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-                  <dd className="min-w-0 text-sm font-medium">
-                    {fact.subject ? (
-                      <DialogClose className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-                        {fact.value}
-                      </DialogClose>
-                    ) : (
-                      <span className="block truncate">{fact.value}</span>
-                    )}
-                  </dd>
+          <div className="flex flex-col gap-3 px-6 pb-5 *:shrink-0">
+            <section aria-label="Request" className={cn('rounded-xl p-1.5', raised)}>
+              <div className="flex items-center gap-3 px-2.5 pt-2 pb-3">
+                <FamiliarMark name="Cody" className="size-10 ring-4 ring-current/[0.07] [&_svg]:size-[18px]" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[15px] font-medium">
+                    <span className="sr-only">Requested by </span>
+                    <DialogClose className={subject}>Cody</DialogClose>
+                  </span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <span className="sr-only">Mission </span>
+                    <DialogClose className={cn(subject, 'truncate')}>Review readiness</DialogClose>
+                    <span className="text-subtle" aria-hidden>·</span>
+                    <span className="sr-only">Project </span>
+                    <span className="truncate">psyche-build</span>
+                  </span>
                 </div>
-              ))}
-            </dl>
+                <span aria-hidden className={cn(eyebrow, 'hidden self-start pt-1 sm:inline')}>Requested by</span>
+              </div>
+              <div className="flex items-center gap-3 rounded-lg bg-background/70 px-3.5 py-3 shadow-[inset_0_1px_3px_0_rgb(0_0_0/0.45)] ring-1 ring-white/[0.04] ring-inset">
+                <FolderLock className="size-4 shrink-0 text-warning/80" aria-hidden />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className={eyebrow}>Write to</span>
+                  <code className="truncate font-mono text-[13px] text-foreground">/native/ios/Config</code>
+                </span>
+              </div>
+            </section>
 
-            <div className="divide-y overflow-hidden rounded-lg border">
-              <Collapsible>
-                <CollapsibleTrigger className={disclosureRow}>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden />
-                  Request evidence
-                  <span className="ml-auto hidden text-xs font-normal text-muted-foreground sm:inline">Write gate · 14:32</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 px-3.5 pt-1 pb-3 pl-10 text-sm">
-                    {evidence.map(([label, value]) => (
-                      <div key={label} className="contents">
-                        <dt className="text-muted-foreground">{label}</dt>
-                        <dd className={cn('min-w-0 truncate', label === 'Agent' && 'font-mono text-[13px]')}>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </CollapsibleContent>
-              </Collapsible>
-              <Collapsible>
-                <CollapsibleTrigger className={disclosureRow}>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden />
-                  Other response
-                  <span className="ml-auto hidden text-xs font-normal text-muted-foreground sm:inline">Reply in your own words</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="flex flex-col gap-2 px-3.5 pt-1 pb-3">
+            <div className="flex flex-col gap-1 rounded-xl bg-black/20 p-1 ring-1 ring-white/[0.04]">
+              <Disclosure title="Details" hint="Sample reviewer">
+                <FactList rows={[['Approver', 'Sample reviewer'], ['User', 'Sample operator'], ['Device', 'Sample workstation']]} />
+              </Disclosure>
+              <Disclosure title="Request evidence" hint="Write gate · 14:32">
+                <FactList rows={[['Gate', 'Write'], ['Agent', <span className="font-mono text-[12.5px]">cody-7f2</span>], ['Ward', 'Requires approval'], ['Asked', '14:32']]} />
+              </Disclosure>
+              <Disclosure title="Other response">
+                <div className="flex flex-col gap-2 pl-6">
                   <Textarea
                     aria-label="Other response"
                     placeholder="Tell Cody what to do instead"
                     value={reply}
                     onChange={event => setReply(event.target.value)}
-                    className="min-h-20 resize-none bg-background"
+                    className="min-h-20 resize-none border-white/[0.06] bg-background/70 text-[13px] shadow-[inset_0_1px_3px_0_rgb(0_0_0/0.4)]"
                   />
                   <div className="flex justify-end">
                     <DialogClose asChild>
                       <Button size="sm" variant="secondary" disabled={!reply.trim()}>Send reply</Button>
                     </DialogClose>
                   </div>
-                </CollapsibleContent>
-              </Collapsible>
+                </div>
+              </Disclosure>
             </div>
-
-            <p className="flex items-center gap-1.5 text-xs text-subtle">
-              <Info className="size-3.5 shrink-0" aria-hidden />UI kit preview · choices here are not recorded
-            </p>
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 gap-3 border-t bg-muted/40 px-6 py-4 sm:items-center sm:justify-between">
+        <DialogFooter className="shrink-0 gap-3 border-t border-white/[0.06] bg-black/25 px-6 py-4 sm:items-center sm:justify-between">
           <DialogClose asChild>
-            <Button variant="ghost" size="sm" className="self-start text-muted-foreground sm:-ml-2">
-              <InboxIcon aria-hidden />Open inbox
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Open inbox, 3 pending requests"
+              className="group/inbox gap-2 self-center rounded-full pr-2.5 pl-2 text-muted-foreground hover:bg-white/[0.05] hover:text-foreground sm:-ml-2 sm:self-auto"
+            >
+              <InboxIcon aria-hidden />
+              Open inbox
+              <span aria-hidden className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/[0.06] px-1.5 font-mono text-[11px] leading-none text-muted-foreground ring-1 ring-white/[0.08] ring-inset group-hover/inbox:text-foreground">
+                3
+              </span>
+              <ArrowRight aria-hidden className="size-3.5! -ml-0.5 text-subtle transition-[translate,color] group-hover/inbox:translate-x-0.5 group-hover/inbox:text-foreground" />
             </Button>
           </DialogClose>
           <div className="flex gap-2">
-            <DialogClose asChild><Button variant="outline" className="flex-1 sm:flex-none">Hold</Button></DialogClose>
-            <DialogClose asChild><Button className="flex-1 sm:flex-none"><Check aria-hidden />Allow once</Button></DialogClose>
+            <DialogClose asChild><Button variant="outline" className="flex-1 bg-transparent sm:flex-none">Hold</Button></DialogClose>
+            <DialogClose asChild>
+              <Button className="flex-1 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)] sm:flex-none">
+                <Check aria-hidden />Allow once
+              </Button>
+            </DialogClose>
           </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-const disclosureRow =
-  'group/disclosure flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors outline-none hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
 
 /* ── Page ───────────────────────────────────────────────────────────────────────────── */
 
