@@ -49,7 +49,8 @@
   function focusInside(rec) {
     if (!rec) return false;
     if (rec.el.contains(document.activeElement) && visible(document.activeElement)) return true;
-    if (rec.lastFocused && rec.el.contains(rec.lastFocused) && focus(rec.lastFocused)) return true;
+    var lastFocused = rec.lastFocused?.deref();
+    if (lastFocused && rec.el.contains(lastFocused) && focus(lastFocused)) return true;
     var preferred = rec.el.querySelector('[data-mobile-initial-focus],[autofocus]');
     if (focus(preferred)) return true;
     var heading = rec.el.querySelector('h1,h2,[role="heading"]');
@@ -353,7 +354,7 @@
 
   function onFocus(ev) {
     records.forEach(function (rec) {
-      if (rec.el.contains(ev.target)) rec.lastFocused = ev.target;
+      if (rec.el.contains(ev.target)) rec.lastFocused = new WeakRef(ev.target);
       else rec.lastOutside = ev.target;
     });
     scheduleViewport();
