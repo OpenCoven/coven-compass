@@ -3803,8 +3803,7 @@ $('vAll').addEventListener('click', () => {
   if (enteringOverview) Object.assign(cam, camT);
   if (window.CovenAtlas) window.CovenAtlas.update();
   atlasWriteRoute();
-  // Reveal the fitted overview before paint, after all synchronous safe-frame reads.
-  plan.classList.add('far');
+  // project() reveals the overview with its fitted viewBox in the scheduled camera frame.
 });
 $('zIn').addEventListener('click', () => zoomBy(1.35));
 $('zOut').addEventListener('click', () => zoomBy(1 / 1.35));
