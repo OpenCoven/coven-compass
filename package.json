@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "description": "Follow along with your Coven on Compass",
   "scripts": {
-    "postinstall": "cd src && corepack pnpm install --frozen-lockfile",
+    "postinstall": "cd src && corepack pnpm install --frozen-lockfile && cd ../ui && corepack pnpm install --frozen-lockfile",
     "dev": "python3 -m http.server \"${PORT:-8000}\" --bind 127.0.0.1 --directory dist",
-    "build": "cd src && corepack pnpm run build",
+    "build": "cd src && corepack pnpm run build && cd ../ui && corepack pnpm run build",
     "test": "node scripts/verify-all.mjs --check"
   },
   "devEngines": {

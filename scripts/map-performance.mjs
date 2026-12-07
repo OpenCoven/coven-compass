@@ -123,7 +123,15 @@ async function scenario(size, projects, trial, soak = false) {
     report.samples.push(sample);
     if (phase === 'profile') await page.evaluate(name => performance.mark(name), 'before: ' + name);
     await action();
-    await page.waitForFunction(() => perfProbe.read()?.end !== undefined, undefined, {timeout: 15000});
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const deadline = performance.now() + 15000;
+      function poll() {
+        if (perfProbe.read()?.end !== undefined) resolve();
+        else if (performance.now() >= deadline) reject(Error('Input outcome timed out'));
+        else requestAnimationFrame(poll);
+      }
+      poll();
+    }));
     const {start, end, trusted} = await page.evaluate(() => perfProbe.read());
     Object.assign(sample, {start, end, ms: end - start, trusted});
     if (phase === 'profile') await page.evaluate(name => performance.mark(name), 'after: ' + name);

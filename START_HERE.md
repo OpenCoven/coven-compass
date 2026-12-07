@@ -55,6 +55,19 @@ node scripts/readme-walkthrough.mjs --playwright /tmp/compass-qa --url http://12
 
 The runner checks the served files against HEAD, exercises desktop and narrow viewport emulation in both engines, and prints the temporary screenshot directory. Inspect the Chromium overview, mission inspector and narrow search result against the [README walkthrough](README.md#find-your-first-mission). Add `--refresh` to the command to replace the three README images after both engines pass. Use `--revision <sha>` to check a specific application revision.
 
+## Work on the shadcn/ui interface
+
+The interface is moving to shadcn/ui (see [AGENTS.md](AGENTS.md#ui-stack-shadcnui-dependencies-allowed)). Its source is in `ui/`, and its build is committed under `dist/ui/`. From the repository root:
+
+```sh
+(cd ui && corepack pnpm install --frozen-lockfile)
+(cd ui && corepack pnpm run dev)        # live reload at the printed URL; open /kit.html
+(cd ui && corepack pnpm run build)      # regenerate dist/ui/ before committing
+node scripts/verify-all.mjs
+```
+
+Preview the built kit with the usual `dist/` server at `/ui/kit.html`. Add components with `corepack pnpm dlx shadcn@4.24.1 add <name>` from `ui/`. That CLI version writes `import { cn } from "cn"` and adds an unrelated `cn` package, so point the import back to `@/lib/utils` and drop the package before you commit.
+
 ## Migrating a module to TypeScript
 
 The simulation model, atlas layout, crown rendering, annotation placement and viewport geometry are authored in `src/simulation-model.ts`, `src/atlas-layout.ts`, `src/atlas-crown.ts`, `src/atlas-presentation.ts` and `src/atlas-viewport.ts`. The browser and Node tests consume their generated classic scripts in `dist/`. From the repository root, install the pinned development compiler once and run the following after editing a typed module.

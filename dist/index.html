@@ -33,15 +33,20 @@
   color-scheme:dark;
 }
 @media (prefers-contrast:more){:root{--border:rgba(255,255,255,.22);--border-strong:rgba(255,255,255,.36);--muted-foreground:#C9C8D2;--subtle:#A6A5B1}}
+/* Element resets sit in the lowest cascade layer so the shadcn/ui islands' Tailwind utilities (ui/src/islands/islands.css,
+   same layer order) can override them. Every other rule here stays unlayered and so still beats both. */
+@layer compass-base,theme,base,components,utilities;
+@layer compass-base{
 *{box-sizing:border-box}
-html{height:100%;background:var(--background)}
-body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:calc(14px * var(--fs,1) * var(--fsl,1));line-height:1.45;-webkit-font-smoothing:antialiased;
-  background:radial-gradient(1100px 520px at 38% -12%,var(--primary-soft),transparent 62%),var(--background)}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer}
 button:disabled{cursor:not-allowed}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 h1,h2,h3,p,dl,dd{margin:0}
+}
+html{height:100%;background:var(--background)}
+body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:calc(14px * var(--fs,1) * var(--fsl,1));line-height:1.45;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1100px 520px at 38% -12%,var(--primary-soft),transparent 62%),var(--background)}
 .mono{font-family:var(--f-mono)}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 
@@ -1559,12 +1564,13 @@ body.atlas-enhanced #missionEditor > #empty {
 <link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="priority-approval.css">
 <link rel="stylesheet" href="project-evidence.css">
-<link rel="stylesheet" href="atlas.css?v=ui-polish-4">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-5">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
 <link rel="stylesheet" href="disclosure.css">
 <link rel="stylesheet" href="modal-surfaces.css">
+<link rel="stylesheet" href="ui/islands.css">
 </head><body>
 <p id="briefStorageWarning" class="brief-storage-warning" role="alert" hidden></p>
 
@@ -1659,11 +1665,8 @@ body.atlas-enhanced #missionEditor > #empty {
       <div class="cf-f"><span></span><button class="btn sm" type="button" id="stopNo">Cancel</button><button class="btn pri sm" type="button" id="stopYes">Stop project</button></div>
     </section>
         </div>
-        <button type="button" id="approvalPriority" aria-haspopup="dialog" aria-controls="approvalDialog" hidden>
-          <svg class="approval-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2"/><rect x="4" y="8" width="12" height="9.5" rx="2"/><path d="M10 12v2"/></svg>
-          <strong id="approvalPriorityStatus">Awaiting approval<span id="approvalPriorityApprover"></span></strong><span id="approvalPriorityTitle"></span>
-          <span class="approval-identity"><span id="approvalPriorityUser"></span><span id="approvalPriorityDevice"></span></span>
-        </button>
+        <!-- Contents rendered by the approval bar island (ui/src/islands/approval-bar.tsx). -->
+        <button type="button" id="approvalPriority" aria-haspopup="dialog" aria-controls="approvalDialog" hidden></button>
         <section id="projectHealthSummary" aria-label="Project summary">
           <strong id="projectHealthName"></strong>
           <span id="summary" role="status" aria-atomic="true"><span id="projectHealthStatus"></span><span id="projectHealthBlocker" hidden></span></span>
@@ -1921,6 +1924,7 @@ body.atlas-enhanced #missionEditor > #empty {
   </section>
 </div>
 
+<script src="ui/islands.js"></script>
 <script src="modal-dismiss.js"></script>
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
@@ -3790,6 +3794,7 @@ $('vProject').addEventListener('click', setView);
 // Fit the complete Coven inside the measured chrome-safe frame.
 $('vAll').addEventListener('click', () => {
   if (cam.locked) return;
+  const enteringOverview = atlasScope !== 'coven';
   if (cur().sel) select(null, null, null, {history: false, focus: false});
   atlasScope = 'coven'; document.body.dataset.atlasScope = 'coven';
   // The Project's caption list shortens the stage. Clear it before the overview measures the stage,
@@ -3798,10 +3803,11 @@ $('vAll').addEventListener('click', () => {
   drawNew();
   window.CovenMobileUI?.settleMapViewport();
   atlasFitScene(true);
+  // A new scope opens at its fitted scale. Refitting the current scope keeps its camera transition.
+  if (enteringOverview) Object.assign(cam, camT);
   if (window.CovenAtlas) window.CovenAtlas.update();
   atlasWriteRoute();
-  // Reveal the fitted overview before paint, after all synchronous safe-frame reads.
-  plan.classList.add('far');
+  // project() reveals the overview with its fitted viewBox in the scheduled camera frame.
 });
 $('zIn').addEventListener('click', () => zoomBy(1.35));
 $('zOut').addEventListener('click', () => zoomBy(1 / 1.35));
@@ -4487,7 +4493,7 @@ if (!['brief', 'council', 'tasks', 'agents'].includes(panelView)) panelView = 'b
 function syncInspect(force) {
   missionHistory.syncPosition();
   const c = cur(), w = c.world, box = $('inspect'), M = c.sel && c.detail === 'side' ? w.missions.get(c.sel) : null;
-  if (!M || (c.fam && !M.seats.includes(c.fam))) { if (!box.hidden) { box.hidden = true; box.textContent = ''; insp.sig = ''; insp.dots = new Map(); insp.taskSummaries = []; insp.slot = null; if (window.CovenMobileUI) window.CovenMobileUI.sync(); } return; }
+  if (!M || (c.fam && !M.seats.includes(c.fam))) { if (!box.hidden) { box.hidden = true; box.textContent = ''; insp.sig = ''; insp.nums = null; insp.dots = new Map(); insp.taskSummaries = []; insp.slot = null; if (window.CovenMobileUI) window.CovenMobileUI.sync(); } return; }
   const slotOf = a => c.layout.slot.get(a.id) || 0;
   // seats in scope: a mission's whole council, or every seat one familiar holds (the selected mission first)
   const seats = c.fam ? councilsOf(w, c.fam).sort((a, b) => (b.id === M.id) - (a.id === M.id)).map(m => ({m, k: c.fam})) : M.seats.map(k => ({m: M, k}));
