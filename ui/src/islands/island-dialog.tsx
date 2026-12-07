@@ -1,0 +1,90 @@
+import { useEffect, useState, type ReactNode } from "react";
+
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { dialogKeys } from "@/lib/dialog-keys";
+import { cn } from "@/lib/utils";
+
+/** What the island is drawn as: "drawer" on phones, otherwise the shell it asked for. */
+export type Shell = "dialog" | "sheet" | "drawer";
+
+/**
+ * The shell the app's overlay islands share: shadcn's responsive dialog. From 768px up it is a centred Dialog
+ * or a Sheet on the right edge; on phones it is a bottom Drawer.
+ *
+ * The vanilla module that owns the overlay keeps when it opens and closes and where focus goes. It draws the
+ * island from a model with `open`, and `onDismiss` reports Escape, a backdrop press and a pull on the drawer's
+ * handle (invariant 9: a drag that starts inside does not dismiss, and the module hands focus back to the
+ * opener). The overlay is in the page only while it is open, inside #compassPortals.
+ */
+export function IslandDialog({
+  id,
+  open,
+  onDismiss,
+  labelledBy,
+  describedBy,
+  shell = "dialog",
+  className,
+  drawerClassName,
+  children,
+}: {
+  id: string;
+  open: boolean;
+  onDismiss: () => void;
+  labelledBy: string;
+  describedBy?: string;
+  shell?: "dialog" | "sheet";
+  /** Classes for the Dialog or Sheet; the Drawer keeps its own width and docking. */
+  className?: string;
+  /** Classes for the Drawer, such as a height for content that scrolls inside it. */
+  drawerClassName?: string;
+  children: (shell: Shell) => ReactNode;
+}) {
+  // The shell is chosen while the overlay is closed: swapping it under open content would rebuild that content.
+  const narrow = useIsMobile();
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => {
+    if (!open) setDrawer(narrow);
+  }, [open, narrow]);
+
+  const drawn: Shell = drawer ? "drawer" : shell;
+  const content = {
+    id,
+    "aria-labelledby": labelledBy,
+    "aria-describedby": describedBy,
+    // The vanilla module places focus when it opens the overlay and hands it back when it closes.
+    onOpenAutoFocus: (event: Event) => event.preventDefault(),
+    onCloseAutoFocus: (event: Event) => event.preventDefault(),
+    onEscapeKeyDown: (event: KeyboardEvent) => {
+      if (event.isComposing) event.preventDefault();
+    },
+  };
+  const surface = "flex flex-col gap-0 overflow-hidden bg-popover p-0 text-sm text-foreground";
+  // Keys are handled one level inside the content, so Radix's own Tab loop never also moves focus.
+  const body = (
+    <div className="contents" onKeyDown={dialogKeys}>
+      {children(drawn)}
+    </div>
+  );
+  const Root = drawn === "drawer" ? Drawer : drawn === "sheet" ? Sheet : Dialog;
+
+  return (
+    <Root open={open} onOpenChange={next => { if (!next) onDismiss(); }}>
+      {drawn === "drawer" ? (
+        <DrawerContent {...content} className={cn(surface, "max-h-[min(calc(100%-3rem),calc(100dvh-3rem))] border-white/[0.08] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_-24px_64px_-12px_rgb(0_0_0/0.7)]", drawerClassName)}>
+          {body}
+        </DrawerContent>
+      ) : drawn === "sheet" ? (
+        <SheetContent {...content} side="right" showCloseButton={false} className={cn(surface, "border-white/[0.08] shadow-[0_0_64px_-12px_rgb(0_0_0/0.7)]", className)}>
+          {body}
+        </SheetContent>
+      ) : (
+        <DialogContent {...content} showCloseButton={false} className={cn(surface, "max-h-[min(calc(100%-2rem),calc(100dvh-2rem))] rounded-2xl shadow-[0_24px_64px_-12px_rgb(0_0_0/0.7)]", className)}>
+          {body}
+        </DialogContent>
+      )}
+    </Root>
+  );
+}

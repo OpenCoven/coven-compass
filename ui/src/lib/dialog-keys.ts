@@ -20,7 +20,7 @@ export function dialogKeys(event: KeyboardEvent<HTMLElement>) {
   event.stopPropagation();
   if (event.key !== "Tab") return;
   const controls = Array.from(
-    event.currentTarget.querySelectorAll<HTMLElement>("button:enabled,a[href],input:enabled,select:enabled,textarea:enabled,summary"),
+    event.currentTarget.querySelectorAll<HTMLElement>("button:enabled,a[href],input:enabled,select:enabled,textarea:enabled,summary,[role=tabpanel]"),
   ).filter(isTabStop);
   if (!controls.length) return;
   event.preventDefault();

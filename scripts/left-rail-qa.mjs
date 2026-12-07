@@ -178,7 +178,8 @@ test('the rail shortcut opens and closes the Project rail, and a dialog keeps it
   await page.keyboard.press('b');
   assert.equal(await rail.isVisible(), false, 'a bare b is not the shortcut');
   await page.locator('#atlasLab').click();
-  await page.locator('dialog[open]').first().waitFor();
+  // The Seal lab's frame is a shadcn Dialog now, not a native <dialog>.
+  await page.getByRole('dialog', {name: 'Seal lab'}).waitFor();
   await page.keyboard.press('ControlOrMeta+b');
   assert.equal(await rail.isVisible(), false);
 }));

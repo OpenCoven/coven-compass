@@ -32,7 +32,9 @@
       ['attention', 'Attention marks', 'Paired pale marks show a request. Coral dashes show blocked work.'],
     ],
   };
-  let api, dialog, seal, opener;
+  let api, render, seal, opener;
+  // The frame (the dialog, its title, the two tabs and Close) is an island: ui/src/islands/seal-lab.tsx.
+  const frame = {open: false, view: 'mission', panel: null, onView: key => setView(key), onClose: () => close()};
   const previews = {};
   let view = 'mission', selected = 0, selectedPart = null;
   const ui = {};
@@ -218,7 +220,7 @@
     const working = data.wedges.reduce((sum, wedge) => sum + wedge.live, 0);
     const frozen = ['planned', 'sealed', 'broken'].includes(values.base);
     const requesting = member.asking;
-    dialog.dataset.view = view;
+    ui.panel.dataset.view = view;
     ui.face.style.setProperty('--hue', identity.hue);
     if (ui.glyph.dataset.key !== member.k) {
       ui.glyph.innerHTML = api.sigil(member.k);
@@ -234,11 +236,8 @@
     updateLegend(data, member, identity, rim);
 
     ui.panel.setAttribute('aria-labelledby', 'csl-tab-' + view);
-    ui.tabs.forEach(tab => {
-      const on = tab.dataset.view === view;
-      tab.setAttribute('aria-selected', String(on));
-      tab.tabIndex = on ? 0 : -1;
-    });
+    frame.view = view;
+    if (frame.open) render(frame);
     ui.scenario.value.textContent = familiar ? badges[values.key][0] : missions[values.key].label;
     ui.state.dataset.state = familiar ? rim : data.state;
     changeText(ui.state, status);
@@ -306,34 +305,6 @@
     ui.scenario.summary.focus({preventScroll: true});
   }
 
-  function buildHeader() {
-    const header = el('header', 'csl-header');
-    const title = el('h2', '', 'Seal lab');
-    title.id = 'cslTitle';
-    const tabs = el('div', 'csl-tabs');
-    tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', 'Lab preview');
-    ui.tabs = [['mission', 'Mission seal'], ['familiar', 'Familiar badge']].map(([key, label]) => {
-      const tab = button('csl-tab', label, () => setView(key));
-      tab.id = 'csl-tab-' + key;
-      tab.dataset.view = key;
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-controls', 'cslPanel');
-      tabs.append(tab);
-      return tab;
-    });
-    tabs.addEventListener('keydown', event => {
-      const next = {ArrowRight: view === 'mission' ? 1 : 0, ArrowLeft: view === 'mission' ? 1 : 0, Home: 0, End: 1}[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      ui.tabs[next].click();
-      ui.tabs[next].focus();
-    });
-    const close = button('csl-close', '×', () => dialog.close());
-    close.setAttribute('aria-label', 'Close Seal lab');
-    header.append(title, tabs, close);
-    return header;
-  }
   function buildPreview() {
     const figure = el('figure', 'csl-specimen');
     ui.scene = api.svgEl('svg', {class: 'csl-scene', viewBox: '-50 -50 100 100', role: 'img'});
@@ -463,10 +434,6 @@
     return ui.legend.node;
   }
   function build() {
-    dialog = el('dialog', 'csl-dialog');
-    dialog.id = 'covenSealLab';
-    dialog.setAttribute('aria-labelledby', 'cslTitle');
-    const header = buildHeader();
     ui.panel = el('section', 'csl-panel');
     ui.panel.id = 'cslPanel';
     ui.panel.setAttribute('role', 'tabpanel');
@@ -491,37 +458,40 @@
     ui.memberSummary = el('p', 'csl-member-summary');
     inspect.append(reading, metrics, buildMembers(), ui.memberSummary, buildScenario(), buildAdjustment(), buildLegend());
     ui.panel.append(buildPreview(), inspect);
-    dialog.append(header, ui.panel);
-    document.body.append(dialog);
-
-    dialog.addEventListener('keydown', event => {
-      if (event.key === 'Escape') event.stopPropagation();
-    });
-    dialog.addEventListener('close', () => {
-      document.body.classList.remove('csl-open');
-      if (opener?.isConnected) opener.focus({preventScroll: true});
-      opener = null;
-    });
+    frame.panel = ui.panel;
+    const host = el('div');
+    host.id = 'sealLabHost';
+    document.body.append(host);
+    render = window.CompassUI.sealLab(host);
     refresh();
+  }
+  function close() {
+    if (!frame.open) return;
+    frame.open = false;
+    render(frame);
+    window.CovenMobileUI?.sync();
+    if (opener?.isConnected) opener.focus({preventScroll: true});
+    opener = null;
   }
 
   function mount(renderer) {
-    if (dialog) return;
+    if (render) return;
     api = renderer;
     preset('mission', 'active');
     preset('familiar', 'working');
     build();
   }
   function open(invoker) {
-    if (!dialog || dialog.open) return;
+    if (!render || frame.open) return;
     opener = invoker || document.activeElement;
     selectedPart = null;
     for (const part of [ui.scenario, ui.adjust, ui.legend]) part.node.open = false;
-    dialog.showModal();
-    document.body.classList.add('csl-open');
+    frame.open = true;
+    render(frame);
+    window.CovenMobileUI?.sync();
     refresh();
     ui.inspect.scrollTop = 0;
-    ui.tabs.find(tab => tab.dataset.view === view).focus({preventScroll: true});
+    document.getElementById('csl-tab-' + view).focus({preventScroll: true});
   }
   window.CovenSealLab = Object.freeze({mount, open});
 })();

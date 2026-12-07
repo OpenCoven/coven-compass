@@ -1,5 +1,5 @@
 import { ArrowRight, Check, Inbox, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useBackdropPress } from "@/lib/backdrop-press";
 import { dialogKeys } from "@/lib/dialog-keys";
 import { cn } from "@/lib/utils";
+import { Slot } from "./slot";
 
 /** What a hover card says about the familiar or the mission behind a link. */
 export type SubjectCard =
@@ -118,16 +119,6 @@ function SubjectHover({ card, onEscape, children }: { card?: SubjectCard; onEsca
       </HoverCardContent>
     </HoverCard>
   );
-}
-
-/** A host for a node the vanilla app built. React never reconciles what it did not create. */
-function Slot({ id, node }: { id: string; node: HTMLElement | null }) {
-  const host = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (node) host.current?.replaceChildren(node);
-    else host.current?.replaceChildren();
-  }, [node]);
-  return <div id={id} ref={host} />;
 }
 
 /**

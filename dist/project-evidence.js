@@ -36,9 +36,12 @@
 
   function mount({getProject, current, scope, queue, familiar}) {
     const $ = id => document.getElementById(id);
-    const summary = $('projectHealthSummary'), trigger = $('viewProjectEvidence'), dialog = $('projectEvidence');
-    const marks = $('projectEvidenceMarks'), blockers = $('projectEvidenceBlockers');
-    const search = $('projectEvidenceSearch');
+    const summary = $('projectHealthSummary'), trigger = $('viewProjectEvidence');
+    // The sheet is an island (ui/src/islands/project-evidence.tsx), in the page only while it is open. This
+    // module draws it from a model and then fills its parts by ID.
+    const model = {open: false, onSearch: () => filterMarks(), onClose: () => close()};
+    const render = window.CompassUI.projectEvidence($('projectEvidenceHost'));
+    let marks, blockers, search;
     const node = (tag, text) => { const el = document.createElement(tag); if (text != null) el.textContent = text; return el; };
     const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
     let pointed = '', openKey = '', opener, previousProject, previousSnapshot, dialogSnapshot, lastScope;
@@ -52,13 +55,12 @@
         row.hidden = !terms.every(term => row.textContent.toLowerCase().includes(term));
         if (!row.hidden) visible++;
       }
-      search.parentElement.hidden = !marks.children.length;
+      $('projectEvidenceTools').hidden = !marks.children.length;
       set($('projectEvidenceResult'), search.value.trim() ? visible + ' matching' : '');
       const empty = $('projectEvidenceNoMarks');
       empty.hidden = visible > 0;
       set(empty, marks.children.length ? 'No agents match your search.' : 'No agent marks in the available records.');
     }
-    search.addEventListener('input', filterMarks);
     function drawMarks(project) {
       const world = project.world;
       const existing = new Map(Array.from(marks.children, row => [row.dataset.markId, row]));
@@ -155,7 +157,7 @@
       if (lastScope !== nextScope) pointed = '';
       lastScope = nextScope;
       if (preferred && nextScope === 'coven') pointed = preferred;
-      if (dialog.open) {
+      if (model.open) {
         const shown = getProject(openKey);
         if (!shown) close();
         else {
@@ -182,25 +184,23 @@
       $('summary').title = [snapshot.health, snapshot.blocker].filter(Boolean).join(' · ');
     }
     function close() {
-      dialog.close();
+      if (!model.open) return;
+      model.open = false; render(model);
+      window.CovenMobileUI?.sync();
       const target = opener?.isConnected ? opener : opener?.dataset.id === 'cs-evidence' && document.querySelector('[data-id="cs-evidence"]');
       (target || trigger).focus({preventScroll:true});
     }
     function open(project, from) {
       opener = from; openKey = project.key;
-      search.value = '';
-      $('projectEvidenceBrowser').open = false;
-      marks.replaceChildren();
-      blockers.replaceChildren();
+      // A fresh sheet each time: an empty search, the agent list closed, nothing scrolled.
+      if (model.open) { model.open = false; render(model); }
+      model.open = true; render(model);
+      window.CovenMobileUI?.sync();
+      marks = $('projectEvidenceMarks'); blockers = $('projectEvidenceBlockers'); search = $('projectEvidenceSearch');
       drawDialog(project, summarize(project, queue));
-      dialog.showModal();
-      dialog.querySelector('.project-evidence-body').scrollTop = 0;
       $('closeProjectEvidence').focus({preventScroll:true});
     }
     trigger.onclick = () => open(chosen(), trigger);
-    $('closeProjectEvidence').onclick = close;
-    dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-    dialog.addEventListener('keydown', event => event.stopPropagation());
     update();
     return {update, open};
   }
