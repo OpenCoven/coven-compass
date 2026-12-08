@@ -1,5 +1,5 @@
 #familiarRelationships {
-  position: absolute; z-index: 10; left: 10px; bottom: 66px; width: min(21rem, calc(100% - 20px));
+  position: absolute; z-index: var(--layer-relationships); left: 10px; bottom: 66px; width: min(21rem, calc(100% - 20px));
   box-sizing: border-box; max-height: min(21rem, calc(100% - 80px)); overflow: auto; overscroll-behavior: contain;
   padding: .7rem .85rem; border: 1px solid var(--border-strong); border-inline-start: 3px solid var(--relationship-hue);
   border-radius: 8px; background: var(--card); color: var(--foreground); text-align: left; pointer-events: auto;
