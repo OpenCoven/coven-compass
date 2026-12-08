@@ -76,6 +76,7 @@ export const SCRIPTS = {
   'projection-page-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'mission-editor-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'mission-header-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'accessibility-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'reader-views-qa.mjs': {engines: ENGINES, parser: 'node-test', modes: ['desktop', 'portrait', 'landscape'],
     jobs: (c, e, mode) => [[c.url, e, mode, c.shots(), c.result('timings.json'), c.revision]]},
   'replay-bookmark-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},

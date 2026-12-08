@@ -59,7 +59,6 @@
   --layer-phone-sheet:100;  /* the phone's sheets, in the order they were opened */
   --layer-portals:200;      /* island dialogs, sheets, popovers and tooltips */
 }
-@media (prefers-contrast:more){:root{--border:rgba(255,255,255,.22);--border-strong:rgba(255,255,255,.36);--muted-foreground:#C9C8D2;--subtle:#A6A5B1}}
 /* Element resets sit in the lowest cascade layer so the shadcn/ui islands' Tailwind utilities (ui/src/islands/islands.css,
    same layer order) can override them. Every other rule here stays unlayered and so still beats both. */
 @layer compass-base,theme,base,components,utilities;
@@ -692,6 +691,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .empty{inset:auto;left:14px;top:10px;z-index:2;width:min(calc(336px * var(--fs,1)),calc(100% - 28px));display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;text-align:left;
   border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
   -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:var(--shadow-pop);animation:drop .24s cubic-bezier(.2,.8,.2,1);transform-origin:top left}
+@media (prefers-reduced-motion:reduce){.empty{animation:none}}
 .empty h2.hd-t{font-family:var(--f-body);font-weight:500;font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));letter-spacing:-.01em}
 .empty p.em-lede{max-width:none;padding:0 14px 12px;font-size:calc(13px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .em-steps{margin:0;padding:4px 14px;list-style:none;border-top:1px solid var(--border)}
@@ -1290,6 +1290,11 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 /* ================= graphite: neutral dark greys for every surface; lavender only where it means Psyche, the ward or an action ================= */
 :root{--background:#070708;--card:#101011;--card-raised:#161617;--popover:rgba(21,21,22,.94);--disc-hi:#1C1C1E;--disc-lo:#121213;--well:#09090A;--surface-hi:#161617;--surface-lo:#0E0E0F;
   --wall-face:rgba(255,255,255,.028);--wall-top:rgba(255,255,255,.07);--foreground:#EDEDEF;--muted-foreground:#A5A5AB;--subtle:#808087;--primary-soft:rgba(179,170,235,.1);--glow:rgba(179,170,235,.2)}
+/* More contrast. This rule stays after every :root block that sets one of its tokens (the one above included): they
+   are equally specific, so the last one wins, and placed before them it never applied. It covers the time before the
+   chrome loads and a page without it. With the chrome, body.atlas-enhanced sets these tokens again, nearer to every
+   element than :root, and the more-contrast rule in atlas.css is the one that applies. tests/contrast-preference.test.cjs. */
+@media (prefers-contrast:more){:root{--border:rgba(255,255,255,.22);--border-strong:rgba(255,255,255,.36);--muted-foreground:#C9C8D2;--subtle:#A6A5B1}}
 .tg[aria-pressed="true"]{background:rgba(255,255,255,.08)}
 
 /* ================= familiar editor: rows that show their value and open to change it ================= */

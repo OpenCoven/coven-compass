@@ -84,7 +84,7 @@ function Shortcut({ keys, children }: { keys: string[]; children: ReactNode }) {
   return (
     <div className="kz-k flex min-h-10 items-center gap-1 border-b border-white/[0.05] py-1.5 text-muted-foreground">
       {keys.map(key => (
-        <Kbd key={key} className="h-[22px] min-w-[22px] rounded-[5px] bg-white/[0.06] px-1.5 font-mono text-[11px] text-foreground ring-1 ring-white/[0.08] ring-inset">
+        <Kbd key={key} className="h-[22px] min-w-[22px] rounded-[5px] bg-white/[0.06] px-1.5 font-mono text-[calc(11px*var(--fs,1))] text-foreground ring-1 ring-white/[0.08] ring-inset">
           {key}
         </Kbd>
       ))}
@@ -145,7 +145,7 @@ export function MapKey({ model }: { model: MapKeyModel | null }) {
                   id={"key-tab-" + topic}
                   aria-controls={"key-panel-" + topic}
                   onKeyDown={onTabKey(index)}
-                  className={cn("h-11 min-w-0 rounded-none px-0.5 text-[13px] font-medium text-muted-foreground after:bottom-0! after:bg-primary data-[state=active]:text-foreground data-[state=active]:after:opacity-100", plainFocus)}
+                  className={cn("h-11 min-w-0 rounded-none px-0.5 text-[calc(13px*var(--fs,1))] font-medium text-muted-foreground after:bottom-0! after:bg-primary data-[state=active]:text-foreground data-[state=active]:after:opacity-100", plainFocus)}
                 >
                   {label}
                 </TabsTrigger>

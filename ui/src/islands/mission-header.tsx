@@ -62,7 +62,7 @@ export function MissionHeader({ model }: { model: MissionHeaderModel | null }) {
       <div className={cn("mission-identity", back.results && "search-return")}>
         <span className={kit}>
           {back.results ? (
-            <Button type="button" variant="ghost" size="sm" data-focus="mission-back" aria-label={back.label} title={back.label} onClick={model.onBack} className={cn("h-7 shrink-0 gap-1 justify-self-start px-2 text-[13px] text-muted-foreground hover:text-foreground compact:h-11", plainFocus)}>
+            <Button type="button" variant="ghost" size="sm" data-focus="mission-back" aria-label={back.label} title={back.label} onClick={model.onBack} className={cn("h-7 shrink-0 gap-1 justify-self-start px-2 text-[calc(13px*var(--fs,1))] text-muted-foreground hover:text-foreground compact:h-11", plainFocus)}>
               <ArrowLeft aria-hidden />
               Results
             </Button>
@@ -99,7 +99,7 @@ export function MissionHeader({ model }: { model: MissionHeaderModel | null }) {
             >
               <ChevronLeft aria-hidden />
             </Action>
-            <span aria-hidden className="text-center text-[10px] leading-[1.4] text-muted-foreground">{stepper.position}</span>
+            <span aria-hidden className="text-center text-[calc(10px*var(--fs,1))] leading-[1.4] text-muted-foreground">{stepper.position}</span>
             <Action
               focus="next-mission"
               label="Next mission"
@@ -139,7 +139,7 @@ export function MissionHeader({ model }: { model: MissionHeaderModel | null }) {
             >
               {tab.label}
               {tab.count === undefined ? null : (
-                <Badge variant="secondary" className="council-count h-4 min-w-4 rounded-sm px-1 text-[10px] font-normal text-muted-foreground tabular-nums">{tab.count}</Badge>
+                <Badge variant="secondary" className="council-count h-[calc(16px*var(--fs,1))] min-w-[calc(16px*var(--fs,1))] rounded-sm px-1 py-0 text-[calc(10px*var(--fs,1))] leading-none font-normal text-muted-foreground tabular-nums">{tab.count}</Badge>
               )}
             </TabsTrigger>
             );

@@ -21,7 +21,7 @@ const empty: ApprovalBarModel = { approver: "", title: "", user: "", device: "" 
 export function ApprovalBar({ model }: { model: ApprovalBarModel | null }) {
   const { approver, title, user, device } = model ?? empty;
   return (
-    <span className="compass-ui grid w-full grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-2.5 gap-y-px text-[13px] leading-[1.3] @min-[420px]/approval:grid-cols-[1.5rem_minmax(0,max-content)_minmax(0,1fr)] @min-[650px]/approval:grid-cols-[1.5rem_minmax(0,max-content)_minmax(0,1fr)_auto_1rem] landscape-strip:grid-cols-[1.5rem_minmax(0,max-content)_minmax(0,1fr)]">
+    <span className="compass-ui grid w-full grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-2.5 gap-y-px text-[calc(13px*var(--fs,1))] leading-[1.3] @min-[420px]/approval:grid-cols-[1.5rem_minmax(0,max-content)_minmax(0,1fr)] @min-[650px]/approval:grid-cols-[1.5rem_minmax(0,max-content)_minmax(0,1fr)_auto_1rem] landscape-strip:grid-cols-[1.5rem_minmax(0,max-content)_minmax(0,1fr)]">
       <span className="row-span-3 grid size-6 place-items-center rounded-md bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset @min-[420px]/approval:row-span-2 @min-[650px]/approval:row-span-1 landscape-strip:row-span-2">
         <svg className="approval-lock size-[15px]" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2" />
@@ -33,7 +33,7 @@ export function ApprovalBar({ model }: { model: ApprovalBarModel | null }) {
         Awaiting approval<span id="approvalPriorityApprover" className="font-medium text-muted-foreground">{approver ? " · " + approver : ""}</span>
       </strong>
       <span id="approvalPriorityTitle" className="truncate text-foreground/90">{title}</span>
-      <span className="approval-identity flex min-w-0 gap-x-2 text-[11px] leading-[1.3] text-muted-foreground @min-[420px]/approval:col-span-2 @min-[420px]/approval:text-xs @min-[650px]/approval:col-span-1 @min-[650px]/approval:justify-end landscape-strip:col-span-2 landscape-strip:justify-start">
+      <span className="approval-identity flex min-w-0 gap-x-2 text-[calc(11px*var(--fs,1))] leading-[1.3] text-muted-foreground @min-[420px]/approval:col-span-2 @min-[420px]/approval:text-xs @min-[650px]/approval:col-span-1 @min-[650px]/approval:justify-end landscape-strip:col-span-2 landscape-strip:justify-start">
         <span id="approvalPriorityUser" className="truncate">{"User: " + user}</span>
         <span id="approvalPriorityDevice" className="truncate">{"Device: " + device}</span>
       </span>

@@ -260,19 +260,25 @@
     const mobileQuery = matchMedia('(max-width: 759px)');
     function placeControl() {
       const mobileScope = document.getElementById('atlasMobileMap');
-      if (mobileScope && mobileScope.textContent !== 'Coven') {
-        mobileScope.textContent = 'Coven';
+      // Every dock item is an icon and a label (reader-views.css). The icons are the ones the islands use for the
+      // same things: Castle for a project (left rail), Target for missions (header).
+      const dockItem = (control, name, icon) => {
+        const glyph = node('span', 'reader-mobile-tool-icon');
+        glyph.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
+        control.replaceChildren(glyph, node('span', 'reader-mobile-tool-label', name));
+      };
+      const projectIcon = '<path d="M10 5V3"/><path d="M14 5V3"/><path d="M15 21v-3a3 3 0 0 0-6 0v3"/><path d="M18 3v8"/><path d="M18 5H6"/><path d="M22 11H2"/><path d="M22 9v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9"/><path d="M6 3v8"/>';
+      if (mobileScope && !mobileScope.querySelector('.reader-mobile-tool-icon')) {
+        dockItem(mobileScope, 'Coven', '<path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/>');
         mobileScope.setAttribute('aria-label', 'Show Coven scope');
         const tools = [
-          ['atlasMobileMissions', 'Missions', 'M4 4h12v12H4zm3 4h6m-6 4h6'],
-          ['atlasMobileActivity', 'Activity', 'M2 10h4l2-6 3 12 2-6h5'],
-          ['atlasMobileView', 'Camera', 'M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4']
+          ['atlasMobileMissions', 'Missions', '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'],
+          ['atlasMobileActivity', 'Activity', '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>'],
+          ['atlasMobileView', 'Camera', '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>']
         ];
-        for (const [id, name, path] of tools) {
+        for (const [id, name, icon] of tools) {
           const control = document.getElementById(id);
-          const glyph = node('span', 'reader-mobile-tool-icon');
-          glyph.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + path + '"/></svg>';
-          control.replaceChildren(glyph, node('span', 'reader-mobile-tool-label', name));
+          dockItem(control, name, icon);
           control.title = name;
         }
       }
@@ -281,6 +287,7 @@
         if (!project) {
           project = button('', 'Project', () => document.getElementById('atlasProject').click());
           project.id = 'readerMobileProject';
+          dockItem(project, 'Project', projectIcon);
           mobileScope.after(project);
         }
         const isCoven = api.state().scope === 'coven';

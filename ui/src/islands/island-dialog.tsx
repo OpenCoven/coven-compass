@@ -95,7 +95,7 @@ export function IslandDialog({
           {body}
         </DrawerContent>
       ) : drawn === "sheet" ? (
-        <SheetContent {...content} side="right" showCloseButton={false} className={cn(surface, "border-white/[0.08] shadow-[0_0_64px_-12px_rgb(0_0_0/0.7)]", className)}>
+        <SheetContent {...content} side="right" showCloseButton={false} className={cn(surface, "border-white/[0.08] pr-[env(safe-area-inset-right)] shadow-[0_0_64px_-12px_rgb(0_0_0/0.7)]", className)}>
           {body}
         </SheetContent>
       ) : (

@@ -17,7 +17,7 @@ export type ProjectEvidenceModel = {
 
 const closed: ProjectEvidenceModel = { open: false, onSearch: () => {}, onClose: () => {} };
 const raised = "gap-0.5 rounded-xl border-0 bg-card px-4 py-3 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_1px_2px_0_rgb(0_0_0/0.3)] ring-1 ring-white/[0.06]";
-const eyebrow = "text-[10.5px] font-medium tracking-[0.08em] text-subtle uppercase";
+const eyebrow = "text-[calc(10.5px*var(--fs,1))] font-medium tracking-[0.08em] text-subtle uppercase";
 // The app's dialogs mark keyboard focus with its own outline (dist/modal-surfaces.css), on island controls too.
 const plainFocus = "focus-visible:border-transparent focus-visible:ring-0";
 
