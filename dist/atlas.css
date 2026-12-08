@@ -288,20 +288,10 @@ body.atlas-enhanced .inspect .mission-title { margin: 0; font-family: var(--f-bo
 body.atlas-enhanced .inspect .i-head { align-items: flex-start; }
 body.atlas-enhanced .inspect .i-head .btn { flex: none; }
 body.atlas-enhanced .mission-context { margin: 0; color: var(--subtle); font-size: 11px; line-height: 1.5; }
-body.atlas-enhanced .mission-return,
-body.atlas-enhanced .mission-stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+body.atlas-enhanced .mission-return { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 body.atlas-enhanced .mission-return { flex-wrap: wrap; }
-body.atlas-enhanced .mission-return button,
-body.atlas-enhanced .mission-stepper button { min-height: 34px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; background: #1d1b23; color: #d2cae4; font-size: 11px; line-height: 1.35; }
-body.atlas-enhanced .mission-return button:hover,
-body.atlas-enhanced .mission-stepper button:hover { border-color: rgba(179, 170, 235, .35); background: #272230; }
-body.atlas-enhanced .mission-stepper { border-top: 1px solid var(--border); padding-top: 12px; }
-body.atlas-enhanced .mission-stepper > span,
-body.atlas-enhanced .mission-stepper > small { color: var(--subtle); font-size: 10px; line-height: 1.4; text-align: center; font-variant-numeric: tabular-nums; }
-body.atlas-enhanced .mission-stepper button:disabled { opacity: .38; cursor: default; }
-body.atlas-enhanced .inspect .i-view { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-self: stretch; flex: none; }
-body.atlas-enhanced .inspect .i-view button { min-width: 0; min-height: 36px; padding: 5px 4px; font-size: 12px; }
-body.atlas-enhanced .inspect .i-view button[aria-selected="true"] { border-color: rgba(179, 170, 235, .3); background: #2c2637; color: #e7e0f5; box-shadow: none; }
+body.atlas-enhanced .mission-return button { min-height: 34px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; background: #1d1b23; color: #d2cae4; font-size: 11px; line-height: 1.35; }
+body.atlas-enhanced .mission-return button:hover { border-color: rgba(179, 170, 235, .35); background: #272230; }
 body.atlas-enhanced .inspect [role="tabpanel"] { min-width: 0; }
 body.atlas-enhanced .inspect [role="tabpanel"]:focus-visible { outline-offset: 5px; }
 body.atlas-enhanced .empty { top: 76px; max-height: calc(100% - 152px); }
@@ -340,7 +330,6 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced #atlasZoomOut,
   body.atlas-enhanced #atlasZoomIn { font-size: 20px; font-weight: 400; }
   body.atlas-enhanced #atlasZoomIn { margin-right: 3px; }
-  body.atlas-enhanced .inspect .i-view button { min-height: 44px; }
 }
 
 @media (max-width: 1100px), (pointer: coarse) {
@@ -367,10 +356,7 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .hud { top: 128px; left: 10px; width: min(320px, calc(100% - 20px)); }
   body.atlas-enhanced .manifest { top: 128px; bottom: 158px; }
   body.atlas-enhanced .inspect { position: fixed; z-index: 50; top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(760px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: min(780px, calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px)))); padding: 14px 16px 18px; border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); }
-  body.atlas-enhanced .inspect .i-view button,
-  body.atlas-enhanced .mission-return button,
-  body.atlas-enhanced .mission-stepper button { min-height: 44px; }
-  body.atlas-enhanced .inspect .i-view { position: sticky; top: 56px; z-index: 3; background: #17171c; box-shadow: 0 5px 0 #17171c; }
+  body.atlas-enhanced .mission-return button { min-height: 44px; }
   body.atlas-enhanced .inspect .i-head { position: sticky; top: -14px; z-index: 4; flex: none; min-height: 70px; height: 70px; margin: -1px -4px 0; padding: 5px 4px; background: #17171c; box-shadow: 0 5px 0 #17171c; }
   body.atlas-enhanced .inspect .i-head .who { align-self: center; }
   body.atlas-enhanced .inspect .mission-title { display: block; white-space: normal; }
@@ -869,11 +855,12 @@ body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .mission-captions:not
   #mission-section[aria-labelledby="mission-tab-tasks"] button.dot { width: 44px; height: 44px; }
 }
 
-/* Three inspector rows: identity, activity/navigation, and sections. */
+/* Three inspector rows: identity, activity/navigation, and sections. The header is an island
+   (ui/src/islands/mission-header.tsx): it draws the buttons, the stepper and the tabs; the rows' layout,
+   the title, the state and the counts are styled here. */
 body.atlas-enhanced .inspect .mission-header { display: grid; gap: 2px; min-width: 0; flex: none; }
 .mission-identity, .mission-path, .mission-activity { display: flex; align-items: center; min-width: 0; gap: 5px; }
 .mission-path { flex: 1; gap: 6px; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
-.mission-identity > button { flex: none; }
 
 body.atlas-enhanced .mission-path > * { flex: none; }
 body.atlas-enhanced .mission-path .mission-context { color: var(--muted-foreground); }
@@ -884,13 +871,8 @@ body.atlas-enhanced .mission-header .i-counts { display: flex; align-items: base
 body.atlas-enhanced .mission-header .i-counts div { flex: none; flex-direction: row-reverse; align-items: baseline; gap: 3px; padding: 0; border: 0; }
 body.atlas-enhanced .mission-header .i-counts dd { font-size: calc(13px * var(--fs,1)); }
 body.atlas-enhanced .mission-header .i-counts dt { font-size: calc(11px * var(--fs,1)); white-space: nowrap; color: var(--muted-foreground); }
-body.atlas-enhanced .mission-header .mission-stepper { flex: none; border: 0; padding: 0; gap: 3px; }
-body.atlas-enhanced .mission-header .mission-stepper button { min-width: 26px; padding: 0 5px; font-size: 17px; }
-body.atlas-enhanced .mission-header .i-view { position: static; box-shadow: none; }
-.council-count { margin-inline-start: 4px; color: var(--muted-foreground); font-size: .85em; font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px), (pointer: coarse) {
   body.atlas-enhanced .inspect .mission-header { position: sticky; top: -14px; z-index: 4; background: #17171c; padding-block: 3px 5px; gap: 2px; }
-  body.atlas-enhanced .mission-header :is(.mission-identity, .mission-stepper) button { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 359px) {
@@ -941,22 +923,6 @@ body.atlas-enhanced.atlas-adaptive-mobile #inspect {
   box-sizing: border-box; border-radius: 0; border-width: 0 1px 0 0;
   padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
-body.atlas-enhanced .mission-header :is(.mission-identity, .mission-stepper) button {
-  background: transparent; border-color: transparent; box-shadow: none; color: var(--muted-foreground);
-}
-body.atlas-enhanced .mission-header :is(.mission-identity, .mission-stepper) button:enabled:hover {
-  color: var(--foreground); background: var(--card-raised);
-}
-body.atlas-enhanced .mission-header .i-view {
-  gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--background);
-}
-body.atlas-enhanced .mission-header .i-view button {
-  border: 1px solid transparent; border-radius: 5px; background: transparent; box-shadow: none;
-}
-body.atlas-enhanced .mission-header .i-view button[aria-selected="true"] {
-  color: var(--foreground); background: #35323e; border-color: #56505f; box-shadow: inset 0 1px rgba(255,255,255,.07);
-}
-body.atlas-enhanced .mission-header .i-view button:hover { color: var(--foreground); }
 body.atlas-enhanced .mission-path .mission-context { font-size: calc(11px * var(--fs,1)); }
 @media (max-width: 359px) {
   .mission-path { display: grid; grid-template-columns: minmax(max-content, 1fr); align-content: center; gap: 0; }
@@ -1582,20 +1548,6 @@ body.atlas-enhanced .mission-header .mission-path {
 body.atlas-enhanced .mission-header .mission-context { letter-spacing: .02em; }
 .mission-header .mission-activity { flex-wrap: wrap; gap: 4px 8px; }
 body.atlas-enhanced .mission-header .i-counts { flex-wrap: wrap; column-gap: 10px; }
-.mission-header .mission-stepper { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-body.atlas-enhanced .mission-header .i-view { padding: 0; gap: 0; background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
-body.atlas-enhanced .mission-header .i-view button {
-  position: relative; min-height: 32px; border: 0; border-radius: 0;
-}
-body.atlas-enhanced .mission-header .i-view button[aria-selected="true"]::after {
-  content: ''; position: absolute; inset: auto 20% -1px; height: 2px; background: var(--primary); border-radius: 2px;
-}
-@media (min-width: 1101px) and (pointer: fine) {
-  body.atlas-enhanced .mission-header .mission-stepper button { min-height: 26px; }
-}
-body.atlas-enhanced.atlas-adaptive-mobile .mission-header .i-view button { min-height: 44px; }
-body.atlas-enhanced .mission-header .i-view button[aria-selected="true"] { background: transparent; color: var(--foreground); border: 0; box-shadow: none; }
-.mission-header .council-count { display: inline-block; padding: 0 .35em; border-radius: .4em; background: var(--card-raised); font-variant-numeric: tabular-nums; }
 
 /* The overview is a single viewport. The measured mobile dock reserves its own
    row while the map takes the remaining space, including after rotation. */
@@ -1707,9 +1659,6 @@ body.atlas-enhanced .inspect .mission-path .mission-word { display: inline; whit
 
 .mission-identity.search-return {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
-}
-.mission-identity.search-return [data-focus="mission-back"] {
-  width: auto; justify-self: start; padding-inline: 8px; color: var(--primary-hi); font-size: 13px;
 }
 .mission-identity.search-return .mission-path { grid-column: 1 / -1; grid-row: 2; }
 

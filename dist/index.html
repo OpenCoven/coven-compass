@@ -461,7 +461,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 @media (prefers-reduced-motion:reduce){.inspect,.ask-pop{animation:none}}
 
 /* ================= side panel views: by council, by task, by agent ================= */
-.i-view{align-self:flex-start}
 .i-task .t .tname{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));color:var(--foreground);white-space:normal}
 .tname .avatar{width:18px;height:18px}
 .i-task .t .tname em{font-style:normal;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
@@ -4278,6 +4277,14 @@ const missionHistory = window.CovenHistoryView({
     $('inspect').querySelector('[data-focus="mission-history"]')?.focus();
   },
 });
+// The inspector's header island: one host and one renderer, made on first use and kept across redraws.
+function missionHeaderIsland() {
+  if (!missionHeaderIsland.island) {
+    const host = html('header', 'mission-header');
+    missionHeaderIsland.island = {host, render: window.CompassUI.missionHeader(host)};
+  }
+  return missionHeaderIsland.island;
+}
 let panelView = store.get('coven-compass-panel');
 if (!['brief', 'council', 'tasks', 'agents'].includes(panelView)) panelView = 'brief';
 function syncInspect(force) {
@@ -4303,21 +4310,18 @@ function syncInspect(force) {
     const previousScroll = sameView ? box.scrollTop : 0;
     const previousFocus = sameView && box.contains(document.activeElement) ? document.activeElement.dataset.focus || document.activeElement.id : null;
     box.dataset.selection = identity;
-    insp.sig = sig; box.textContent = ''; insp.dots = new Map(); insp.taskSummaries = []; box.style.setProperty('--hue', c.fam ? fam(c.fam).hue : 'var(--primary)');
+    // The header is an island that stays in the page across redraws, so a press on one of its tabs or buttons
+    // is not lost with the element under it. Everything after it is rebuilt.
+    const header = missionHeaderIsland();
+    if (header.host.parentNode === box) while (box.lastChild !== header.host) box.lastChild.remove();
+    else box.replaceChildren(header.host);
+    insp.sig = sig; insp.dots = new Map(); insp.taskSummaries = []; box.style.setProperty('--hue', c.fam ? fam(c.fam).hue : 'var(--primary)');
     box.hidden = false;
     box.setAttribute('aria-label', c.fam ? fam(c.fam).name + ' on ' + M.name : M.name + ' mission details');
     box.setAttribute('aria-labelledby', 'missionDetailTitle'); box.tabIndex = -1;
-    const header = html('header', 'mission-header');
-    const head = html('div', 'mission-identity');
     const context = setMissionName(html('span', 'mission-context'), active + (c.fam ? ' / ' + M.name : ''));
     context.prepend(html('span', 'sr-only', 'Coven / '));
-    const back = html('button', 'btn x', '←'); back.type = 'button'; back.dataset.focus = 'mission-back';
-    back.title = c.fam ? 'Back to mission' : review?.directory ? 'Back to search results' : c.directMapDetail ? 'Back to map' : 'All missions';
-    if (review?.directory && !c.fam) {
-      head.classList.add('search-return');
-      back.textContent = '← Results';
-    }
-    back.setAttribute('aria-label', back.title);
+    const back = {label: c.fam ? 'Back to mission' : review?.directory ? 'Back to search results' : c.directMapDetail ? 'Back to map' : 'All missions', results: !!review?.directory && !c.fam};
     const title = setMissionName(html('h2', 'mission-title'), c.fam ? fam(c.fam).name : M.name);
     title.id = 'missionDetailTitle'; title.tabIndex = -1;
     const role = c.fam ? fam(c.fam).role : 'Mission details';
@@ -4325,69 +4329,37 @@ function syncInspect(force) {
     const path = html('div', 'mission-path');
     path.title = context.textContent + ' / ' + title.textContent + ' · ' + role;
     path.append(context, title);
-    back.addEventListener('click', () => {
-      if (c.fam) select(M.id, null, 'side');
-      else if (c.missionBrowserOrigin || c.directMapDetail) closeMissionDetails();
-      else if (window.CovenAtlas) window.CovenAtlas.openMissions(true);
-    });
-    const toCard = html('button', 'btn x'); toCard.type = 'button'; toCard.innerHTML = ICON.card; toCard.setAttribute('aria-label', 'Show card');
-    toCard.title = 'Show card'; toCard.dataset.focus = 'show-card';
-    toCard.addEventListener('click', () => select(c.sel, c.fam, 'card', {review: c.missionBrowserOrigin}));
-    const close = xBtn('Close details', closeMissionDetails); close.dataset.focus = 'close-details';
-    close.title = 'Close details';
-    head.append(back, path, toCard, close);
     const position = missionOrder.findIndex(m => m.id === M.id && (!review || m.project === active));
-    const stepper = html('div', 'mission-stepper');
-    const previous = html('button', 'btn sm', '‹'), next = html('button', 'btn sm', '›');
-    previous.type = next.type = 'button'; previous.disabled = position <= 0; next.disabled = position >= missionOrder.length - 1;
-    previous.dataset.focus = 'previous-mission'; next.dataset.focus = 'next-mission';
-    previous.setAttribute('aria-label', 'Previous mission'); next.setAttribute('aria-label', 'Next mission');
-    if (!previous.disabled) previous.setAttribute('aria-description', missionOrder[position - 1].name);
-    if (!next.disabled) next.setAttribute('aria-description', missionOrder[position + 1].name);
-    previous.title = previous.disabled ? 'Previous mission' : 'Previous mission · ' + missionOrder[position - 1].name;
-    next.title = next.disabled ? 'Next mission' : 'Next mission · ' + missionOrder[position + 1].name;
     const stepTo = target => {
       if (review) atlasOpenMission(target.project, target.id, 'side', review);
       else select(target.id, null, 'side');
     };
-    previous.addEventListener('click', () => stepTo(missionOrder[position - 1]));
-    next.addEventListener('click', () => stepTo(missionOrder[position + 1]));
-    const positionLabel = html('span', '', (position + 1) + ' / ' + missionOrder.length);
-    stepper.setAttribute('role', 'group');
     const reviewPosition = 'Mission ' + (position + 1) + ' of ' + missionOrder.length;
-    stepper.setAttribute('aria-label', reviewPosition);
     if (review) title.setAttribute('aria-description', role + '. ' + reviewPosition);
-    positionLabel.setAttribute('aria-hidden', 'true');
-    stepper.append(previous, positionLabel, next);
     const counts = html('dl', 'i-counts'); insp.nums = {};
     ['gate', 'work', 'idle'].forEach(st => { const d = html('div', st), dd = html('dd'); insp.nums[st] = dd; d.append(html('dt', null, STATE[st]), dd); counts.appendChild(d); });
-    const seg = html('div', 'seg i-view'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Mission sections');
-    [['brief', 'Brief'], ['council', c.fam ? 'Councils' : 'Council'], ['tasks', 'Tasks'], ['agents', 'Agents']].forEach(([v, label]) => {
-      const b = html('button', null, label); b.type = 'button'; b.id = 'mission-tab-' + v; b.dataset.focus = b.id;
-      if (v === 'council' && !c.ownerMission) {
-        const n = c.fam ? seats.length : M.seats.length;
-        b.appendChild(html('span', 'council-count', String(n)));
-        b.title = c.fam ? fam(c.fam).role + ' · ' + plural(n, 'council') : 'Council of ' + n;
-      }
-      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(panelView === v)); b.setAttribute('aria-pressed', String(panelView === v));
-      b.setAttribute('aria-controls', 'mission-section'); b.tabIndex = panelView === v ? 0 : -1;
-      b.addEventListener('click', () => { panelView = v; store.set('coven-compass-panel', v); syncInspect(true); atlasWriteRoute(true); const nb = $('inspect').querySelector('.i-view [aria-selected="true"]'); if (nb) nb.focus({preventScroll: true}); });
-      seg.appendChild(b);
-    });
-    seg.addEventListener('keydown', ev => {
-      const tabs = [...seg.querySelectorAll('[role="tab"]')], at = tabs.indexOf(document.activeElement);
-      if (at < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
-      ev.preventDefault(); ev.stopPropagation();
-      const target = ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : (at + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-      tabs[target].click();
-    });
+    const councils = c.fam ? seats.length : M.seats.length;
     insp.slot = html('div', 'i-agent'); insp.slot.hidden = true;
-    const activity = html('div', 'mission-activity');
-    if (!c.fam) activity.appendChild(html('span', 'mission-header-state'));
-    activity.appendChild(counts);
-    if (missionOrder.length > 1) activity.appendChild(stepper);
-    header.append(head, activity, seg);
-    box.appendChild(header);
+    // The island draws the controls (shadcn Buttons and Tabs); the title, the state and the counts stay the page's.
+    header.render({
+      back, path, counts, state: c.fam ? null : html('span', 'mission-header-state'), view: panelView,
+      stepper: missionOrder.length > 1 ? {label: reviewPosition, position: (position + 1) + ' / ' + missionOrder.length, previous: missionOrder[position - 1]?.name ?? null, next: missionOrder[position + 1]?.name ?? null} : null,
+      tabs: [['brief', 'Brief'], ['council', c.fam ? 'Councils' : 'Council'], ['tasks', 'Tasks'], ['agents', 'Agents']].map(([value, label]) => value === 'council' && !c.ownerMission
+        ? {value, label, count: String(councils), title: c.fam ? fam(c.fam).role + ' · ' + plural(councils, 'council') : 'Council of ' + councils}
+        : {value, label}),
+      onBack() {
+        if (c.fam) select(M.id, null, 'side');
+        else if (c.missionBrowserOrigin || c.directMapDetail) closeMissionDetails();
+        else if (window.CovenAtlas) window.CovenAtlas.openMissions(true);
+      },
+      onCard: () => select(c.sel, c.fam, 'card', {review: c.missionBrowserOrigin}),
+      onClose: closeMissionDetails,
+      onStep: by => stepTo(missionOrder[position + by]),
+      onView(view) {
+        if (view === panelView) return;
+        panelView = view; store.set('coven-compass-panel', view); syncInspect(true); atlasWriteRoute(true);
+      },
+    });
     if (c.ownerMission?.missionId === M.id && !c.fam) {
       const attempts = html('section', 'retained-attempts');
       attempts.setAttribute('aria-label', 'Retained mission attempts');
