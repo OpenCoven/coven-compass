@@ -5,6 +5,7 @@ import { PortalContainer } from "@/lib/portal";
 import { ApprovalBar, type ApprovalBarModel } from "./approval-bar";
 import { ApprovalDialog, type ApprovalDialogModel } from "./approval-dialog";
 import { MapKey, type MapKeyModel } from "./map-key";
+import { MissionEditor, type MissionEditorModel } from "./mission-editor";
 import { MissionsRail, type MissionsRailModel, ProjectsRail, type ProjectsRailModel } from "./left-rail";
 import { ProjectEvidence, type ProjectEvidenceModel } from "./project-evidence";
 import { ProjectionPage, type ProjectionPageModel } from "./projection-page";
@@ -69,6 +70,7 @@ const CompassUI = {
   mapKey: island<MapKeyModel>(model => overlays(<MapKey model={model} />)),
   projectEvidence: island<ProjectEvidenceModel>(model => overlays(<ProjectEvidence model={model} />)),
   sealLab: island<SealLabModel>(model => overlays(<SealLab model={model} />)),
+  missionEditor: island<MissionEditorModel>(model => overlays(<MissionEditor model={model} />)),
   header: island<WorkspaceHeaderModel>(model => overlays(<WorkspaceHeader model={model} />)),
   viewSwitcher: island<null>(() => overlays(<ViewSwitcher />)),
   projectsRail: island<ProjectsRailModel>(model => <ProjectsRail model={model} />, rail),

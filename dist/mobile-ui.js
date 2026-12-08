@@ -251,8 +251,9 @@
       nativeOpen = !!openNativeDialog();
       syncAdaptiveChrome();
       records.forEach(function (rec) {
-        // A native modal owns its form until the editor returns it to the map.
-        if (!rec.el.closest('dialog[open]')) {
+        // A modal owns its form until the editor returns it to the map: a native dialog, or an island Dialog
+        // (the mission editor, ui/src/islands/mission-editor.tsx).
+        if (!rec.el.closest('dialog[open], [data-slot="dialog-content"]')) {
           if (mobile) portal(rec); else restorePortal(rec);
         }
         var open = rec.el.isConnected && !rec.el.hidden;

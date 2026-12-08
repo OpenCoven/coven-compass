@@ -72,8 +72,11 @@ try {
       }
       assert.equal(await lead.getAttribute('aria-checked'), 'true');
       await activate(loc('#nmCustomize'));
-      const editor = loc('#missionEditor:modal');
+      // The editor is a shadcn Dialog, which `:modal` does not match. The same claim, stated for it: a dialog that
+      // holds focus while the map behind it is hidden from assistive technology and out of the pointer's reach.
+      const editor = loc('#missionEditor[role="dialog"]');
       await editor.waitFor();
+      assert.ok(await editor.evaluate(d => d.contains(document.activeElement) && !!document.getElementById('plan').closest('[aria-hidden="true"]') && document.body.style.pointerEvents === 'none'), 'the expanded editor is modal');
       const bounds = await editor.boundingBox(), submit = await loc('#raise').boundingBox();
       assert.ok(bounds.width >= Math.min(1250, width * .95), 'expanded editor uses the viewport width');
       assert.ok(bounds.height >= Math.min(920, height * .94), 'expanded editor uses the viewport height');

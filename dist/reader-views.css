@@ -41,7 +41,7 @@ body.atlas-enhanced:not([data-reader-display="map"])[data-reader-display] #stage
 }
 body:not([data-reader-display="map"])[data-reader-display] #stage :is(#plan,#notes,#lcard,#pop,.atlas-map-footer),
 body:not([data-reader-display="map"])[data-reader-display] :is(#missionCaptions,#overviewProjectCaption,#leads,#atlasMobileView) { display: none; }
-body:not([data-reader-display="map"])[data-reader-display] #stage > :is(.atlas-sidebar,.atlas-mission-browser,.atlas-notice,#projectForm,#missionEditor,#empty) { pointer-events: auto; }
+body:not([data-reader-display="map"])[data-reader-display] #stage > :is(.atlas-sidebar,.atlas-mission-browser,.atlas-notice,#projectForm,#empty) { pointer-events: auto; }
 body.atlas-enhanced:not([data-reader-display="map"])[data-reader-display] .plan { display: flex; flex-direction: column; }
 body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden])) .reader-workspace { inset-inline-start: calc(var(--inspect-width, 350px) + 12px); }
 .reader-workspace {

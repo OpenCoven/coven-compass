@@ -138,9 +138,9 @@ function domFixture() {
 function formFixture() {
   const f = domFixture(), stage = f.add('div', 'stage'), form = f.add('form', 'empty');
   for (const id of ['emptyX', 'nmLeadL', 'nmTitle', 'raise', 'nmLeadSec', 'nmNameSec', 'nmCriteriaIssues', 'emptyName', 'emptyState', 'nmFoot', 'nmPermissions', 'nmCustomize', 'nmPreview', 'nmBrief']) f.add('button', id, form);
-  const dialog = f.add('dialog', 'missionEditor', stage); dialog.open = false;
-  dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
-  dialog.after = el => stage.appendChild(el); f.$('nmBrief').hidden = true;
+  // The expanded editor is an island; when it collapses the page puts the form back after the island's host.
+  const host = f.add('div', 'missionEditorHost', stage), editor = {model: {open: false, form: null}, render() {}};
+  host.after = el => stage.appendChild(el); f.$('nmBrief').hidden = true;
   const input = f.add('input', 'nmName', form); input.value = 'Draft mission';
   const makeProject = () => ({world: {missions: new Map()}, layout: {ang: new Map()}, composing: false});
   let project = makeProject(), actionable = true;
@@ -157,7 +157,7 @@ function formFixture() {
   };
   const context = load(['setMissionName', 'syncMissionEditor', 'setBriefExpanded', 'drawNew', 'openNew', 'closeNew', 'successOk'], {
     ...f, readerState: null, stage, nm, cz, cur: () => project, active: 'brand', atlasScope: 'project',
-    canAct: () => actionable,
+    canAct: () => actionable, missionEditorIsland: () => editor,
     sc: {far: false}, select() {}, setView() {}, setLead() {}, drawBriefForm() {},
     window: {CovenMobileUI: mobileUI},
   });
