@@ -644,6 +644,20 @@ body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role=
   body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control .reader-mobile-tool-label { grid-column: 1 / -1; grid-row: 2; }
   body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control::after { font-size: 12px; line-height: 16px; }
 }
+@media (min-width: 600px) and (max-width: 759px) {
+  /* A landscape phone gives the dock under half the screen (the grid below), and up to 759px it holds five items
+     (reader-views.css). Side by side their icons and names ran into each other, so they stack as on a portrait
+     phone, at the full label size. :where() keeps these rules no stronger than the portrait ones above. */
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views #readerMobileProject { display: inline-grid; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views :is(button, [role="tab"]) {
+    display: inline-grid; grid-auto-flow: row; justify-items: center; justify-content: center; align-content: center; gap: 3px 1px;
+    padding: 3px 1px;
+  }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control { grid-template-columns: auto auto; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control .reader-mobile-tool-icon { justify-self: end; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control::after { justify-self: start; font-size: 12px; line-height: 16px; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control .reader-mobile-tool-label { grid-column: 1 / -1; grid-row: 2; }
+}
 @media (max-width: 379px) {
   /* Nine items on a narrow phone: the names step down so the longest still fits its item. */
   body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]) { font-size: 9px; }

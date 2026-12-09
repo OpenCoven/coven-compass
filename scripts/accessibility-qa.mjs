@@ -85,11 +85,47 @@ test('the Map key\'s Larger text step resizes island text around it at once', ()
 const cutOff = page => page.evaluate(() => {
   const name = el => el.id ? '#' + el.id : el.tagName.toLowerCase() + '.' + [...el.classList].filter(c => !/[:\[\]/!()]/.test(c)).slice(0, 2).join('.');
   const shown = el => el.getClientRects().length && (!el.checkVisibility || el.checkVisibility()) && getComputedStyle(el).visibility === 'visible';
-  const problems = [];
+  const problems = [], inked = [];
+  // Where an element's own text is drawn: the box of its text nodes, not of the element.
+  const ink = el => {
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const node of el.childNodes) {
+      if (node.nodeType !== 3 || !node.textContent.trim()) continue;
+      const range = document.createRange(); range.selectNodeContents(node);
+      for (const box of range.getClientRects()) { if (box.width < 1 || box.height < 1) continue; left = Math.min(left, box.left); top = Math.min(top, box.top); right = Math.max(right, box.right); bottom = Math.max(bottom, box.bottom); }
+    }
+    return right > left ? {left, top, right, bottom} : null;
+  };
   for (const el of document.querySelectorAll('.compass-ui *, #compassPortals *')) {
     if (!shown(el) || ![...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) continue;
     const style = getComputedStyle(el), size = el.getBoundingClientRect();
-    if (size.width <= 1 || size.height <= 1 || el.closest('.sr-only, .sr')) continue; // text kept for screen readers only
+    if (el.closest('.sr-only, .sr')) continue; // text kept for screen readers only
+    // Shown, with text, and no room at all: squeezed out by its neighbours, which no ellipsis can show.
+    if (size.width <= 1 && size.height > 1 && el.scrollWidth > 1 && style.overflowX !== 'visible') problems.push(`${name(el)} has no room for any of its text`);
+    if (size.width <= 1 || size.height <= 1) continue;
+    const drawn = ink(el);
+    // An element that clips its own text draws none of it past its own edge.
+    if (drawn && style.overflowX !== 'visible') { drawn.left = Math.max(drawn.left, size.left); drawn.right = Math.min(drawn.right, size.right); }
+    if (drawn && drawn.right - drawn.left >= 1 && style.opacity !== '0') {
+      // Text that sits outside a box that clips or scrolls sideways is out of sight. A strip that scrolls may hold
+      // more than it shows only if it says so (data-more, ui/src/islands/psyche-rail.tsx) or shows a scrollbar; a
+      // panel that scrolls down is how long content is meant to be read, so only the sideways axis counts.
+      for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+        const at = getComputedStyle(box);
+        if (at.overflowX === 'visible' && at.overflowY === 'visible') continue;
+        const edge = box.getBoundingClientRect();
+        // Text scrolled out of a panel's top or bottom is not drawn there: only what is in view is compared below.
+        if (at.overflowY !== 'visible') { drawn.top = Math.max(drawn.top, edge.top); drawn.bottom = Math.min(drawn.bottom, edge.bottom); if (drawn.bottom - drawn.top < 1) { drawn.right = drawn.left; break; } }
+        if (at.overflowX === 'visible') continue;
+        const told = (box.dataset.more && box.dataset.more !== 'none') || (/auto|scroll/.test(at.overflowX) && at.scrollbarWidth !== 'none' && box.offsetHeight > box.clientHeight + 1);
+        const out = Math.max(edge.left - drawn.left, drawn.right - edge.right);
+        // An ellipsis is the box's own sign that its line goes on.
+        if (out > 1 && !told && at.textOverflow !== 'ellipsis') problems.push(`${name(el)} has ${Math.round(out)}px of its text outside ${name(box)}, which gives no sign of more`);
+        drawn.left = Math.max(drawn.left, edge.left); drawn.right = Math.min(drawn.right, edge.right);
+        if (drawn.right - drawn.left < 1) break;
+      }
+      if (drawn.right - drawn.left >= 1) inked.push([el, drawn]);
+    }
     if (['hidden', 'clip'].includes(style.overflowY) && el.scrollHeight > el.clientHeight + 1 && !/\d/.test(style.webkitLineClamp || '')) problems.push(`${name(el)} hides ${el.scrollHeight - el.clientHeight}px of its text`);
     if (['hidden', 'clip'].includes(style.overflowX) && style.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 1) problems.push(`${name(el)} cuts ${el.scrollWidth - el.clientWidth}px off its text`);
   }
@@ -99,6 +135,15 @@ const cutOff = page => page.evaluate(() => {
     if (box.left < -0.5 || box.right > innerWidth + 0.5) problems.push(`${name(el)} reaches off screen (${Math.round(box.left)} to ${Math.round(box.right)})`);
   }
   if (document.documentElement.scrollWidth > innerWidth) problems.push(`the page scrolls sideways by ${document.documentElement.scrollWidth - innerWidth}px`);
+  // Text drawn over other text: two runs that share more than a sliver of the screen, neither inside the other's
+  // element, and neither covered by something opaque in front of it (a dialog over the page behind it).
+  const top = (el, box) => { const hit = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2); return !!hit && (hit === el || el.contains(hit) || hit.contains(el)); };
+  for (let a = 0; a < inked.length; a++) for (let b = a + 1; b < inked.length; b++) {
+    const [one, p] = inked[a], [two, q] = inked[b];
+    const across = Math.min(p.right, q.right) - Math.max(p.left, q.left), down = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+    if (across <= 2 || down <= 2 || one.contains(two) || two.contains(one)) continue;
+    if (top(one, p) && top(two, q)) problems.push(`${name(one)} and ${name(two)} draw their text over each other (${Math.round(across)}px by ${Math.round(down)}px)`);
+  }
   return problems;
 });
 
@@ -214,11 +259,15 @@ const dockItems = page => page.locator('.atlas-mobile-views').evaluate(nav => [.
     icon: iconBox ? [Math.round(iconBox.width), Math.round(iconBox.height)] : null, label: labelBox ? label.textContent.trim() : null,
     stacked: !!(labelBox && iconBox && labelBox.top >= iconBox.bottom - 1), beside: !!(labelBox && iconBox && labelBox.left >= iconBox.right - 1),
     fits: item.scrollWidth <= item.clientWidth + 1 && (!labelBox || (labelBox.left >= box.left - 0.5 && labelBox.right <= box.right + 0.5)),
+    // What is drawn, not only the boxes: the name's own text and the icon both stay inside the item.
+    inside: [label && labelBox ? (() => { const range = document.createRange(); range.selectNodeContents(label); return range.getBoundingClientRect(); })() : null, iconBox].every(drawn => !drawn || (drawn.left >= box.left - 0.5 && drawn.right <= box.right + 0.5 && drawn.top >= box.top - 0.5 && drawn.bottom <= box.bottom + 0.5)),
   };
 }));
 
 test('every item in the phone dock follows one pattern', async () => {
-  for (const [width, height, path, count, form] of [[390, 844, PROJECT, 9, 'stacked'], [390, 844, '?display=table#/project/psyche-build', 8, 'stacked'], [390, 844, '#/coven', 9, 'stacked'], [375, 812, PROJECT, 9, 'stacked'], [360, 780, PROJECT, 9, 'stacked'], [320, 640, PROJECT, 9, 'stacked'], [700, 900, PROJECT, 5, 'beside'], [844, 390, PROJECT, 4, 'beside']]) {
+  for (const [width, height, path, count, form] of [[390, 844, PROJECT, 9, 'stacked'], [390, 844, '?display=table#/project/psyche-build', 8, 'stacked'], [390, 844, '#/coven', 9, 'stacked'], [375, 812, PROJECT, 9, 'stacked'], [360, 780, PROJECT, 9, 'stacked'], [320, 640, PROJECT, 9, 'stacked'], [700, 900, PROJECT, 5, 'beside'], [844, 390, PROJECT, 4, 'beside'],
+    // Landscape phones under 760px: five items in a dock that has under half the screen.
+    [667, 375, PROJECT, 5, 'stacked'], [667, 375, '#/coven', 5, 'stacked'], [640, 360, PROJECT, 5, 'stacked'], [740, 360, PROJECT, 5, 'stacked'], [600, 340, '#/coven', 5, 'stacked']]) {
     await withPage(width, height, path, async (page, touch) => {
       const nav = page.locator('.atlas-mobile-views');
       await nav.waitFor();
@@ -246,7 +295,9 @@ test('every item in the phone dock follows one pattern', async () => {
         if ((view && !item.on) || quiet) assert.equal(item.label, null, where + ': ' + item.id);
         else { assert.ok(item.label, where + ': ' + item.id + ' shows its name'); assert.ok(item[form], `${where}: ${item.id} is ${form}`); }
         assert.ok(item.fits, `${where}: ${item.id} holds its name`);
+        assert.ok(item.inside, `${where}: ${item.id} draws its icon and name inside itself`);
       }
+      assert.equal(await nav.evaluate(node => node.scrollWidth - node.clientWidth), 0, where + ': the dock holds its items');
       // Side by side, in order, without overlap.
       for (let index = 1; index < items.length; index++) assert.ok(items[index].left >= items[index - 1].right - 0.5, `${where}: ${items[index].id} starts after ${items[index - 1].id}`);
       await shot(page.locator('#atlasMobileChrome'), `dock-${width}x${height}-${path.replace(/[^a-z]+/g, '-')}`);
@@ -265,6 +316,23 @@ test('every item in the phone dock follows one pattern', async () => {
     });
   }
 });
+
+test('the dock\'s Coven button is not left looking selected when the window grows past the Project button', () => withPage(390, 844, '#/coven', async page => {
+  await page.locator('#atlasMobileMap .reader-mobile-tool-icon').waitFor();
+  const scope = page.locator('#atlasMobileMap');
+  assert.equal(await scope.getAttribute('aria-pressed'), 'true', 'on a phone Coven is one of a pair with Project');
+  // A phone turned on its side: from 760px there is no Project button in the dock.
+  await page.setViewportSize({width: 844, height: 390});
+  await page.waitForFunction(() => document.body.dataset.mobileLayout === 'landscape' && !document.getElementById('readerMobileProject')?.getClientRects().length);
+  await page.waitForFunction(() => !document.getElementById('atlasMobileMap').hasAttribute('aria-pressed'));
+  await page.evaluate(() => { location.hash = '#/project/psyche-build'; });
+  await page.waitForFunction(() => document.body.dataset.atlasScope === 'project');
+  assert.deepEqual((await dockItems(page)).filter(item => item.on).map(item => item.id), [], 'nothing in the dock is on in a Project');
+  assert.equal(await scope.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
+  // Back on its end, the pair is back and says where the page is.
+  await page.setViewportSize({width: 390, height: 844});
+  await page.waitForFunction(() => document.getElementById('atlasMobileMap').getAttribute('aria-pressed') === 'false' && document.getElementById('readerMobileProject')?.getAttribute('aria-pressed') === 'true');
+}));
 
 test('the dock\'s view tabs still choose the view, by touch and by arrow key', () => withPage(390, 844, PROJECT, async page => {
   await page.locator('#reader-view-table').tap();

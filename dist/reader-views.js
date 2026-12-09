@@ -294,6 +294,10 @@
         project.setAttribute('aria-pressed', String(!isCoven));
         mobileScope.setAttribute('aria-pressed', String(isCoven));
         if (innerWidth < 600 && project.nextElementSibling !== display) project.after(display);
+      } else if (mobileScope) {
+        // Wider than that the dock has no Project button: Coven is a plain action there, not one of a pair, and a
+        // pressed state left over from a narrower window would show it as selected whatever the scope is.
+        mobileScope.removeAttribute('aria-pressed');
       }
       if ((!mobileQuery.matches || innerWidth >= 600) && display.parentElement !== headerSlot) {
         headerSlot.append(display);

@@ -45,10 +45,16 @@ async function selected(page, view) {
 // The header and its tabs are the same elements across redraws: a press is never lost with the element under it.
 // The camera fits the map beside the panel a few frames after the inspector opens (30 to 90ms after its header
 // appears, measured in WebKit). Read the view once it has held still for thirty frames.
-const settledView = page => page.evaluate(() => new Promise(resolve => {
-  const plan = document.getElementById('plan');
+// A view that never holds still fails here, by name, instead of hanging the job.
+const settledView = page => page.evaluate(() => new Promise((resolve, reject) => {
+  const plan = document.getElementById('plan'), started = performance.now();
   let last = plan.getAttribute('viewBox'), still = 0;
-  const tick = () => { const now = plan.getAttribute('viewBox'); still = now === last ? still + 1 : 0; last = now; if (still >= 30) resolve(now); else requestAnimationFrame(tick); };
+  const tick = () => {
+    const now = plan.getAttribute('viewBox'); still = now === last ? still + 1 : 0; last = now;
+    if (still >= 30) resolve(now);
+    else if (performance.now() - started > 5000) reject(new Error('the map did not hold still for thirty frames within 5s'));
+    else requestAnimationFrame(tick);
+  };
   requestAnimationFrame(tick);
 }));
 const keep = page => page.evaluate(() => { window.__header = document.querySelector('.mission-header'); window.__tabs = [...window.__header.querySelectorAll('[role="tab"]')]; });
@@ -143,6 +149,8 @@ test('arrow keys, Home and End move between the tabs and select as they go, with
     await selected(page, to);
   }
   assert.equal(await view(), map, 'the map did not pan');
+  // Nor does it a few frames later, which is when the camera would move.
+  assert.equal(await settledView(page), map, 'the map did not pan once the last key had settled');
   assert.ok(await kept(page));
   // The tabs are one stop in the Tab order, and it is the selected tab: forward from the stepper, back from the section.
   await control(page, 'previous-mission').focus();
