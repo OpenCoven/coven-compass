@@ -27,6 +27,8 @@ export type ProjectionPageModel = {
   rows: string[][];
   /** The Brief policy case (dist/brief-policy-view.js draws it), when the scenario is one. */
   brief: HTMLElement | null;
+  /** The page was asked for a Brief policy case. It lists no Projects, whether or not the case could be read. */
+  briefCase: boolean;
   links: { href: string; text: string; current: boolean }[];
   /** The way back to the simulation. */
   home: string;
@@ -51,7 +53,7 @@ export function ProjectionPage({ model: m }: { model: ProjectionPageModel | null
   const waiting = m.state === "stale" || m.state === "reconciling";
   const Icon = loading ? Loader : (ICONS[m.state] ?? CircleAlert);
   const listed = m.rows.length > 0;
-  const nothing = !listed && !m.brief && !loading;
+  const nothing = !listed && !m.brief && !m.briefCase && !loading;
   const back = (variant: "default" | "outline") => (
     <Button asChild variant={variant} size="sm" className={cn("no-underline compact:h-11", variant === "outline" && "text-foreground")}>
       <a href={m.home}>
@@ -69,7 +71,7 @@ export function ProjectionPage({ model: m }: { model: ProjectionPageModel | null
             <h1 id="projectionTitle" className="text-lg leading-tight font-semibold tracking-[-0.01em]">{m.title}</h1>
           </CardTitle>
           <CardDescription>
-            <p className={cn("pv-source text-[13px]", quiet)}>{m.source}</p>
+            <p className={cn("pv-source text-[13px] [overflow-wrap:anywhere]", quiet)}>{m.source}</p>
           </CardDescription>
           {!nothing && !loading ? <CardAction className="row-span-2 self-center max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start">{back("outline")}</CardAction> : null}
         </CardHeader>

@@ -573,7 +573,7 @@
       var host = element(doc, 'div', {id: 'projectionPage', 'class': 'compass-ui dark'});
       doc.body.appendChild(host);
       model = {title: title, source: sourceLine, state: 'unavailable', label: 'Loading', message: '', detail: '', observed: null, note: '', caption: '',
-        headings: headings, rows: [], brief: null, home: '?source=simulation',
+        headings: headings, rows: [], brief: null, briefCase: selection.mode === 'fixture' && isBriefScenario(selection.scenario), home: '?source=simulation',
         links: sources.map(function (q) {
           return {href: '?source=' + q, text: q.replace('fixture&scenario=', 'fixture: '), current: selection.mode === 'fixture' && q === 'fixture&scenario=' + selection.scenario};
         })};

@@ -134,6 +134,28 @@ test('a Brief policy case keeps its own view inside the card', () => withPage(14
   assert.equal(await main.locator('[data-slot="card-header"]').getByRole('link', {name: 'Return to simulation'}).count(), 1);
 }));
 
+test('a Brief policy case that does not exist says so, and is not a page with no Projects', async () => {
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+    await withPage(width, height, '?source=fixture&scenario=brief-does-not-exist', async page => {
+      const {main, status} = await frame(page, {state: 'unavailable', label: 'Unavailable', current: null});
+      assert.equal(await page.locator('#projectionTitle').innerText(), 'Coven Compass · Brief policy case');
+      assert.match(await status.innerText(), /does not exist/);
+      assert.equal(await main.locator('[data-slot="empty"]').count(), 0, 'no empty Projects state');
+      assert.doesNotMatch(await main.innerText(), /No Projects/);
+      const back = main.locator('[data-slot="card-header"]').getByRole('link', {name: 'Return to simulation'});
+      assert.equal(await back.count(), 1, 'the way back is in the header');
+      const reach = await back.boundingBox();
+      assert.ok(reach.y >= 0 && reach.y + reach.height <= height, 'and on the first screen: ' + JSON.stringify(reach));
+    });
+  }
+});
+
+test('a source line too long for the page wraps', () => withPage(390, 844, '?source=' + 'x'.repeat(240), async page => {
+  await page.locator('#projectionTitle').waitFor();
+  const [page_, line] = await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector('.pv-source').getBoundingClientRect().right]);
+  assert.ok(page_ <= 390 && line <= 390, 'no sideways page scroll: ' + JSON.stringify([page_, line]));
+}));
+
 test('without the island bundle the page still shows the state and never the simulation', () => withPage(1440, 900, '?source=fixture&scenario=does-not-exist', async page => {
   assert.equal(await page.locator('[data-slot="card"]').count(), 0, 'the plain page');
   assert.deepEqual(await page.locator('.pv-status').evaluate(node => [node.getAttribute('role'), node.dataset.state, node.querySelector('.pv-badge').textContent]), ['status', 'unavailable', 'Unavailable']);
