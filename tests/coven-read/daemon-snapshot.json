@@ -1,0 +1,93 @@
+{
+    "daemon": {
+        "apiVersion": "coven.daemon.v1",
+        "covenVersion": "0.5.2",
+        "instance": "7d62c7c480bc68bc",
+        "startedAt": "2026-12-09T09:12:48.420141000Z"
+    },
+    "detail": null,
+    "familiars": {
+        "detail": null,
+        "items": [
+            {
+                "activeSessions": 0,
+                "displayName": "Ember",
+                "id": "ember",
+                "lastSeen": "\u2014",
+                "role": "Implementation",
+                "status": "offline"
+            },
+            {
+                "activeSessions": 0,
+                "displayName": "wren",
+                "id": "wren",
+                "lastSeen": "\u2014",
+                "role": null,
+                "status": "offline"
+            }
+        ],
+        "reason": null,
+        "status": "ok"
+    },
+    "observedAt": "2026-12-09T09:34:21.080Z",
+    "overview": {
+        "detail": null,
+        "reason": null,
+        "status": "ok",
+        "value": {
+            "activeFamiliars": 0,
+            "openSessions": 2,
+            "totalFamiliars": 2
+        }
+    },
+    "reason": null,
+    "schema": "coven-compass.daemon-snapshot/1",
+    "sessions": {
+        "complete": true,
+        "detail": null,
+        "items": [
+            {
+                "bound": false,
+                "createdAt": "2026-12-09T09:13:05.499446000Z",
+                "exitCode": null,
+                "external": true,
+                "familiarId": null,
+                "harness": "coven-code",
+                "id": "qual-b1",
+                "projectRoot": "/qual/checkout-b",
+                "status": "running",
+                "title": "External session",
+                "updatedAt": "2026-12-09T09:13:05.499446000Z"
+            },
+            {
+                "bound": false,
+                "createdAt": "2026-12-09T09:13:05.469646000Z",
+                "exitCode": 3,
+                "external": true,
+                "familiarId": null,
+                "harness": "codex",
+                "id": "qual-a2",
+                "projectRoot": "/qual/checkout-a",
+                "status": "failed",
+                "title": "Synthetic session A2",
+                "updatedAt": "2026-12-09T09:13:05.529971000Z"
+            },
+            {
+                "bound": false,
+                "createdAt": "2026-12-09T09:13:05.440083000Z",
+                "exitCode": null,
+                "external": true,
+                "familiarId": null,
+                "harness": "coven-code",
+                "id": "qual-a1",
+                "projectRoot": "/qual/checkout-a",
+                "status": "running",
+                "title": "Synthetic session A1",
+                "updatedAt": "2026-12-09T09:13:05.440083000Z"
+            }
+        ],
+        "reason": null,
+        "status": "ok"
+    },
+    "state": "ok"
+}
