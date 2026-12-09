@@ -466,3 +466,45 @@ test('the Seal lab\'s frame holds the lab\'s own panel, and its two previews are
   assert.ok(await dialog.locator('.csl-face').isVisible());
   await shot(page, '1440x900-covenSealLab-badge');
 }));
+
+// Review round (2026-12-09).
+test('"Find agents" shows keyboard focus on its field', () => withPage(1440, 900, PROJECT, async page => {
+  await page.locator('#viewProjectEvidence').click();
+  await page.getByText('Browse agents').first().click();
+  const input = page.locator('#projectEvidenceSearch'), group = page.locator('[data-slot="input-group"]:has(#projectEvidenceSearch)');
+  await input.waitFor();
+  const read = () => group.evaluate(node => { const s = getComputedStyle(node); return [s.outlineStyle, s.outlineWidth, s.outlineOffset]; });
+  await page.locator('#projectEvidenceTitle').evaluate(node => { node.tabIndex = -1; node.focus(); });
+  assert.equal((await read())[0], 'none', 'no ring while the field is not focused');
+  await input.focus();
+  assert.ok(await input.evaluate(node => node.matches(':focus-visible')));
+  assert.deepEqual(await read(), ['solid', '2px', '-2px'], 'the dialog\'s focus outline, on the field\'s edge');
+}));
+
+test('in forced colours the selected tab keeps a cue the system draws', () => withPage(1440, 900, PROJECT, async page => {
+  await page.emulateMedia({forcedColors: 'active'});
+  assert.ok(await page.evaluate(() => matchMedia('(forced-colors: active)').matches));
+  // Fills are forced to one colour, so only an edge or an underline in a system colour can mark the selected tab.
+  const cue = list => list.locator('[role="tab"]').evaluateAll(all => all.map(tab => {
+    const s = getComputedStyle(tab), after = getComputedStyle(tab, '::after');
+    return [tab.getAttribute('aria-selected'), s.borderTopColor, Number(after.opacity) > 0 && parseFloat(after.height) > 0 ? after.backgroundColor : 'no underline'];
+  }));
+  await page.locator('#atlasLab').click();
+  await page.locator('#cslTitle').waitFor();
+  // Keyboard focus draws its own edge on a tab; the cue must be there without it.
+  await page.evaluate(() => document.activeElement.blur());
+  const lab = await cue(page.getByRole('tablist', {name: 'Lab preview'}));
+  const [on] = lab.filter(tab => tab[0] === 'true'), [off] = lab.filter(tab => tab[0] !== 'true');
+  assert.ok(on && off && on[1] !== off[1], 'the Seal lab\'s selected tab has its own edge colour: ' + JSON.stringify(lab));
+  await page.keyboard.press('Escape');
+  await page.locator('#cslTitle').waitFor({state: 'detached'});
+  await page.locator('#workspaceTools > summary').click();
+  await page.locator('#keyBtn').click();
+  await page.locator('[role="dialog"] [role="tablist"]').waitFor();
+  await page.evaluate(() => document.activeElement.blur());
+  const key = await cue(page.locator('[role="dialog"] [role="tablist"]'));
+  const [selected] = key.filter(tab => tab[0] === 'true');
+  assert.ok(selected && selected[2] !== 'no underline', 'the Map key\'s selected tab keeps its underline: ' + JSON.stringify(key));
+  assert.equal(selected[2], selected[1], 'drawn in the highlight colour, like its edge');
+  assert.ok(key.filter(tab => tab[0] !== 'true').every(tab => tab[2] === 'no underline' && tab[1] !== selected[1]), 'and no other tab does');
+}));

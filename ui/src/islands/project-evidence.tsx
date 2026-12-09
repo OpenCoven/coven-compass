@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { fieldFocus } from "./field-focus";
 import { cn } from "@/lib/utils";
 import { IslandDialog } from "./island-dialog";
 
@@ -80,7 +81,7 @@ export function ProjectEvidence({ model }: { model: ProjectEvidenceModel | null 
                 <span id="projectEvidenceResult" role="status" />
                 <div id="projectEvidenceTools" className="my-2">
                   <label htmlFor="projectEvidenceSearch" className="sr-only">Find agents</label>
-                  <InputGroup className="h-9.5 border-input! bg-background/70 [box-shadow:inset_0_1px_3px_0_rgb(0_0_0/0.4)]! compact:h-11">
+                  <InputGroup className={cn("h-9.5 border-input! bg-background/70 [box-shadow:inset_0_1px_3px_0_rgb(0_0_0/0.4)]! compact:h-11", fieldFocus)}>
                     <InputGroupAddon>
                       <Search aria-hidden />
                     </InputGroupAddon>

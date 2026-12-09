@@ -114,6 +114,14 @@
   }
 }
 
+/* Forced colours paint every background the same, so a selected tab's fill and its underline both disappear.
+   The selected tab keeps a cue the system draws: its underline in the highlight colour where it has one (the Map
+   key, the Psyche rail), and a highlight edge where it is a filled pill (the Seal lab), as the page's own tabs had. */
+@media (forced-colors: active) {
+  .compass-ui [role="tab"][aria-selected="true"] { border-color: Highlight; }
+  .compass-ui [role="tab"][aria-selected="true"]::after { background-color: Highlight; forced-color-adjust: none; }
+}
+
 /* A phone's workspace header holds Browse, the mark, the Seal lab, Stop and Tools, and has no room left. When a
    Project shows its Inbox button too, or Stop reads "Stopped · Resume", the mark gives up its place so that Tools
    stays inside the row. Below that, the stopped label is the one part that shortens (workspace-header.tsx). */
