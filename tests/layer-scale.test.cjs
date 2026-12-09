@@ -94,3 +94,76 @@ test('the order the app relies on holds', () => {
   for (const name of ascending) assert.ok(layers.has(name), name + ' is declared');
   for (let index = 1; index < ascending.length; index++) assert.ok(layers.get(ascending[index - 1]) < layers.get(ascending[index]), ascending[index - 1] + ' is under ' + ascending[index]);
 });
+
+// Review round (2026-12-09): the checks above read stylesheets only. These hold the other places a z-index can come from.
+const scripts = () => {
+  const page = read('dist/index.html');
+  const all = [['dist/index.html', [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]).join('\n')]];
+  for (const name of fs.readdirSync(dist).filter(name => name.endsWith('.js')).sort()) all.push(['dist/' + name, read('dist/' + name)]);
+  return all;
+};
+const sources = (dir, found = []) => {
+  for (const entry of fs.readdirSync(path.join(root, dir), {withFileTypes: true})) {
+    const file = dir + '/' + entry.name;
+    if (entry.isDirectory()) sources(file, found); else if (/\.(tsx?|css)$/.test(entry.name)) found.push(file);
+  }
+  return found;
+};
+// Tailwind z utilities in a source file, as written: "z-10", "z-[5]", "-z-1".
+const utilities = file => [...read(file).matchAll(/(?<![\w-])-?z-(?:\[[^\]]+\]|\d+|auto)(?![\w-])/g)].map(match => match[0]);
+
+test('no markup sets a z-index of its own', () => {
+  const page = read('dist/index.html').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+  assert.deepEqual(page.match(/style="[^"]*z-index[^"]*"/g) || [], []);
+});
+
+test('only the phone layer sets a z-index from script, and only where the scale says', () => {
+  const setters = [];
+  for (const [file, text] of scripts()) {
+    for (const match of text.matchAll(/\.style\.zIndex\s*=|setProperty\(\s*['"]z-index['"]|z-index\s*:\s*['"`]?\s*\d|zIndex\s*:\s*['"`]?\d/g)) setters.push([file, match[0].replace(/\s+/g, ' ')]);
+  }
+  // dist/mobile-ui.js: one line stacks the open sheets, one puts back what a sheet had before it was lifted.
+  assert.deepEqual(setters, [['dist/mobile-ui.js', "setProperty('z-index'"], ['dist/mobile-ui.js', "setProperty('z-index'"]]);
+  assert.ok(read('dist/mobile-ui.js').includes("rec.el.style.setProperty('z-index', rec.zIndex, rec.zPriority)"), 'the second one restores the saved value');
+});
+
+test('the phone can stack every surface it lifts and still sit under the portals', () => {
+  const layers = new Map(scale().map(([name, value]) => [name, Number(value)]));
+  const mobile = read('dist/mobile-ui.js');
+  const stacking = mobile.match(/style\.setProperty\('z-index', String\((\d+) \+ index \* (\d+)\)\)/);
+  const portals = mobile.match(/var PORTALS = \[([^\]]*)\]/)[1].split(',').length;
+  const more = mobile.match(/var OVERLAYS = PORTALS\.concat\(\[([^\]]*)\]\)/);
+  assert.ok(more, 'the phone layer lists every surface it can stack');
+  const count = portals + more[1].split(',').length;
+  assert.ok(Number(stacking[1]) + (count - 1) * Number(stacking[2]) < layers.get('--layer-portals'), 'the last of ' + count + ' stacked surfaces is under the portals');
+});
+
+test('layers that share a level are the two known pairs', () => {
+  const by = new Map();
+  for (const [name, value] of scale()) by.set(value, (by.get(value) || []).concat(name));
+  // Neither pair is ever on screen together in one stacking context: the colour wheel is a desktop modal and the rails
+  // are drawers on narrow layouts; the storage warning sits inside the Brief form.
+  assert.deepEqual([...by.values()].filter(names => names.length > 1), [['--layer-drawer', '--layer-modal'], ['--layer-warning', '--layer-phone-sheet']]);
+});
+
+test('the islands order their own parts with small steps and reach over the page only through the portal host', () => {
+  const layers = new Map(scale().map(([name, value]) => [name, Number(value)]));
+  const lowest = Math.min(...layers.values());
+  const islands = sources('ui/src/islands').concat(sources('ui/src/lib'), sources('ui/src/hooks'));
+  const used = islands.flatMap(file => utilities(file).map(name => [file, name]));
+  assert.ok(used.length >= 5, 'the island sources were read: ' + used.length);
+  const host = 'z-' + layers.get('--layer-portals');
+  // Inside a surface an island uses Tailwind's steps up to z-10, which is no higher than the lowest named layer.
+  const wrong = used.filter(([file, name]) => !(/^z-\d+$/.test(name) && Number(name.slice(2)) <= lowest) && !(file === 'ui/src/islands/main.tsx' && name === host));
+  assert.deepEqual(wrong, [], 'an island z-index outside the scale');
+  assert.deepEqual(used.filter(([, name]) => name === host).map(([file]) => file), ['ui/src/islands/main.tsx'], 'only the portal host takes the portal layer');
+  // The shadcn components keep the classes they ship with. z-50 is the order of a popup inside the portal host.
+  const shipped = new Set(sources('ui/src/components/ui').flatMap(utilities));
+  assert.deepEqual([...shipped].sort(), ['z-10', 'z-20', 'z-50']);
+  // Everything that ships with z-50 mounts in the portal host, not in <body>, where 50 would be a page layer.
+  for (const file of sources('ui/src/components/ui').filter(file => utilities(file).includes('z-50'))) {
+    assert.ok(/usePortalContainer\(\)/.test(read(file)), file + ' mounts its popup in the portal host');
+    const bare = [...read(file).matchAll(/<\w+Primitive\.Portal(?![\w.])([^>]*)>/g)].filter(match => !/container=\{container\}|\{\.\.\.props\}/.test(match[1]));
+    assert.deepEqual(bare.map(match => match[0]), [], file + ' has a portal with no container');
+  }
+});

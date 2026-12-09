@@ -36,7 +36,10 @@
    parts and mean nothing outside it. Whatever is placed over the workspace takes one of the named layers below,
    listed from back to front; every stylesheet reads them from here. Two layers are set outside the stylesheets
    and must match: dist/mobile-ui.js stacks the phone's sheets from --layer-phone-sheet, two apart, and the islands'
-   portal host (ui/src/islands/main.tsx) sits at --layer-portals. tests/layer-scale.test.cjs holds all of it. */
+   portal host (ui/src/islands/main.tsx) sits at --layer-portals. tests/layer-scale.test.cjs holds all of it.
+   The numbers order surfaces that share a stacking context. A surface inside another one is ordered inside its
+   parent first, so a higher layer does not lift it over its parent's neighbours. Two pairs share a level (drawer
+   and modal, warning and phone sheet); neither pair is on screen in one context together. */
 :root{
   --layer-relationships:10; /* the familiar relationships panel on the map */
   --layer-notice:12;        /* a navigation notice */
