@@ -42,6 +42,9 @@ test('the reader’s real output maps to a fresh, complete, non-authoritative pr
   assert.deepEqual(p.sessions.items.map(s => [s.id, s.status, s.kind]),
     [['qual-b1', 'running', 'open'], ['qual-a2', 'failed', 'terminal'], ['qual-a1', 'running', 'open']]);
   assert.deepEqual(p.familiars.items.map(f => f.id), ['ember', 'wren']);
+  assert.deepEqual(captured.familiars.items.map(f => f.lastSeen), ['\u2014', '\u2014'], 'the daemon sent its placeholder');
+  assert.deepEqual(p.familiars.items.map(f => f.lastSeen), [null, null], 'a placeholder is not a value');
+  assert.equal(at(changed(s => { s.familiars.items[0].lastSeen = '2 minutes ago'; })).familiars.items[0].lastSeen, '2 minutes ago');
   assert.deepEqual(p.totals.daemon, {openSessions: 2, activeFamiliars: 0, totalFamiliars: 2});
   assert.deepEqual(p.totals.counted, {sessions: 3, open: 2, checkouts: 2});
 });

@@ -8,6 +8,9 @@
     var SKEW_TOLERANCE_MS = 2000;
     var OPEN_STATUSES = ['created', 'running', 'idle'];
     var TERMINAL_STATUSES = ['completed', 'failed', 'killed', 'orphaned'];
+    // The daemon fills a familiar's last_seen with an em dash when it has nothing to report. That is a
+    // placeholder, not a value, so it is mapped to null and never shown as if the daemon had said something.
+    var DAEMON_PLACEHOLDER = '\u2014';
     var NOTHING = ' Nothing is shown, and no sample data is substituted.';
     // Reasons from chapter 17, section 7. `hint` repeats Coven's own client guidance where it gives one.
     var REASONS = {
@@ -166,7 +169,8 @@
         p.sessions = { status: s.sessions.status, reason: s.sessions.reason, detail: s.sessions.detail, complete: s.sessions.complete, items: sessions };
         p.familiars = { status: s.familiars.status, reason: s.familiars.reason, detail: s.familiars.detail, complete: s.familiars.status === 'ok',
             items: s.familiars.items.map(function (item) {
-                return { id: item.id, displayName: item.displayName, role: item.role, status: item.status, activeSessions: item.activeSessions, lastSeen: item.lastSeen };
+                return { id: item.id, displayName: item.displayName, role: item.role, status: item.status, activeSessions: item.activeSessions,
+                    lastSeen: item.lastSeen === DAEMON_PLACEHOLDER ? null : item.lastSeen };
             }) };
         if (s.overview.status === 'ok') {
             p.totals.daemon = { openSessions: s.overview.value.openSessions, activeFamiliars: s.overview.value.activeFamiliars, totalFamiliars: s.overview.value.totalFamiliars };

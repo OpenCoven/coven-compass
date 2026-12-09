@@ -48,6 +48,20 @@ test('the shell exposes one command, and it takes no arguments', () => {
   assert.match(code(read('build.rs')), /AppManifest::new\(\)\.commands\(&\["coven_snapshot"\]\)/);
 });
 
+test('the shell opens only its own two pages, from a fixed list', () => {
+  // The Source menu and COMPASS_SOURCE=coven change the window's query and nothing else.
+  assert.deepEqual(main.match(/Some\("source=[a-z]+"\)/g), ['Some("source=coven")'], 'one query, written in the source');
+  assert.match(main, /Source::Simulation => None,/);
+  assert.equal((main.match(/\.navigate\(/g) || []).length, 1, 'one place navigates');
+  assert.match(main, /url\.set_query\(source\.query\(\)\);\s+url\.set_fragment\(None\);\s+let _ = window\.navigate\(url\);/);
+  assert.match(main, /std::env::var\("COMPASS_SOURCE"\)\.as_deref\(\) == Ok\("coven"\)/, 'the environment can only select the listed page');
+  assert.deepEqual(main.match(/std::env::\w+/g), ['std::env::args', 'std::env::var'], 'main reads one flag and one variable');
+  for (const forbidden of [/\.eval\(/, /initialization_script/, /WebviewUrl::External/, /\bopen\(|shell::|opener/, /set_path|Url::parse|format!\(/]) {
+    assert.doesNotMatch(main, forbidden);
+  }
+  assert.deepEqual(main.match(/MenuItem::with_id\(/g).length, 2, 'two menu items');
+});
+
 test('one capability grants that command to the main window and nothing else', () => {
   const files = fs.readdirSync(path.join(shell, 'capabilities'));
   assert.deepEqual(files, ['main.json']);

@@ -48,6 +48,8 @@ export const SCRIPTS = {
   'disclosure-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
   'browser-qa.mjs': {engines: ENGINES, parser: 'browser-qa',
     jobs: (c, e) => [[c.url, c.shots(), c.result('report.json'), c.revision, ...(e === 'webkit' ? ['--webkit'] : [])]]},
+  'coven-read-qa.mjs': {engines: ENGINES, parser: 'node-test',
+    jobs: (c, e) => [[c.url, e, c.file('tests/coven-read/daemon-snapshot.json'), c.shots()]]},
   'coven-replay-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
   'duo-companion-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'filtered-review-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},
