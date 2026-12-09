@@ -3866,7 +3866,7 @@ function drawCrumb() {
   setMissionName($('misName'), M ? M.name : 'All'); $('mis').firstElementChild.title = M ? M.name : 'All missions'; $('ward').firstElementChild.title = need ? `Ward · ${need} waiting on you` : 'Ward'; $('traceBox').firstElementChild.title = 'Trace'; $('misN').textContent = M ? '' : String(w.missions.size);
   const seats = M ? M.seats : [...new Set([...w.missions.values()].flatMap(m => m.seats))], sig = seats.join('+');   // who is in scope
   if (sig !== dotSig) { dotSig = sig; const box = $('misDots'); box.textContent = ''; seats.forEach(k => { const d = html('i'); d.style.setProperty('--hue', fam(k).hue); box.appendChild(d); }); }
-  $('wardN').textContent = need ? String(need) : ''; $('ward').firstElementChild.classList.toggle('q', need > 0); $('wardCtl').classList.toggle('q', need > 0);
+  { const count = need ? String(need) : ''; if ($('wardN').textContent !== count) $('wardN').textContent = count; } $('ward').firstElementChild.classList.toggle('q', need > 0); $('wardCtl').classList.toggle('q', need > 0);
 }
 const optRow = (cls, cur2) => { const b = html('button', 'opt' + (cls ? ' ' + cls : '')); b.type = 'button'; if (cur2) b.setAttribute('aria-current', 'true'); return b; };
 const optEnd = (b, meta, need, cur2) => { if (need) b.appendChild(html('span', 'opt-q', String(need))); if (meta) b.appendChild(html('span', 'opt-m', meta)); const ck = html('span', 'opt-c'); if (cur2) ck.innerHTML = ICON.check; b.appendChild(ck); };
@@ -5012,9 +5012,11 @@ function drawTrace() {
   if (sig === traceSig) return; traceSig = sig;
   const den = $('traceDensity'); den.textContent = '';
   const count = types => tr.filter(e => types.includes(e.type)).length, asks = count(['gate.requested']);
-  { const sp = $('traceSpark'), n = 12, bs = Array.from({length: n}, () => ({n: 0, q: false})); sp.textContent = '';
+  // The spark's bars are made once and updated in place, so a press on the Trace button is never on a removed node.
+  { const sp = $('traceSpark'), n = 12, bs = Array.from({length: n}, () => ({n: 0, q: false}));
+    while (sp.children.length < n) sp.appendChild(html('i'));
     tr.forEach(e => { const b2 = bs[clamp(Math.floor((e.t - t0) / span * n), 0, n - 1)]; b2.n++; if (e.type === 'gate.requested') b2.q = true; });
-    const mx = Math.max(1, ...bs.map(b2 => b2.n)); bs.forEach(b2 => { const i = html('i', b2.q ? 'q' : null); i.style.height = (b2.n ? 3 + 10 * Math.sqrt(b2.n / mx) : 2) + 'px'; sp.appendChild(i); }); }
+    const mx = Math.max(1, ...bs.map(b2 => b2.n)); bs.forEach((b2, k) => { const i = sp.children[k]; i.classList.toggle('q', b2.q); i.style.height = (b2.n ? 3 + 10 * Math.sqrt(b2.n / mx) : 2) + 'px'; }); }
   const skipped = $('traceSkipped');
   skipped.hidden = !c.skippedEvents;
   if (c.skippedEvents) skipped.textContent = plural(c.skippedEvents, 'unrecognized line') + ' skipped during import.';
@@ -6985,7 +6987,8 @@ function timelineUI() {
     }
     marks.replaceChildren(fragment);
   }
-  $('traceKind').textContent = !has ? 'empty' : c.recorded ? 'loaded' : live ? 'live' : 'replay'; plan.classList.toggle('live', live && has); plan.classList.toggle('map-running', has && (live || playing));
+  // Written only when it changes: WebKit drops a click whose pressed node is replaced before the release.
+  { const kind = !has ? 'empty' : c.recorded ? 'loaded' : live ? 'live' : 'replay'; if ($('traceKind').textContent !== kind) $('traceKind').textContent = kind; } plan.classList.toggle('live', live && has); plan.classList.toggle('map-running', has && (live || playing));
   { const sp = $('traceSpark'), cut = Math.ceil(p * sp.children.length); sp.classList.toggle('live', live && has); for (let i = 0; i < sp.children.length; i++) sp.children[i].classList.toggle('off', !has || (!live && i >= cut)); }
   const minutes = has ? Math.round((c.trace[c.trace.length - 1].t - c.trace[0].t) / 60000) : 0;
   $('traceInfo').textContent = has ? plural(c.trace.length, 'event') + ' · ' + (minutes ? minutes + ' min' : 'under 1 min') : '';

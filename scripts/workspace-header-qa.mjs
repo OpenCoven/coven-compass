@@ -234,3 +234,27 @@ test('beside the approval alert, a long blocker shortens and the Project bar kee
   assert.equal(after.name, before.name, 'the Project keeps its name');
   assert.ok(after.share <= 0.4 + 0.001, 'the bar keeps to its share: ' + after.share);
 }));
+
+// Review round (2026-12-09): WebKit drops a click whose pressed node is replaced before the release. The page
+// rewrote the Trace button's label every tick, so about one press in thirty on Trace was lost (browser-qa's compact
+// map check failed on it, on main too).
+test('a slow press on Trace in Tools opens it, and nothing inside the Trace and Ward buttons is replaced while the map runs', () => withPage(1440, 900, async page => {
+  await page.locator('#workspaceTools > summary').click();
+  const summary = page.locator('#traceBox > summary');
+  await summary.waitFor();
+  const replaced = await page.evaluate(() => new Promise(resolve => {
+    const seen = [];
+    const watch = new MutationObserver(list => { for (const m of list) if (m.removedNodes.length) seen.push((m.target.id || m.target.nodeName) + ' lost ' + m.removedNodes.length); });
+    for (const node of document.querySelectorAll('#traceBox > summary, #ward > summary')) watch.observe(node, {subtree: true, childList: true});
+    setTimeout(() => { watch.disconnect(); resolve(seen); }, 2500);
+  }));
+  assert.deepEqual(replaced, [], 'the buttons keep their nodes across ticks');
+  // A press held across at least one tick, then released on the same spot, is one click.
+  const at = await summary.locator('#traceKind').evaluate(node => { const box = node.parentElement.getBoundingClientRect(); return {x: box.left + box.width / 2, y: box.top + box.height / 2}; });
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.waitForTimeout(1500);
+  await page.mouse.up();
+  await page.waitForFunction(() => document.getElementById('traceBox').open);
+  await page.locator('#traceImport').waitFor();
+}));
