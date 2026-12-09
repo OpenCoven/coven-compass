@@ -47,6 +47,58 @@
   .compass-ui, .compass-ui *, .compass-ui *::before, .compass-ui *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+/* A select in an island opens a picker the page can style where the browser has one, as the app's own
+   .compass-select does (dist/atlas.css): the list wears the island's tokens, and Escape closes the list before
+   the surface around it (dist/atlas-ui.js). Unlayered, so it wins over the component's appearance-none.
+   Elsewhere, and in forced colours, the select keeps the system's picker. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .compass-ui [data-slot="native-select"],
+  .compass-ui [data-slot="native-select"]::picker(select) { appearance: base-select; }
+  /* The button is a flex row now: its value sits on the middle line, as it did. The component draws its own chevron. */
+  .compass-ui [data-slot="native-select"] { align-items: center; }
+  .compass-ui [data-slot="native-select"]::picker-icon { display: none; }
+  .compass-ui [data-slot="native-select"]:open { border-color: var(--ring); }
+  .compass-ui [data-slot="native-select"]::picker(select) {
+    box-sizing: border-box;
+    inline-size: anchor-size(width);
+    max-inline-size: calc(100dvw - 16px);
+    max-block-size: min(20rem, 60dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--popover-foreground);
+    background: var(--popover);
+    box-shadow: 0 6px 16px rgb(0 0 0 / 24%);
+    scrollbar-width: thin;
+  }
+  .compass-ui [data-slot="native-select"] option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 32px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font: inherit;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .compass-ui [data-slot="native-select"] option::checkmark { order: 1; margin-inline-start: auto; color: var(--primary); }
+  .compass-ui [data-slot="native-select"] option:is(:hover, :focus-visible) { color: var(--accent-foreground); background: var(--accent); outline: 1px solid var(--ring); outline-offset: -1px; }
+  .compass-ui [data-slot="native-select"] option:disabled { color: var(--muted-foreground); cursor: default; }
+  @media (pointer: coarse) {
+    .compass-ui [data-slot="native-select"] option { min-block-size: 44px; }
+  }
+  @media (forced-colors: active) {
+    .compass-ui [data-slot="native-select"] { appearance: revert-layer; }
+    .compass-ui [data-slot="native-select"]::picker(select) { appearance: auto; }
+  }
+}
+
 /* A phone's workspace header holds Browse, the mark, the Seal lab, Stop and Tools, and has no room left. When a
    Project shows its Inbox button too, or Stop reads "Stopped · Resume", the mark gives up its place so that Tools
    stays inside the row. Below that, the stopped label is the one part that shortens (workspace-header.tsx). */

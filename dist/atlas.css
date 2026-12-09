@@ -515,8 +515,6 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .atlas-camera-dock button[aria-pressed="true"] { border-color: #4f425f; background: #292131; color: #e1d4f2; }
   body.atlas-enhanced .atlas-camera-dock button:disabled { opacity: .4; }
 }
-@media (max-width: 1100px), (pointer: coarse) {
-}
 /* One responsive mobile workspace: the same replay controls, within thumb reach.
    Map/Missions/Activity are entry points into existing surfaces. Camera controls
    stay folded until requested, leaving the canvas available for the mission. */
@@ -1513,7 +1511,6 @@ body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-mobile-overlay="
   width: min(100%, calc(54vw - 24px)); height: var(--mobile-stage-height);
 }
 
-#atlasSidebar [hidden] { display: none !important; }
 @media (max-width: 1100px), (pointer: coarse) {
   body.atlas-enhanced #atlasSidebar { width: min(480px, calc(var(--viewport-width, 100vw) - 24px)); }
 }

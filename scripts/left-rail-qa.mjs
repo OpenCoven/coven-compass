@@ -183,6 +183,24 @@ test('the rail shortcut opens and closes the Project rail, and a dialog keeps it
   assert.equal(await rail.isVisible(), false);
 }));
 
+test('the colour wheel keeps the rail shut too', () => withPage(1440, 900, async page => {
+  // The wheel is one of the page's own modals, not a <dialog>.
+  if (!(await page.locator('#psyche').isVisible())) await page.locator('#atlasPsyche:visible, #launcher:visible').first().click();
+  await page.locator('#tabFams').click();
+  await page.locator('#fams button, #fams summary').first().click();
+  await page.locator('#fams').getByText('Color', {exact: true}).first().click();
+  await page.locator('#fams [aria-label^="Open the color wheel"]').first().click();
+  await page.locator('#cpModal').waitFor();
+  await page.keyboard.press('ControlOrMeta+b');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#atlasSidebar').isVisible(), false, 'the rail stays shut behind the wheel');
+  assert.equal(await page.evaluate(() => document.getElementById('cpModal').contains(document.activeElement)), true, 'focus stays in the wheel');
+  await page.keyboard.press('Escape');
+  await page.locator('#cpModal').waitFor({state: 'hidden'});
+  await page.keyboard.press('ControlOrMeta+b');
+  await page.locator('#atlasSidebar').waitFor();
+}));
+
 test('with the inspector open the rail takes the map\'s other edge', () => withPage(1440, 900, async page => {
   await page.locator('#atlasMissions').click();
   await page.locator('.atlas-mission-row:visible').first().click();
@@ -197,4 +215,21 @@ test('with the inspector open the rail takes the map\'s other edge', () => withP
   await page.locator('#atlasBrowseClose').click();
   await rail.waitFor({state: 'hidden'});
   if (shots) await page.screenshot({path: join(shots, '1440x900-inspector.png')});
+}));
+
+test('the mission filters open the picker the page styles wherever the browser has one', () => withPage(1440, 900, async page => {
+  // mission-journey-qa walks the open picker only when the filter is base-select, so this must not lapse unseen.
+  await page.locator('#atlasMissions').click();
+  const state = page.locator('#atlasMissionState');
+  await state.waitFor();
+  const supported = await page.evaluate(() => CSS.supports('appearance: base-select') && CSS.supports('selector(::picker(select))'));
+  assert.deepEqual(await page.locator('#atlasMissionProject, #atlasMissionState').evaluateAll(all => all.map(el => getComputedStyle(el).appearance)), supported ? ['base-select', 'base-select'] : ['none', 'none']);
+  if (!supported) return;
+  await state.focus();
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => document.querySelector('#atlasMissionState').matches(':open'));
+  const [field, option] = await state.evaluate(el => [el.getBoundingClientRect(), el.querySelector('option[value="active"]').getBoundingClientRect()].map(r => [r.left, r.right, r.height]));
+  assert.ok(option[0] >= field[0] - 1 && option[1] <= field[1] + 1 && option[2] >= 32, 'the list is as wide as its field: ' + JSON.stringify([field, option]));
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#atlasMissionBrowser').isVisible(), 'Escape closes the list, not the browser');
 }));
