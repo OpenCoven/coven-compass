@@ -193,3 +193,82 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     await page.locator('#stream').getByText(whole, {exact: true}).first().waitFor();
   }));
 }
+
+// Review round (2026-12-09): focus that reaches the tab row some other way than the arrow keys.
+const selectedTab = page => page.locator('#psyche [role="tab"][aria-selected="true"]').evaluateAll(all => all.map(tab => tab.id));
+const backTab = engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+
+test('a sheet that reopens shows the conversation, whichever tab had the keyboard when it closed', () => withPage(390, 844, async (page, touch) => {
+  await open(page, touch);
+  await page.locator('#tabFams').tap();
+  await page.locator('#tabFams[aria-selected="true"]').waitFor();
+  await page.locator('#tabFams').focus();
+  await page.keyboard.press('Escape');
+  await page.locator('#psyche').waitFor({state: 'hidden'});
+  await open(page, touch);
+  await page.locator('#stream').waitFor();
+  assert.deepEqual(await selectedTab(page), ['tabChat'], 'the remembered tab took focus and was not selected by it');
+  assert.equal(await page.locator('#fams').isVisible(), false);
+  assert.deepEqual(await page.locator('#psyche [role="tab"][tabindex="0"]').evaluateAll(all => all.map(tab => tab.id)), ['tabChat'], 'the selected tab is the row\'s Tab stop');
+  assert.equal(await focused(page), 'tabChat', 'and it has the keyboard');
+}));
+
+test('Shift+Tab from the tab row stays in the sheet', () => withPage(390, 844, async (page, touch) => {
+  await open(page, touch);
+  await page.locator('#tabChat').focus();
+  await page.keyboard.press(backTab);
+  const at = await page.evaluate(() => { const el = document.activeElement; return [!!el.closest('#psyche'), el.getAttribute('role') === 'tab', el.tagName]; });
+  assert.deepEqual(at.slice(0, 2), [true, false], 'focus wrapped to the sheet\'s last control: ' + at);
+  assert.deepEqual(await selectedTab(page), ['tabChat']);
+  assert.equal(await focused(page), 'say', 'which is the composer, the last control that can take focus');
+}));
+
+test('Escape gives the keyboard back to whichever control opened the rail', () => withPage(1440, 900, async page => {
+  const toggle = page.locator('#atlasPsyche'), rail = page.locator('#psyche');
+  await toggle.click();
+  await rail.waitFor();
+  await page.locator('#tabChat').focus();
+  await page.keyboard.press('Escape');
+  await rail.waitFor({state: 'hidden'});
+  assert.equal(await focused(page), 'atlasPsyche', 'opened from the header, Escape returns there');
+  await page.locator('#launcher').click();
+  await rail.waitFor();
+  await page.locator('#tabChat').focus();
+  await page.keyboard.press('Escape');
+  await rail.waitFor({state: 'hidden'});
+  assert.equal(await focused(page), 'launcher', 'opened from the launcher, Escape returns there');
+  // The rail's own buttons collapse it to the launcher, whoever opened it.
+  await toggle.click();
+  await rail.waitFor();
+  await page.getByRole('button', {name: 'Collapse to rail', exact: true}).click();
+  await rail.waitFor({state: 'hidden'});
+  assert.equal(await focused(page), 'launcher');
+}));
+
+test('a tab row too narrow for its tabs shows that it scrolls and keeps the selected tab in view', () => withPage(320, 640, async (page, touch) => {
+  await open(page, touch);
+  const list = page.getByRole('tablist', {name: 'Psyche panel'});
+  const read = () => list.evaluate(el => {
+    const row = el.getBoundingClientRect(), tab = el.querySelector('[aria-selected="true"]').getBoundingClientRect();
+    return {more: el.dataset.more, fades: getComputedStyle(el).maskImage !== 'none', hidden: el.scrollWidth - el.clientWidth, whole: tab.left >= row.left - 0.5 && tab.right <= row.right + 0.5, id: el.querySelector('[aria-selected="true"]').id};
+  });
+  const start = await read();
+  assert.ok(start.hidden > 0, 'the row scrolls at this width: ' + JSON.stringify(start));
+  assert.deepEqual([start.more, start.fades, start.whole, start.id], ['end', true, true, 'tabChat']);
+  await page.locator('#tabChat').focus();
+  await page.keyboard.press('End');
+  await page.locator('#tabFams[aria-selected="true"]').waitFor();
+  await page.waitForFunction(() => document.querySelector('#psyche [role="tablist"]').dataset.more === 'start');
+  const end = await read();
+  assert.deepEqual([end.fades, end.whole, end.id], [true, true, 'tabFams']);
+  // The page selects the conversation itself when Escape steps back; the row follows.
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => document.querySelector('#psyche [role="tablist"]').dataset.more === 'end');
+  assert.ok((await read()).whole);
+}));
+
+test('a row with room for every tab has no fade', () => withPage(1440, 900, async page => {
+  await open(page, false);
+  const list = page.getByRole('tablist', {name: 'Psyche panel'});
+  assert.deepEqual(await list.evaluate(el => [el.dataset.more, getComputedStyle(el).maskImage]), ['none', 'none']);
+}));

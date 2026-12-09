@@ -4834,7 +4834,7 @@ document.addEventListener('keydown', ev => {
   if (needsOpen && cur().expanded.size) { cur().expanded.clear(); return drawNeeds(); }
   if (needsOpen && psy.mode !== 'closed' && !cur().pick && !open) return setNeeds(false, true);
   if ((railTab === 'fams' || railTab === 'project') && psy.mode !== 'closed' && !cur().pick && !open && !cz.open) return setTab('chat', true, true);
-  if (psy.mode !== 'closed' && $('psyche').contains(ev.target) && !open && !cz.open && $('empty').hidden) return setMode('closed', true);
+  if (psy.mode !== 'closed' && $('psyche').contains(ev.target) && !open && !cz.open && $('empty').hidden) return setMode('closed', 'opener');
   if (cz.open && !open) return closeProjectForm();
   if (!$('empty').hidden && !open && !cur().pick) return closeNew();
   if (cur().pick) clearPick(); else if (open) { open.open = false; open.firstElementChild.focus(); } else if (cur().sel && cur().fam) select(cur().sel, null, cur().detail); else if (cur().sel && cur().detail === 'side') closeMissionDetails(); else if (cur().sel) select(null); else if (psy.mode === 'float') setMode('closed', true);
@@ -6797,6 +6797,7 @@ mountInspectorResize();
 // ------------------------------------------------------------ Psyche window: bubble, floating chat (resizable), docked panel (resizable)
 const psy = {mode: 'closed', openMode: 'dock', launcher: 'rail', w: 400, fw: 400, fh: 640};
 const savePsy = () => store.set('coven-compass-psyche', {...psy});
+let psycheOpener = null;                                      // the header's rail toggle, while Psyche is open from it
 function setMode(mode, focus) {
   psy.mode = mode;
   if (mode === 'closed' && railTab !== 'chat') { railTab = 'chat'; needsOpen = false; cur().expanded.clear(); needsSig = ''; drawNeeds(); drawSummary(); }
@@ -6809,9 +6810,13 @@ function setMode(mode, focus) {
   window.CovenWorkspaceHeader.psyche(mode !== 'closed');
   savePsy();
   if (focus) {
-    const target = mode === 'closed' ? $('launcher') : $('railBtn');
+    // Escape goes back to the header's rail toggle when that opened Psyche. The rail's own buttons collapse it
+    // to the launcher, which then has the keyboard.
+    const opener = focus === 'opener' && psycheOpener && psycheOpener.getClientRects().length ? psycheOpener : $('launcher');
+    const target = mode === 'closed' ? opener : $('railBtn');
     if (!target.closest('[inert]')) target.focus({preventScroll: true});
   }
+  if (mode === 'closed') psycheOpener = null;
   if (mode !== 'closed') { streamSig = ''; drawStream(); }
   kick();
 }
@@ -6833,7 +6838,7 @@ function closePsyche(placement) {
 $('railBtn').addEventListener('click', () => closePsyche('rail'));
 // The header's rail toggle: it opens Psyche as the launcher does, and closes it without moving the launcher.
 window.CovenWorkspaceHeader.onPsyche(() => {
-  if (psy.mode === 'closed') return $('launcher').click();
+  if (psy.mode === 'closed') { $('launcher').click(); psycheOpener = $('atlasPsyche'); return; }
   setMode('closed');
   $('atlasPsyche').focus({preventScroll: true});
 });
