@@ -178,6 +178,7 @@
 .bp-editor-actions .btn { color: var(--muted-foreground); }
 .bp-editor-target:empty, .bp-editor-scores:empty, .bp-editor-errors:empty { display: none; }
 .bp-editor-errors {
+  list-style: disc;
   margin: 0; padding: 9px 10px 9px 27px; border-inline-start: 2px solid var(--warn); border-radius: 6px;
   background: var(--well); color: var(--warn); overflow-wrap: anywhere;
 }

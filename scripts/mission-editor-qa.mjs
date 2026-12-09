@@ -225,3 +225,21 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     assert.equal(await page.evaluate(() => document.activeElement.dataset.focus), 'edit-brief');
   }));
 }
+
+// Review round (2026-12-09).
+test('the completion rule\'s error list keeps its bullets inside the Dialog', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  await expand(page, touch);
+  await page.locator('#missionEditor').getByText('Add criteria').first().click();
+  await page.locator('#missionEditor').getByText('Quality rubric').first().click();
+  const errors = page.locator('#missionEditor #nmSuccessErrors');
+  await errors.waitFor({state: 'attached'});
+  // Lists inside an island have no markers unless they ask for them; this one is a list of problems to fix.
+  assert.deepEqual(await errors.evaluate(node => {
+    const item = node.appendChild(document.createElement('li'));
+    item.textContent = 'A problem to fix';
+    const style = getComputedStyle(node), shown = [style.listStyleType, style.display !== 'none', getComputedStyle(item).display];
+    item.remove();
+    return shown;
+  }), ['disc', true, 'list-item']);
+}));
