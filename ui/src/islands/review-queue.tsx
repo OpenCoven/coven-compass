@@ -7,7 +7,9 @@ import { DialogContent, DialogHeader, DialogTitle, Dialog } from "@/components/u
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useBackdropPress } from "@/lib/backdrop-press";
 import { dialogKeys } from "@/lib/dialog-keys";
+import { fieldFocus } from "./field-focus";
 import { cn } from "@/lib/utils";
 
 export type ReviewQueueModel = {
@@ -99,7 +101,7 @@ export function ReviewQueue({ model }: { model: ReviewQueueModel | null }) {
 
       <div id="queueTools" className="shrink-0 px-6">
         <label htmlFor="queueFilter" className="sr-only">Filter requests</label>
-        <InputGroup className="h-9.5 border-input! bg-background/70 [box-shadow:inset_0_1px_3px_0_rgb(0_0_0/0.4)]! compact:h-11">
+        <InputGroup className={cn("h-9.5 border-input! bg-background/70 [box-shadow:inset_0_1px_3px_0_rgb(0_0_0/0.4)]! compact:h-11", fieldFocus)}>
           <InputGroupAddon>
             <Search aria-hidden />
           </InputGroupAddon>
@@ -126,7 +128,9 @@ export function ReviewQueue({ model }: { model: ReviewQueueModel | null }) {
     </div>
   );
 
+  const backdrop = useBackdropPress(m.open, m.onDismiss);
   return (
+    <div className="contents" {...backdrop}>
     <Root open={m.open} onOpenChange={next => { if (!next) m.onDismiss(); }}>
       {drawer ? (
         <DrawerContent {...content} className={cn(shell, "max-h-[min(calc(100%-3rem),calc(100dvh-3rem))] border-white/[0.08] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_-24px_64px_-12px_rgb(0_0_0/0.7)]")}>
@@ -138,5 +142,6 @@ export function ReviewQueue({ model }: { model: ReviewQueueModel | null }) {
         </DialogContent>
       )}
     </Root>
+    </div>
   );
 }

@@ -72,8 +72,12 @@ function DrawerContent({
     const offset = Math.max(0, event.clientY - start.y)
     const velocity = offset / Math.max(1, event.timeStamp - start.t)
     if (panel.current) panel.current.style.transition = ""
-    if (offset > dismissDistance || (offset > 16 && velocity > dismissVelocity)) close.current?.click()
-    else move(0)
+    if (offset > dismissDistance || (offset > 16 && velocity > dismissVelocity)) {
+      close.current?.click()
+      // Closing can mean a step back inside the dialog (the review queue's open request). The panel then stays,
+      // so it returns to its place; a drawer that is closing keeps its offset and slides on from there.
+      requestAnimationFrame(() => { if (panel.current?.dataset.state === "open") move(0) })
+    } else move(0)
   }
 
   return (

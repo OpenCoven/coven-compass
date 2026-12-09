@@ -7,6 +7,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useBackdropPress } from "@/lib/backdrop-press";
 import { dialogKeys } from "@/lib/dialog-keys";
 import { cn } from "@/lib/utils";
 
@@ -203,10 +204,10 @@ export function ApprovalDialog({ model }: { model: ApprovalDialogModel | null })
             {m.facts.map(fact => (
               <div key={fact.label} className="flex min-w-0 items-baseline justify-between gap-4 border-t border-white/[0.05] py-1.5 first:border-t-0 sm:nth-[3n+1]:border-t-0">
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
-                <dd className={cn("min-w-0 truncate text-right", !fact.value && "text-muted-foreground")}>
+                <dd className={cn("min-w-0 text-right [overflow-wrap:anywhere]", !fact.value && "text-muted-foreground")}>
                   {fact.value && fact.onOpen ? (
                     <SubjectHover card={fact.card} onEscape={m.onClose}>
-                      <button type="button" className="approval-subject max-w-full truncate" onClick={fact.onOpen}>
+                      <button type="button" className="approval-subject max-w-full text-right [overflow-wrap:anywhere]" onClick={fact.onOpen}>
                         {fact.value}
                       </button>
                     </SubjectHover>
@@ -266,7 +267,9 @@ export function ApprovalDialog({ model }: { model: ApprovalDialogModel | null })
     </div>
   );
 
+  const backdrop = useBackdropPress(m.open, m.onClose);
   return (
+    <div className="contents" {...backdrop}>
     <Root open={m.open} onOpenChange={next => { if (!next) m.onClose(); }}>
       {drawer ? (
         <DrawerContent {...content} className={cn(shell, "max-h-[min(calc(100%-3rem),calc(100dvh-3rem))] border-white/[0.08] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_-24px_64px_-12px_rgb(0_0_0/0.7)]")}>
@@ -278,5 +281,6 @@ export function ApprovalDialog({ model }: { model: ApprovalDialogModel | null })
         </DialogContent>
       )}
     </Root>
+    </div>
   );
 }

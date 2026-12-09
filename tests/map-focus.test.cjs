@@ -85,6 +85,24 @@ test('focusing an item by pointer or code makes it the Tab stop; losing it falls
   assert.deepEqual(stops(w.items), ['i1'], 'an aria-hidden item is never the Tab stop');
 });
 
+test('the remembered item survives a dialog that hides the whole map', () => {
+  const w = world(4);
+  let veiled = false;
+  // Radix sets aria-hidden on the page around an open dialog, so every item is inside a hidden subtree.
+  w.container.closest = sel => (sel === '[aria-hidden="true"]' && veiled ? w.container : null);
+  const hide = on => { veiled = on; for (const item of w.items) { if (on) item.setAttribute('aria-hidden', 'true'); else delete item.attrs['aria-hidden']; } };
+  const f = F.create(w.container); f.sync();
+  w.focusin(w.items[2]);
+  assert.deepEqual(stops(w.items), ['i2']);
+  hide(true); f.sync();
+  assert.deepEqual(stops(w.items), ['i2'], 'the Tab stop is kept while the dialog is open');
+  hide(false); f.sync();
+  assert.deepEqual(stops(w.items), ['i2'], 'and is the same item when the dialog closes');
+  // An item that goes away while the map is hidden is still replaced once it is back.
+  hide(true); w.items[2].isConnected = false; f.sync(); hide(false); f.sync();
+  assert.deepEqual(stops(w.items), ['i0']);
+});
+
 test('the page routes every map item through the roving manager', () => {
   assert.ok(index.indexOf('<script src="map-focus.js"></script>') > 0);
   const helper = index.slice(index.indexOf('function atlasFocusable('), index.indexOf('function atlasFocusable(') + 400);

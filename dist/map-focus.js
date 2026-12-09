@@ -47,7 +47,10 @@ function create(container, options) {
   function sync() {
     queued = false;
     const all = Array.prototype.slice.call(container.querySelectorAll(ITEM));
-    if (!current || !all.includes(current) || !ok(current)) current = all.find(ok) || null;
+    // A dialog over the page hides the whole map from assistive technology while it is open. Every item is
+    // ineligible then, and the remembered one is still the right one when the dialog closes: it stays.
+    const veiled = !!(container.closest && container.closest('[aria-hidden="true"]'));
+    if (!current || !all.includes(current) || !(veiled || ok(current))) current = all.find(ok) || null;
     all.forEach(el => set(el, el === current ? '0' : '-1'));
     return current;
   }

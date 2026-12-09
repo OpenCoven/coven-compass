@@ -377,3 +377,115 @@ test('opened from a Project on the map, the queue\'s close control reads "Back t
   await queue.waitFor({state: 'hidden'});
   assert.ok(await page.locator('.ghostfort[data-project="' + project + '"]').evaluate(node => node === document.activeElement), 'focus returns to the Project');
 }));
+
+// Review round (2026-12-09).
+test('a pull on the queue\'s handle with a request open steps back to the list, and the drawer settles', () => withPage(390, 844, '#/coven', async page => {
+  await page.locator('#approvalPriority').tap();
+  await page.locator('#approvalInbox').tap();
+  await page.locator('#queueList [data-key]').first().tap();
+  const dialog = page.locator('#reviewQueue');
+  await page.locator('#queueDetail').waitFor();
+  const grip = await box(dialog.locator('[data-slot="drawer-handle"]')), x = grip.x + grip.width / 2, y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, {steps: 4});
+  await page.mouse.move(x, y + 160, {steps: 6});
+  await page.mouse.up();
+  // Closing with a request open is a step back to the list: the queue stays, so it must not stay where the pull left it.
+  await page.locator('#queueList').waitFor();
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('reviewQueue')).translate === 'none');
+  assert.ok(await dialog.isVisible());
+  const at = await box(dialog);
+  assert.ok(Math.abs(at.y + at.height - 844) <= 1, 'the drawer is back on the bottom edge: ' + JSON.stringify(at));
+}));
+
+test('the queue\'s filter shows keyboard focus on its field', () => withPage(1440, 900, '#/coven', async page => {
+  await page.locator('#approvalPriority').click();
+  await page.locator('#approvalInbox').click();
+  const input = page.locator('#reviewQueue [data-slot="input-group-control"]'), group = page.locator('#reviewQueue [data-slot="input-group"]');
+  await input.waitFor();
+  const read = () => group.evaluate(node => { const s = getComputedStyle(node); return [s.outlineStyle, s.outlineWidth, s.outlineOffset]; });
+  await page.locator('#queueHeading').focus();
+  assert.equal((await read())[0], 'none', 'no ring while the field is not focused');
+  await input.focus();
+  assert.ok(await input.evaluate(node => node.matches(':focus-visible')));
+  assert.deepEqual(await read(), ['solid', '2px', '-2px'], 'the dialog\'s focus outline, on the field\'s edge');
+  const [ring, edge] = await group.evaluate(node => { const s = getComputedStyle(node); return [s.outlineColor, s.borderTopColor]; });
+  assert.notEqual(ring, edge, 'the ring differs from the resting border');
+}));
+
+test('a long fact in the approval dialog wraps instead of ending in an ellipsis', () => withPage(1440, 900, '#/coven', async page => {
+  await page.locator('#approvalPriority').click();
+  const facts = page.locator('#approvalFacts');
+  await facts.waitFor();
+  assert.deepEqual(await facts.locator('dd, dd .approval-subject').evaluateAll(all => [...new Set(all.map(node => { const s = getComputedStyle(node); return [s.textOverflow, s.whiteSpace, s.overflowWrap].join(' '); }))]), ['clip normal anywhere']);
+  // The sample's values are short. A long one is written in to see that all of it stays readable.
+  const fits = await facts.evaluate(node => {
+    const value = [...node.querySelectorAll('dd')].find(dd => !dd.querySelector('button'));
+    value.textContent = 'A device name that is much longer than its half of the facts grid can hold on one line';
+    const dialog = document.getElementById('approvalDialog');
+    return [value.scrollWidth <= value.clientWidth, value.getBoundingClientRect().height > 30, dialog.scrollWidth <= dialog.clientWidth];
+  });
+  assert.deepEqual(fits, [true, true, true], 'nothing is cut off, the value takes a second line, the dialog does not scroll sideways');
+}));
+
+// Radix starts listening for a press outside one timer tick after a dialog mounts. With every 0ms timer held back,
+// that listener is not there yet, as in the first moments of a slow open: the backdrop must still answer.
+for (const [name, d] of Object.entries(DIALOGS)) {
+  test('the ' + name + ' answers a backdrop press from its first frame, once', async () => {
+    const HELD = 3000;
+    const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+    page.setDefaultTimeout(7000);
+    try {
+      await page.addInitScript(held => {
+        const original = window.setTimeout;
+        window.setTimeout = (run, delay, ...rest) => original(run, delay ? delay : held, ...rest);
+      }, HELD);
+      await page.goto(new URL(d.path, base).href);
+      const opener = d.opener(page), dialog = page.locator('#' + d.id);
+      await opener.waitFor();
+      const before = await behind(page);
+      await opener.click();
+      await dialog.waitFor();
+      const shown = Date.now();
+      // A drag that starts inside and ends on the backdrop is not a press on the backdrop.
+      const from = await box(page.locator('#' + d.heading));
+      await page.mouse.move(from.x + 10, from.y + 5);
+      await page.mouse.down();
+      await page.mouse.move(6, 6, {steps: 5});
+      await page.mouse.up();
+      assert.ok(await dialog.isVisible(), 'a drag out of the dialog leaves it open');
+      await page.mouse.click(6, 6);
+      await dialog.waitFor({state: 'hidden'});
+      assert.ok(Date.now() - shown < HELD, 'it closed before the held timers could run');
+      assert.deepEqual(await behind(page), before, 'the press reached nothing behind the dialog');
+      // Once Radix is listening, the same press is still one dismissal: the dialog opens and closes again as before.
+      await page.waitForTimeout(HELD);
+      await opener.click();
+      await dialog.waitFor();
+      await page.waitForTimeout(HELD + 200);
+      await page.mouse.click(6, 6);
+      await dialog.waitFor({state: 'hidden'});
+      assert.deepEqual(await behind(page), before);
+    } finally { await page.close(); }
+  });
+}
+
+test('the map keeps its place in the Tab order through a dialog', () => withPage(1440, 900, '#/project/psyche-build', async page => {
+  const stop = () => page.evaluate(() => [...document.querySelectorAll('#plan [tabindex="0"]')].map(node => node.id || node.getAttribute('aria-label') || node.getAttribute('class')));
+  await page.locator('#plan [tabindex="0"]').first().focus();
+  const first = await stop();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(was => { const now = document.querySelector('#plan [tabindex="0"]'); return now && (now.id || now.getAttribute('aria-label') || now.getAttribute('class')) !== was; }, first[0]);
+  const moved = await stop();
+  assert.equal(moved.length, 1);
+  await page.locator('#approvalPriority').click();
+  await page.locator('#approvalDialog').waitFor();
+  // Long enough for the map to redraw behind the dialog.
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Escape');
+  await page.locator('#approvalDialog').waitFor({state: 'hidden'});
+  await page.waitForTimeout(600);
+  assert.deepEqual(await stop(), moved, 'the same item is the map\'s Tab stop after the dialog');
+}));
