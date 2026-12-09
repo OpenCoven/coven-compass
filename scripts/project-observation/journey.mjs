@@ -86,7 +86,11 @@ async function exerciseMap(page, viewport, url, steps) {
   if (viewport.width < 1100) await page.getByRole('button', {name:'Show card',exact:true}).click();
   const missionUrl = page.url();
   assert.match(missionUrl, /project\/psyche-build\/mission\/m-1/);
-  const title = page.locator(viewport.width < 1100 ? '#missionSummaryTitle' : '#missionDetailTitle');
+  const titleSelector = viewport.width < 1100 ? '#missionSummaryTitle' : '#missionDetailTitle';
+  const title = page.locator(titleSelector);
+  // The inspector redraws its title now and then, keeping focus on the new one. Find the title and compare it with
+  // the focused element in one step: a locator found first and compared later can hold the title a redraw replaced.
+  const titleFocused = () => page.evaluate(selector => document.activeElement === document.querySelector(selector), titleSelector);
   await title.waitFor();
   await title.focus();
   await browse.click();
@@ -95,20 +99,20 @@ async function exerciseMap(page, viewport, url, steps) {
   await page.goBack();
   await dialog.waitFor({state:'hidden'});
   assert.equal(page.url(), missionUrl);
-  assert.ok(await title.evaluate(el => el === document.activeElement), 'return focus to mission');
+  assert.ok(await titleFocused(), 'return focus to mission');
   await page.goForward();
   await dialog.waitFor();
   assert.ok(!(await dialog.innerText()).includes(project.ref), 'Forward clears the previous Project');
   assert.equal(await dialog.getByLabel('Project observation file').evaluate(input => input.files.length), 0, 'Forward reopens an empty picker');
   await dialog.getByRole('button', {name:'Return to map'}).click();
   await dialog.waitFor({state:'hidden'});
-  assert.ok(await title.evaluate(el => el === document.activeElement), 'explicit return restores mission focus');
+  assert.ok(await titleFocused(), 'explicit return restores mission focus');
   await page.goForward();
   await dialog.waitFor();
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   assert.equal(page.url(), missionUrl);
-  assert.ok(await title.evaluate(el => el === document.activeElement), 'Escape restores mission focus');
+  assert.ok(await titleFocused(), 'Escape restores mission focus');
   if (viewport.width < 1100) await page.getByRole('button', {name:'Open details', exact:true}).click();
   await page.locator('#missionDetailTitle').waitFor();
   const back = page.getByRole('button', {name:'Back to search results'});
