@@ -28,7 +28,7 @@ Familiar hues remain consistent across Projects, mission rings, group glyphs, an
 
 Lavender identifies Psyche and its coordination treatment. Near-white marks a decision waiting for the principal. Coral on a seal rim signals a near resource limit or the existing broken-after-limit condition. Do not use a familiar's own hue as a universal success, warning, or error color.
 
-The current sample hues are presentation defaults, not an identity registry or a new brand specification. Where canonical Brand tokens differ, map the same semantic roles through approved tokens and verify contrast. Keep distinct glyphs, labels, fill/outline treatments, and status text so color is never the only signal.
+The current sample hues are presentation defaults, not an identity registry or a new brand specification. Where canonical Brand tokens differ, map the same semantic roles through approved tokens and verify contrast. The defaults now follow the Brand Crown palette v1.1: Astra Pewter `#BEC4D2`, Cody Patina `#8DD3D2`, Echo Seaglass deep `#5F9A86` (its light tone sits within 25° of Patina, so the Crown clash rule seats it deep) and Charm Rosewater `#E8B0D5`. Brief status no longer borrows a familiar hue: a met condition and an authorized acceptance use `--pass`, a bounded revision uses `--revise`. Keep distinct glyphs, labels, fill/outline treatments, and status text so color is never the only signal.
 
 ## 3. Location explains containment
 
