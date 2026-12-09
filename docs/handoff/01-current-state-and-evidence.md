@@ -35,6 +35,8 @@ The Project browser adds project search and 8/16/32/64/128 sample presets. Reset
 
 The combined mobile workspace reuses the original replay and camera controls in Map, Missions, Activity, and View surfaces. Shared live replay preserves elapsed time and playing/paused state across project focus changes, while imported recordings keep their own extent. Delayed reports do not force a replay to the live edge. Visible chrome is measured after the current HUD/manifest structure is updated; keyboard visibility, camera lock, and manual framing constrain refit. Selection cleanup during replay restores the saved camera and its auto-fit policy. These are local presentation/replay semantics, not a daemon clock or durable execution state. [Combined integration guidance](15-scalable-atlas-layout.md)
 
+**The desktop app can read the owner's local Coven daemon, read-only** (Val's decision of 2026-12-09, [#203](https://github.com/OpenCoven/coven-compass/issues/203)). The Tauri shell reads through Coven's own client crate, pinned to one commit, and exposes one command with no arguments. The page behind `?source=coven` shows the daemon's sessions, familiars and totals, groups sessions by the checkout root they reported, and states that Project identity is not issued. It never falls back to sample data. In a browser the same page is unavailable and starts no request. [Chapter 17](17-coven-read-adapter.md) is the contract. This is a read of one local daemon: it is not pairing, not a remote host, and not a write.
+
 ## 4. Source map for an implementer
 
 | File / function | Current responsibility | Integration implication |
@@ -162,12 +164,26 @@ In the Site checkout, `git diff --check` passed. A separate static HTML pass res
 
 The package verifier checks integrity relative to the supplied manifest; it does not authenticate the publisher. Source checks parse code and references; they are not a browser or security assessment. The final archive carries its own exact file inventory and checksums. A fresh export timestamp means a rebuild can have a different ZIP digest without a source-content change.
 
+### Desktop daemon read: 2026-12-09
+
+Recorded for [#203](https://github.com/OpenCoven/coven-compass/issues/203) against `coven v0.5.2` (OpenCoven/coven `dd644030eb428f1664b9bf1dd8715d6a36667fb0`) on macOS 27.2, arm64. Each line names its evidence level. None of them reads across to another.
+
+| Level | What was run | Result |
+| --- | --- | --- |
+| Unit, Rust | `cargo test --locked` in `src-tauri/`: the reader against a fake daemon on a private socket | 18 passed |
+| Unit, Node | The mapper, the source and the page in a DOM facade; the shell's construction rules read from its source | Part of the generated counts in [`current.json`](../../tests/evidence/current.json) |
+| Browser | `scripts/coven-read-qa.mjs` through the matrix in Chromium and WebKit: a plain tab starts no request in this mode; every state by keyboard through a test bridge the script injects | 6 passed in each engine |
+| Packaged | `scripts/qualify-coven-read.mjs`: the built app's self-check against a real daemon on a disposable Coven home | 14 of 14 cases, three of them against a stand-in listener and marked so. [Record](../../tests/evidence/coven-read-qualification-2026-12-09.json) |
+| Packaged, by eye | The built app's window on the disposable daemon: fresh, then stopped, then restarted, and both Source menu items | Seen in captures of the app's own window, kept outside the repository |
+
+The test bridge is a stand-in for the app runtime, so the browser line is evidence about the page only. The stand-in listener is not a daemon, so those three cases say nothing about a Coven release. No automated step read the owner's own Coven home: that step is the owner's, by hand, in the [operator guide](../coven-read-qualification.md).
+
 ## 6. Explicitly not established
 
 - No canonical production repository checkout or current repository API inventory was established for Coven, Castles, Psyche, SDK, CLI, Build, Threads, Runtimes, SPAR, or Memory in this handoff task.
-- No daemon was paired, no authenticated principal session was created, and no real model or agent execution was dispatched.
+- No daemon was paired, no authenticated principal session was created, and no real model or agent execution was dispatched. The desktop read of #203 is not pairing: it relies on the operating system keeping the owner's socket private, and it was exercised on a disposable Coven home only.
 - No production lease, fencing, replay protection, authorization verification, resource enforcement, receipt persistence, cancellation, crash recovery, or folder synchronization was exercised.
-- No packaged CLI/native app or remote-host interoperability was tested.
+- No packaged CLI or remote-host interoperability was tested. The packaged macOS app was tested for one thing, its read-only read of a local daemon on a disposable home. Its other behavior, other platforms and a notarized build were not.
 - No UI selection, example JSON, command intent, or plan proposal is a permission grant.
 
 ## 7. The next evidence-producing slice
