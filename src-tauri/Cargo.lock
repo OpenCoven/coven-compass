@@ -416,6 +416,10 @@ dependencies = [
 name = "coven-compass"
 version = "0.1.0"
 dependencies = [
+ "opencoven-coven-client",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
  "tauri",
  "tauri-build",
 ]
@@ -2231,6 +2235,21 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "opencoven-coven-client"
+version = "0.1.0"
+source = "git+https://github.com/OpenCoven/coven?rev=dd644030eb428f1664b9bf1dd8715d6a36667fb0#dd644030eb428f1664b9bf1dd8715d6a36667fb0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "siphasher",
+ "socket2",
+ "thiserror 2.0.21",
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "option-ext"

@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "The main window may ask the app for one read-only Coven daemon snapshot. It is granted nothing else.",
+  "windows": ["main"],
+  "permissions": ["allow-coven-snapshot"]
+}

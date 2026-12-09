@@ -1,6 +1,6 @@
 # Coven read adapter: what the desktop app reads from the daemon
 
-**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The adapter itself is **proposed** here and is implemented and verified by the later pull requests of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
+**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The Rust reader in `src-tauri/src/coven_read.rs` is **implemented** and has unit evidence against a fake daemon plus one read of a real daemon on a disposable home. The page side is **proposed** here and arrives with the later pull requests of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
 
 ## 1. The decision this rests on
 
@@ -29,9 +29,9 @@ The desktop app uses that crate from its Rust process. The page inside the windo
 Two facts about the pinned desktop runtime decide how that command is exposed.
 
 - **Command permission.** Declaring the command with `tauri_build::AppManifest::commands` in `build.rs` makes the runtime generate an `allow-` permission for it. The command then runs only for a window that a capability file grants that permission to. The shell grants it to the main window and grants nothing else.
-- **Content policy.** The runtime's command channel first tries a request to its own `ipc:` scheme and falls back to a message channel when the page's content policy blocks that request, with a console warning. The shell's policy has `connect-src 'self'` today. The shell PR adds `ipc:` to `connect-src` and nothing else, so the documented channel is used. `ipc:` reaches only the app's own process. No network origin is added.
+- **Content policy.** The runtime's command channel first tries a request to its own `ipc:` scheme and falls back to a message channel when the page's content policy blocks that request, with a console warning. The shell's policy was `connect-src 'self'`. It is now `connect-src 'self' ipc:`, so the documented channel is used. `ipc:` reaches only the app's own process. No network origin is added.
 
-The Coven home is `COVEN_HOME` from the app's environment when it is set and `~/.coven` otherwise. Page content cannot choose it.
+The Coven home is `COVEN_HOME` from the app's environment when it is set and `~/.coven` otherwise. Page content cannot choose it. Coven's client refuses a home or a socket that other users can access, so the home must be mode `700` and the socket `600`, as the daemon creates them.
 
 ## 4. What is read
 
@@ -136,7 +136,8 @@ The snapshot always says which of these it is, with a reason. The page shows the
 | stale | `partial` | Negotiation succeeded and at least one read failed. What was read is shown. What was not is named. | |
 | reconciling | `daemon_changed` | The daemon behind the socket changed during the read, or its instance differs from the previous read. Nothing from the earlier daemon is shown as current. | |
 | unavailable | `desktop_only` | The page is open in a browser. No request is made. | Open the Compass desktop app. |
-| unavailable | `daemon_not_running` | No socket in the Coven home, or nothing is listening on it. | `coven daemon start` |
+| unavailable | `home_unavailable` | Neither `COVEN_HOME` nor `HOME` is set, so there is no home to look in. | |
+| unavailable | `daemon_not_running` | The Coven home does not exist, it has no socket, or nothing is listening on the socket. | `coven daemon start` |
 | unavailable | `endpoint_refused` | Coven's client refused the home or the socket: not a socket, not owned by this user, or open to other users. | |
 | unavailable | `unsupported_api_version` | `apiVersion` is not `coven.daemon.v1`. | Update Coven or Compass. |
 | unavailable | `health_not_ready` | Health answered with `ok` false. | |
@@ -145,9 +146,22 @@ The snapshot always says which of these it is, with a reason. The page shows the
 | unavailable | `invalid_response` | A response was not valid HTTP, UTF-8 or JSON, or lacked a required field. | |
 | unavailable | `response_too_large` | A response exceeded the client's body limit. | |
 | unavailable | `daemon_error` | The daemon answered health with an error status. | |
+| unavailable | `transport_failed` | Another I/O failure on the socket. | |
+| unavailable | `client_refused` | Coven's client refused to build the request. This is a defect in Compass, not a daemon state. | |
 | unavailable | `bridge_failed` | The app's command channel failed or returned something that is not a snapshot. | |
 
 No state falls back to the simulation, to a fixture or to an earlier daemon's data.
+
+When negotiation succeeds, each of the three reads reports on its own. A read that fails has status `unavailable`, no rows, and one of the reasons above or one of these.
+
+| Read | Reason | When |
+| --- | --- | --- |
+| sessions | `capability_missing` | Health does not advertise `sessions`. Coven's client refuses the read before sending it. |
+| sessions | `unsupported_shape` | The daemon answered the paginated read with a plain array, so it predates the envelope. |
+| sessions | `invalid_response` | The envelope lacks `sessions` or `next_cursor`, or a row lacks `id`, `project_root`, `harness` or `status`. A failure on a later page discards the earlier rows: a partial list is never shown as the list. |
+| sessions | `too_many_sessions` or `timeout` | The read stopped at its page limit or its time budget. The status stays `ok`, `complete` is false, and the rows read so far are shown as incomplete. |
+| familiars, overview | `not_available` | The daemon answered `404`. |
+| familiars, overview | `daemon_error` | The daemon answered with another error status. The diagnostic carries the status and the error code, never the message. |
 
 ## 8. Snapshot
 
@@ -172,7 +186,7 @@ The command returns one JSON object with schema `coven-compass.daemon-snapshot/1
 }
 ```
 
-`state` is `ok` when negotiation succeeded and `unavailable` otherwise, with `reason` from the table above and every read set to `null`. Each read has its own `status` (`ok` or `unavailable`) and `reason`, so one failed read does not hide the others. `detail` is a short diagnostic with the Coven home replaced by `<COVEN_HOME>`. The page maps the snapshot to a projection and applies the freshness window. The Rust side decides nothing about freshness.
+`state` is `ok` when negotiation succeeded and `unavailable` otherwise, with `reason` from the table above and every read set to `null`. Each read has its own `status` (`ok` or `unavailable`), `reason` and `detail`, so one failed read does not hide the others. `detail` is a short diagnostic with the Coven home replaced by `<COVEN_HOME>`. The page maps the snapshot to a projection and applies the freshness window. The Rust side decides nothing about freshness.
 
 ## 9. Reproduce the route captures
 
@@ -191,9 +205,29 @@ coven daemon stop
 
 To see non-empty shapes, add a `familiars.toml` with two `[[familiar]]` entries to the home and register external sessions with `POST /api/v1/sessions/external`. That write is test setup against the disposable daemon. Compass never sends it. On 2026-12-09 the recorded results at the pinned release were: health `200` with `apiVersion` `coven.daemon.v1` and `covenVersion` `0.5.2`; the paginated session envelope with a `next_cursor` that returned the remaining row; a malformed cursor refused with `400 invalid_request`; familiars with `last_seen` and `memory_freshness` both "—"; overview counting the two non-terminal sessions as open; and `404 not_found` for the Project route.
 
-## 10. Not established by this chapter
+## 10. Check the reader
 
-- The adapter, its tests and the packaged app's behaviour. Those come with the later pull requests of #203, each with its own evidence.
+The reader's behaviour is tested in Rust against a fake daemon on a private socket in a temporary home. No test reads your own Coven home. From the repository root:
+
+```sh
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+node --test tests/coven-read-shell.test.cjs
+```
+
+The first command needs the Rust toolchain and, on its first run, network access to fetch the locked crates and the pinned Coven commit. That is why it is a focused check and not a step of `verify-all`, which stays offline and takes seconds. The second command runs inside `verify-all`. It reads the shell's source and configuration and fails if the reader could send anything but its four `GET` requests, if a second command or capability appears, if the content policy widens, or if the client pin moves without this chapter.
+
+The built binary prints the snapshot the window would receive and exits, without opening a window:
+
+```sh
+COVEN_HOME=/path/to/a/disposable/home src-tauri/target/debug/coven-compass --coven-snapshot
+```
+
+It exits 0 when the daemon was read and 3 when it was unavailable. Set `COVEN_HOME` explicitly for any check you record: without it the binary reads `~/.coven`.
+
+## 11. Not established by this chapter
+
+- The page side of the read and the packaged app's behaviour. Those come with the later pull requests of #203, each with its own evidence.
+- A daemon replaced in the middle of a read. The client's refusal is mapped to `daemon_changed` and unit-tested at that mapping, but no test swaps a live daemon under an open client.
 - Any daemon other than the pinned release on macOS. Windows and Linux desktop builds are not in scope.
 - Whether the daemon's session ledger is complete for work started outside Coven. The daemon reports what it was told.
 - Anything about a remote host, a hub node or a paired device.
