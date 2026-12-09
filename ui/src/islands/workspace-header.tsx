@@ -118,7 +118,7 @@ export function WorkspaceHeader({ model }: { model: WorkspaceHeaderModel | null 
       </nav>
       <div id="atlasViewSlot" className="flex shrink-0 empty:hidden" />
 
-      <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 @5xl/header:gap-2">
+      <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 @5xl/header:gap-2 @max-md/header:shrink">
         <div className="atlas-actions flex shrink-0 items-center gap-1">
           <Tip label="Missions">
             <Button id="atlasMissions" variant="ghost" aria-expanded="false" aria-controls="atlasMissionBrowser" onFocus={quietFocus} className={cn(target, quiet, "w-9 px-0 text-[13px] @5xl/header:w-auto @5xl/header:px-3 compact:w-11")}>
@@ -155,10 +155,10 @@ export function WorkspaceHeader({ model }: { model: WorkspaceHeaderModel | null 
               aria-controls={stop.stopped ? undefined : "stopPop"}
               data-stopped={stop.stopped}
               onClick={event => { event.preventDefault(); onStopPress(); }}
-              className={cn("disclosure-control", disclosure, "coven-scope:hidden! data-[stopped=true]:border-transparent! data-[stopped=true]:bg-attention! data-[stopped=true]:text-background!")}
+              className={cn("disclosure-control group/stop", disclosure, "coven-scope:hidden! data-[stopped=true]:border-transparent! data-[stopped=true]:bg-attention! data-[stopped=true]:text-background! @max-md/header:min-w-0! @max-md/header:shrink! @max-md/header:data-[stopped=true]:px-1!")}
             >
-              <Square aria-hidden className="size-2.5! fill-current" />
-              <span id="stopTxt">{stop.stopped ? "Stopped · Resume" : "Stop"}</span>
+              <Square aria-hidden className="size-2.5! fill-current @max-md/header:group-data-[stopped=true]/stop:hidden" />
+              <span id="stopTxt" className="truncate">{stop.stopped ? "Stopped · Resume" : "Stop"}</span>
             </button>
           </PopoverTrigger>
           <PopoverContent

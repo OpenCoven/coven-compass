@@ -38,3 +38,10 @@
 @media (prefers-reduced-motion: reduce) {
   .compass-ui, .compass-ui *, .compass-ui *::before, .compass-ui *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* A phone's workspace header holds Browse, the mark, the Seal lab, Stop and Tools, and has no room left. When a
+   Project shows its Inbox button too, or Stop reads "Stopped · Resume", the mark gives up its place so that Tools
+   stays inside the row. Below that, the stopped label is the one part that shortens (workspace-header.tsx). */
+@container header (max-width: 28rem) {
+  body:not([data-atlas-scope="coven"]) .compass-ui:has(#needBtn:not([hidden]), #stopBtn[data-stopped="true"]) .atlas-brand { display: none; }
+}

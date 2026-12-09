@@ -161,3 +161,76 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     }
   }));
 }
+
+// Review round (2026-12-09).
+// psyche-build has requests waiting, so its header has no Inbox button; coven-cave has none, so it has one.
+for (const [name, inbox] of [['psyche-build', false], ['coven-cave', true]]) {
+  test('every header control stays inside the bar on a phone, stopped or not, ' + (inbox ? 'with' : 'without') + ' the Inbox button', async () => {
+    for (const width of [320, 360, 390]) {
+      await withPage(width, 800, async page => {
+        await page.evaluate(key => { location.hash = '#/project/' + key; }, name);
+        await page.locator('#needBtn').waitFor({state: inbox ? 'visible' : 'hidden'});
+        const fit = () => page.evaluate(() => {
+          const bar = document.getElementById('workspaceBar').getBoundingClientRect();
+          const controls = [...document.querySelectorAll('#atlasHeader :is(a, button, summary)')].filter(node => node.getClientRects().length && !node.closest('#workspaceUtilities'));
+          const rects = controls.map(node => [node.id || node.textContent.trim(), node.getBoundingClientRect()]);
+          return {
+            outside: rects.filter(([, r]) => r.left < bar.left - 0.5 || r.right > bar.right + 0.5).map(([id, r]) => [id, Math.round(r.left), Math.round(r.right)]),
+            overlapping: rects.flatMap(([a, r], i) => rects.slice(i + 1).filter(([, s]) => r.left < s.right - 0.5 && s.left < r.right - 0.5).map(([b]) => a + ' over ' + b)),
+            small: rects.filter(([id, r]) => id !== 'stopBtn' && (r.width < 40 || r.height < 44)).map(([id]) => id),
+            stop: Math.round(document.getElementById('stopBtn').getBoundingClientRect().width),
+            label: (() => { const text = document.getElementById('stopTxt'); return [text.textContent, text.scrollWidth - text.clientWidth]; })(),
+          };
+        });
+        const before = await fit();
+        assert.deepEqual([before.outside, before.overlapping, before.small], [[], [], []], width + ': ' + JSON.stringify(before));
+        assert.deepEqual(before.label, ['Stop', 0]);
+        await page.locator('#stopBtn').tap();
+        await page.locator('#stopYes').tap();
+        await page.locator('#stopBtn[data-stopped="true"]').waitFor();
+        // The button's padding and colours change in a transition; measure it at rest.
+        await page.locator('#stopBtn').evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+        const stopped = await fit();
+        assert.deepEqual([stopped.outside, stopped.overlapping, stopped.small], [[], [], []], width + ' stopped: ' + JSON.stringify(stopped));
+        assert.equal(stopped.label[0], 'Stopped · Resume');
+        assert.ok(stopped.stop >= 80, 'the stopped button keeps a readable width: ' + stopped.stop);
+        // The label is whole wherever it can be; only the narrowest phone with the Inbox button shortens it.
+        if (!(width === 320 && inbox)) assert.ok(stopped.label[1] <= 0, width + ': the stopped label is whole: ' + stopped.label[1]);
+        assert.equal(await page.locator('#stopBtn').getAttribute('aria-label'), 'Stopped. Resume ' + name, 'the name is whole either way');
+      });
+    }
+  });
+}
+
+test('Escape closes what is open under a header tooltip, not just the tooltip', () => withPage(1440, 900, async page => {
+  await page.evaluate(() => { location.hash = '#/project/coven-cave/mission/m-2?view=brief&detail=side'; });
+  const inspector = page.locator('#inspect');
+  await inspector.waitFor();
+  await page.locator('#atlasMissions').hover();
+  await page.locator('[data-slot="tooltip-content"]').first().waitFor();
+  await page.keyboard.press('Escape');
+  await inspector.waitFor({state: 'hidden'});
+  await page.locator('[data-slot="tooltip-content"]').first().waitFor({state: 'detached'});
+}));
+
+test('beside the approval alert, a long blocker shortens and the Project bar keeps its name and View evidence', () => withPage(1280, 800, async page => {
+  await page.locator('#atlasOverview').click();
+  await page.locator('#approvalPriority').waitFor();
+  const read = () => page.evaluate(() => {
+    const row = document.getElementById('workspaceStatus').getBoundingClientRect(), bar = document.getElementById('projectHealthSummary').getBoundingClientRect();
+    const name = document.getElementById('projectHealthName').getBoundingClientRect(), evidence = document.getElementById('viewProjectEvidence').getBoundingClientRect();
+    return {shared: Math.abs(bar.top - document.getElementById('approvalPriority').getBoundingClientRect().top) < 2, name: Math.round(name.width), inside: evidence.right <= row.right + 0.5 && bar.right <= row.right + 0.5, share: bar.width / row.width};
+  });
+  const before = await read();
+  assert.ok(before.shared && before.inside && before.name > 0, JSON.stringify(before));
+  // The sample has one Project with requests, so its blocker repeats the alert and is hidden. A second Project's
+  // blocker would show here; the row is given one to hold.
+  await page.evaluate(() => {
+    const blocker = document.getElementById('projectHealthBlocker');
+    blocker.className = ''; blocker.hidden = false; blocker.textContent = 'Awaiting approval · A reviewer whose name is longer than the bar can hold';
+  });
+  const after = await read();
+  assert.ok(after.inside, 'View evidence stays inside the row: ' + JSON.stringify(after));
+  assert.equal(after.name, before.name, 'the Project keeps its name');
+  assert.ok(after.share <= 0.4 + 0.001, 'the bar keeps to its share: ' + after.share);
+}));

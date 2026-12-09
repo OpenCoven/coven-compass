@@ -654,7 +654,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .dr-b .code{margin:0}
 .dr-acts{display:flex;flex-wrap:wrap;gap:6px}
 .pc-foot{padding:10px 14px 12px;border-top:1px solid var(--border)}
-.pc-note{padding:0 14px 13px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 /* a row that selects */
 .opts{display:flex;flex-direction:column;padding:4px}
 .opt{display:flex;align-items:center;gap:9px;min-height:calc(34px * var(--fs,1));padding:0 10px;border-radius:calc(var(--radius) - 1px);text-align:left;font-size:calc(13px * var(--fs,1) * var(--fsl,1));transition:background-color .12s}
@@ -1174,7 +1173,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 @container left (max-width:900px){.plan-head{flex-wrap:wrap}.plan-head .view{display:contents}}
 
 /* ================= inbox mark, color input ================= */
-.in-i{display:grid;place-items:center;width:14px;height:14px}
 .fm-cx{display:flex;align-items:center;gap:6px}
 .fm-cx .field{flex:1;min-width:0;gap:8px;padding:0 10px}
 .fm-cx .field i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px var(--border-strong)}
@@ -4895,7 +4893,8 @@ $('lcard').addEventListener('click', ev => ev.stopPropagation());
 $('notes').addEventListener('click', ev => ev.stopPropagation());
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  if (ev.defaultPrevented || composingInput(ev) || $('missionEditor').open) return;
+  // A tooltip that closes on this key marks it handled (Radix) and says it was only a tooltip (ui tooltip.tsx): go on.
+  if ((ev.defaultPrevented && !ev.compassTooltipOnly) || composingInput(ev) || $('missionEditor').open) return;
   if (!$('cpModal').hidden) return closeWheel();
   if (!$('keyModal').hidden) return closeKey();
   const open = document.querySelector('details.pill[open]');

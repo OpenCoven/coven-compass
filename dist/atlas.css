@@ -1411,7 +1411,6 @@ body.atlas-adaptive-mobile #historyReturn {
   .queue-head { padding-block: 12px; }
   #queueFilter { min-height: 44px; font-size: 16px; }
   #reviewQueue .btn { min-height: 44px; }
-  body[data-atlas-scope="coven"] #needTxt .w { display: none; }
 }
 @media (pointer: coarse) {
   #reviewQueue .btn { min-height: 44px; }

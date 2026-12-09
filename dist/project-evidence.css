@@ -27,8 +27,11 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #projectHeal
     flex: 0 1 auto; flex-wrap: nowrap; max-width: 40%; border-inline-start: 1px solid var(--border-strong); border-block-end-color: var(--border-strong);
   }
   body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority:not([hidden]) + #projectHealthSummary #summary {
-    flex: 0 1 auto; flex-wrap: nowrap; white-space: nowrap;
+    flex: 0 1 auto; flex-wrap: nowrap; white-space: nowrap; min-width: 0;
   }
+  /* The bar has 40% of the row. Its name and View evidence keep their size; a long blocker ends in an ellipsis. */
+  body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority:not([hidden]) + #projectHealthSummary :is(#projectHealthName, #viewProjectEvidence, #projectHealthStatus) { flex: none; }
+  body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority:not([hidden]) + #projectHealthSummary #projectHealthBlocker:not(.repeated) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 @container status (max-width: 959.98px) {
   body.atlas-enhanced:not(.atlas-adaptive-mobile) .workspace-status > #approvalPriority { flex-basis: 100%; }
