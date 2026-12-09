@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Minimize2, X } from "lucide-react
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { tabFocus } from "@/lib/tab-focus";
 import { cn } from "@/lib/utils";
 import { Slot } from "./slot";
 
@@ -116,7 +117,9 @@ export function MissionHeader({ model }: { model: MissionHeaderModel | null }) {
 
       <Tabs value={view} onValueChange={model.onView} className="compass-ui dark gap-0">
         <TabsList variant="line" aria-label="Mission sections" onKeyDown={tabKeys} className="i-view grid h-[33px]! w-full grid-cols-4 gap-0 border-b p-0 compact:h-[45px]!">
-          {tabs.map(tab => (
+          {tabs.map(tab => {
+            const focus = tabFocus(view === tab.value);
+            return (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
@@ -125,8 +128,13 @@ export function MissionHeader({ model }: { model: MissionHeaderModel | null }) {
               aria-controls="mission-section"
               aria-pressed={view === tab.value}
               title={tab.title}
+              {...focus}
               // Safari does not focus a button it clicks; the selected tab holds focus in every browser, as before.
-              onClick={event => event.currentTarget.focus({ preventScroll: true })}
+              // The press is still expected when this focus lands, so it is not taken for a stray one.
+              onClick={event => {
+                event.currentTarget.focus({ preventScroll: true });
+                focus.onClick(event);
+              }}
               className="h-full min-w-0 gap-1 rounded-none px-1 text-xs leading-[1.45] after:bg-primary group-data-[orientation=horizontal]/tabs:after:inset-x-[20%] group-data-[orientation=horizontal]/tabs:after:-bottom-px focus-visible:border-transparent focus-visible:ring-0"
             >
               {tab.label}
@@ -134,7 +142,8 @@ export function MissionHeader({ model }: { model: MissionHeaderModel | null }) {
                 <Badge variant="secondary" className="council-count h-4 min-w-4 rounded-sm px-1 text-[10px] font-normal text-muted-foreground tabular-nums">{tab.count}</Badge>
               )}
             </TabsTrigger>
-          ))}
+            );
+          })}
         </TabsList>
       </Tabs>
     </>

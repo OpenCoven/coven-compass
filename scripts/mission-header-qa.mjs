@@ -233,3 +233,52 @@ test('the title and the counts follow the text-size setting, the tabs keep their
   const rows = await page.locator('.mission-header > *').evaluateAll(nodes => nodes.map(node => { const at = node.getBoundingClientRect(); return [at.top, at.bottom]; }));
   assert.ok(rows.every((row, index) => index === 0 || row[0] >= rows[index - 1][1] - 1), 'the rows do not overlap: ' + JSON.stringify(rows));
 }));
+
+// Review round (2026-12-09): focus that reaches the tabs some other way than the arrow keys must not select.
+const tabStops = page => page.locator('.mission-header [role="tab"][tabindex="0"]').evaluateAll(tabs => tabs.map(node => node.id));
+
+test('an inspector that reopens shows the section it was asked for, not the tab that last had the keyboard', () => withPage(1000, 800, async page => {
+  await tab(page, 'brief').click();
+  await selected(page, 'brief');
+  await page.keyboard.press('Escape');
+  await page.locator('.mission-header').waitFor({state: 'hidden'});
+  await page.evaluate(() => { location.hash = '#/project/coven-cave/mission/m-2?view=tasks&detail=side'; });
+  await page.locator('.mission-header').waitFor();
+  await selected(page, 'tasks');
+  // And it stays so once focus has settled.
+  await page.waitForTimeout(400);
+  await selected(page, 'tasks');
+  assert.notEqual(await page.evaluate(() => document.activeElement.getAttribute('aria-selected')), 'false', 'the keyboard is not left on a tab that is not selected');
+}));
+
+test('the selected tab is the row\'s Tab stop even when the page changed the section under another tab', () => withPage(1440, 900, async page => {
+  await tab(page, 'agents').focus();
+  await page.keyboard.press('ArrowRight');
+  await selected(page, 'brief');
+  assert.equal(await focusKey(page), 'mission-tab-brief');
+  // The page selects Tasks itself; the keyboard is still on the Brief tab.
+  await page.evaluate(() => { location.hash = '#/project/coven-cave/mission/m-2?view=tasks&detail=side'; });
+  await selected(page, 'tasks');
+  await control(page, 'previous-mission').focus();
+  await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');
+  assert.equal(await focusKey(page), 'mission-tab-tasks', 'Tab from the stepper reaches the selected tab');
+  await selected(page, 'tasks');
+  assert.deepEqual(await tabStops(page), ['mission-tab-tasks']);
+  // A scripted focus on another tab does not select it either: the selected tab takes the keyboard.
+  await tab(page, 'council').focus();
+  await page.waitForFunction(() => document.activeElement.id === 'mission-tab-tasks');
+  await selected(page, 'tasks');
+}));
+
+test('Page Down on a tab scrolls the panel and leaves the section alone', () => withPage(1440, 900, async page => {
+  await tab(page, 'brief').click();
+  await selected(page, 'brief');
+  const scrolled = () => page.evaluate(() => { let node = document.getElementById('mission-section'); while (node && node.scrollHeight <= node.clientHeight + 1) node = node.parentElement; return node ? node.scrollTop : null; });
+  assert.equal(await scrolled(), 0);
+  await page.keyboard.press('PageDown');
+  await page.waitForFunction(() => { let node = document.getElementById('mission-section'); while (node && node.scrollHeight <= node.clientHeight + 1) node = node.parentElement; return node && node.scrollTop > 0; });
+  await selected(page, 'brief');
+  await page.keyboard.press('PageUp');
+  await page.waitForFunction(() => { let node = document.getElementById('mission-section'); while (node && node.scrollHeight <= node.clientHeight + 1) node = node.parentElement; return node && node.scrollTop === 0; });
+  await selected(page, 'brief');
+}, '#/project/psyche-build/mission/m-1?view=brief&detail=side'));
