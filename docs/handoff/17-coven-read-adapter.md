@@ -1,6 +1,6 @@
 # Coven read adapter: what the desktop app reads from the daemon
 
-**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The Rust reader in `src-tauri/src/coven_read.rs` is **implemented** and has unit evidence against a fake daemon plus one read of a real daemon on a disposable home. The page side (`?source=coven`: mapper, source and page) is **implemented**, with unit evidence in Node and a browser journey in Chromium and WebKit that drives it through a test bridge. The packaged app's qualification arrives with the next pull request of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
+**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The Rust reader in `src-tauri/src/coven_read.rs` is **implemented** and has unit evidence against a fake daemon plus one read of a real daemon on a disposable home. The page side (`?source=coven`: mapper, source and page) is **implemented**, with unit evidence in Node and a browser journey in Chromium and WebKit that drives it through a test bridge. The packaged app is **qualified** against a daemon on a disposable Coven home: see the [operator guide](../coven-read-qualification.md) and its dated record. The one step that reads the owner's own daemon is left to the owner, by hand. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
 
 ## 1. The decision this rests on
 
@@ -300,7 +300,8 @@ The bridge is a stand-in. This journey is browser evidence about the page. It is
 
 ## 12. Not established by this chapter
 
-- The packaged app's behaviour, including the command called from a real window and the Source menu. That comes with the next pull request of #203 and its own evidence.
+- The app on the owner's own Coven home. The [operator guide](../coven-read-qualification.md) qualifies the packaged app on a disposable home and leaves that step to the owner.
+- A notarized or distributed build, and a session list long enough to page against a real daemon. Paging is covered by the Rust unit tests against a fake daemon.
 - Assistive technology. The journey checks roles, headings, focus and keyboard reach in two engines. No screen reader was run.
 - A daemon replaced in the middle of a read. The client's refusal is mapped to `daemon_changed` and unit-tested at that mapping, but no test swaps a live daemon under an open client.
 - Any daemon other than the pinned release on macOS. Windows and Linux desktop builds are not in scope.
