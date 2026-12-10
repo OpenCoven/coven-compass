@@ -227,6 +227,38 @@ test('watching rereads sooner after the daemon changed, and keeps polling throug
   assert.deepEqual(waits(timers), []);
 });
 
+test('stopping while a read is in flight drops its result and leaves no timer', async () => {
+  let release;
+  const {source, calls, timers} = scripted([() => new Promise(resolve => { release = resolve; })]);
+  const seen = [];
+  const {stop} = source.watch(p => seen.push(p.availability.state));
+  await settled();
+  stop();
+  release(captured);
+  await settled();
+  assert.deepEqual(seen, [], 'a read that lands after stop() is not shown');
+  assert.deepEqual(waits(timers), [], 'and it starts no poll or age timer');
+  assert.equal(calls.length, 1);
+});
+
+test('a reread asked for while a read is in flight leaves one poll timer', async () => {
+  let release;
+  const {source, calls, timers} = scripted([() => new Promise(resolve => { release = resolve; }), captured]);
+  const {stop, refresh} = source.watch(() => {});
+  await settled();
+  refresh();                          // shares the read in flight
+  release(captured);
+  await settled();
+  assert.equal(calls.length, 1, 'the two reads share one command call');
+  assert.deepEqual(waits(timers), [R.POLL_MS, M.STALE_AFTER_MS - 1000 + 1], 'one poll timer and one age timer, not two chains');
+  fire(timers, R.POLL_MS);
+  await settled();
+  assert.equal(calls.length, 2);
+  assert.deepEqual(waits(timers), [R.POLL_MS, M.STALE_AFTER_MS - 1000 + 1]);
+  stop();
+  assert.deepEqual(waits(timers), []);
+});
+
 test('a reread asked for by hand restarts the interval and keeps the quick reread after a daemon change', async () => {
   const {source, calls, timers} = scripted([captured, down('daemon_changed'), captured]);
   const seen = [];
