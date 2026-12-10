@@ -170,13 +170,13 @@ Recorded for [#203](https://github.com/OpenCoven/coven-compass/issues/203) again
 
 | Level | What was run | Result |
 | --- | --- | --- |
-| Unit, Rust | `cargo test --locked` in `src-tauri/`: the reader against a fake daemon on a private socket | 18 passed |
+| Unit, Rust | `cargo test --locked` in `src-tauri/`: the reader against a fake daemon on a private socket | 21 passed |
 | Unit, Node | The mapper, the source and the page in a DOM facade; the shell's construction rules read from its source | Part of the generated counts in [`current.json`](../../tests/evidence/current.json) |
 | Browser | `scripts/coven-read-qa.mjs` through the matrix in Chromium and WebKit: a plain tab starts no request in this mode; every state by keyboard through a test bridge the script injects | 6 passed in each engine |
-| Packaged | `scripts/qualify-coven-read.mjs`: the built app's self-check against a real daemon on a disposable Coven home | 14 of 14 cases, three of them against a stand-in listener and marked so. [Record](../../tests/evidence/coven-read-qualification-2026-12-09.json) |
+| Packaged | `scripts/qualify-coven-read.mjs`: the built app's self-check against a real daemon on a disposable Coven home | 14 of 14 cases, three of them against a stand-in listener and marked so. [Record](../../tests/evidence/coven-read-qualification-2026-12-10.json) |
 | Packaged, by eye | The built app's window on the disposable daemon: fresh, then stopped, then restarted, and both Source menu items | Seen in captures of the app's own window, kept outside the repository |
 
-The test bridge is a stand-in for the app runtime, so the browser line is evidence about the page only. The stand-in listener is not a daemon, so those three cases say nothing about a Coven release. No automated step read the owner's own Coven home: that step is the owner's, by hand, in the [operator guide](../coven-read-qualification.md).
+The test bridge is a stand-in for the app runtime, so the browser line is evidence about the page only. The stand-in listener is not a daemon, so those three cases say nothing about a Coven release. No automated step in the current record read the owner's own Coven home; the 2026-12-09 record it replaces did, through `coven --version`, and the script no longer runs that step. Reading the owner's own daemon is the owner's step, by hand, in the [operator guide](../coven-read-qualification.md).
 
 ## 6. Explicitly not established
 
