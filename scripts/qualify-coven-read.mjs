@@ -5,8 +5,12 @@
 //
 // It makes a disposable Coven home, starts a daemon there from the installed `coven`, and runs the app's
 // self-check (`--coven-snapshot`, which prints the snapshot the window would receive) through each case
-// below. It never reads ~/.coven: every child process gets COVEN_HOME set to the disposable home, and the
-// script refuses to start if that home is, or is inside, your own.
+// below. It never reads ~/.coven. Every child process gets a short, fixed environment: COVEN_HOME is the
+// disposable home and HOME is a private directory beside it, because Coven looks for its engine under HOME,
+// not COVEN_HOME. The script never runs `coven --version`, which probes for that engine. No other COVEN_ or COMPASS_ variable is passed on. The script refuses a
+// scratch directory with a `.coven` component or inside your own Coven home before it creates anything.
+// Each child has a time limit, a daemon it started is stopped and confirmed gone before its home is
+// removed, and Ctrl-C runs the same cleanup.
 //
 // Three cases cannot be produced with a real daemon: another API version, a peer that hangs up, and a peer
 // that never answers. For those the script listens on a socket itself. They are marked stand_in in the record.
@@ -39,15 +43,38 @@ function options(argv) {
   return o;
 }
 
-function run(command, args, env) {
+const CHILD_TIMEOUT_MS = 30000;
+
+/** Run a child to completion, or kill it after `timeoutMs` and report `timedOut`. */
+function run(command, args, env, timeoutMs = CHILD_TIMEOUT_MS) {
   return new Promise(resolve => {
     const child = spawn(command, args, {env, stdio: ['ignore', 'pipe', 'pipe']});
-    let stdout = '', stderr = '';
+    let stdout = '', stderr = '', timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.stderr.on('data', chunk => { stderr += chunk; });
-    child.on('error', error => resolve({exit: null, stdout, stderr: String(error)}));
-    child.on('close', exit => resolve({exit, stdout, stderr}));
+    child.on('error', error => { clearTimeout(timer); resolve({exit: null, stdout, stderr: String(error), timedOut}); });
+    child.on('close', exit => { clearTimeout(timer); resolve({exit: timedOut ? null : exit, stdout, stderr, timedOut}); });
   });
+}
+
+/** The owner's Coven homes this script must never use, resolved where they exist. Lower case: macOS disks ignore case. */
+function ownHomes() {
+  const homes = [path.join(os.homedir(), '.coven')];
+  if (process.env.COVEN_HOME) homes.push(path.resolve(process.env.COVEN_HOME));
+  return homes.flatMap(home => { try { return [home, fs.realpathSync(home)]; } catch { return [home]; } })
+    .map(home => home.toLowerCase());
+}
+
+/** Refuse a scratch directory that is, or is inside, a Coven home: checked before anything is created. */
+function checkScratch(scratch) {
+  const resolved = fs.realpathSync(scratch);
+  for (const candidate of [path.resolve(scratch), resolved]) {
+    const lower = candidate.toLowerCase();
+    if (candidate.split(path.sep).some(part => part.toLowerCase() === '.coven')) throw new Error('The scratch directory must not be inside a .coven directory.');
+    for (const own of ownHomes()) if (lower === own || lower.startsWith(own + path.sep)) throw new Error('The scratch directory must not be your own Coven home.');
+  }
+  return resolved;
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -96,11 +123,17 @@ async function main() {
   const o = options(process.argv.slice(2));
   const binary = o.app.endsWith('.app') ? path.join(o.app, 'Contents', 'MacOS', 'coven-compass') : o.app;
   if (!fs.existsSync(binary)) throw new Error(`No app binary at ${binary}`);
-  const scratch = fs.mkdtempSync(path.join(fs.realpathSync(o.scratch), 'ccq-'));
+  const scratch = fs.mkdtempSync(path.join(checkScratch(o.scratch), 'ccq-'));
   const home = path.join(scratch, 'h');
-  const own = path.join(os.homedir(), '.coven');
-  if (home === own || home.startsWith(own + path.sep)) throw new Error('The disposable home must not be your own Coven home.');
-  const env = home_ => { const e = {...process.env, COVEN_HOME: home_}; delete e.COMPASS_SOURCE; return e; };
+  // A private HOME for every child: Coven resolves its engine under HOME, not COVEN_HOME.
+  const userHome = path.join(scratch, 'u');
+  fs.mkdirSync(userHome, {mode: 0o700});
+  const KEEP = ['PATH', 'TMPDIR', 'USER', 'LOGNAME', 'LANG'];
+  const env = home_ => {
+    const e = {HOME: userHome, COVEN_HOME: home_};
+    for (const name of KEEP) if (process.env[name] !== undefined) e[name] = process.env[name];
+    return e;
+  };
   const socket = path.join(home, 'coven.sock');
   const redact = text => text.split(scratch).join('<SCRATCH>');
 
@@ -109,6 +142,7 @@ async function main() {
   async function check(id, description, expected, {homePath = home, standIn: isStandIn = false} = {}) {
     const result = await run(binary, ['--coven-snapshot'], env(homePath));
     raw.push(result.stdout);
+    const timedOut = result.timedOut;
     let snapshot = null;
     try { snapshot = JSON.parse(result.stdout); } catch { /* reported below */ }
     const observed = {exit: result.exit, schema: snapshot && snapshot.schema, state: snapshot && snapshot.state, reason: snapshot && snapshot.reason};
@@ -127,6 +161,7 @@ async function main() {
       const actual = key.split('.').reduce((node, part) => (node === null || node === undefined ? undefined : node[part]), observed);
       if (JSON.stringify(actual) !== JSON.stringify(value)) mismatches.push(`${key}: expected ${JSON.stringify(value)}, observed ${JSON.stringify(actual)}`);
     }
+    if (timedOut) mismatches.push(`the self-check did not finish within ${CHILD_TIMEOUT_MS / 1000} s and was killed`);
     if (observed.schema !== SNAPSHOT_SCHEMA) mismatches.push(`schema: observed ${JSON.stringify(observed.schema)}`);
     if (observed.state === 'unavailable' && observed.carriesRows) mismatches.push('an unavailable snapshot carried rows');
     cases.push({id, description, stand_in: isStandIn, expected, observed, pass: mismatches.length === 0, mismatches});
@@ -139,12 +174,36 @@ async function main() {
     const started = await coven(['daemon', 'start']);
     if (started.exit !== 0) throw new Error('coven daemon start failed: ' + redact(started.stderr || started.stdout).slice(0, 300));
     for (let n = 0; n < 40 && !fs.existsSync(socket); n++) await wait(250);
+    if (!fs.existsSync(socket)) throw new Error('coven daemon start returned, but no socket appeared within 10 s.');
+  }
+  /** Stop the disposable daemon and confirm its socket is gone. Throws if either fails. */
+  async function daemonDown() {
+    const stopped = await coven(['daemon', 'stop']);
+    if (stopped.exit !== 0) throw new Error('coven daemon stop failed: ' + redact(stopped.stderr || stopped.stdout).slice(0, 300));
+    for (let n = 0; n < 40 && fs.existsSync(socket); n++) await wait(250);
+    if (fs.existsSync(socket)) throw new Error('coven daemon stop returned, but the socket was still there after 10 s.');
   }
 
   let daemonRunning = false;
+  let cleaned = false;
+  // Never remove the home of a daemon that may still be running: keep it and say where it is instead.
+  async function cleanup() {
+    if (cleaned) return;
+    cleaned = true;
+    if (daemonRunning) {
+      try { await daemonDown(); daemonRunning = false; } catch (error) {
+        console.error(`The disposable daemon may still be running (${error.message}). Its home is kept at ${scratch}: stop it with COVEN_HOME set to ${home}, then remove the directory.`);
+        return;
+      }
+    }
+    fs.rmSync(scratch, {recursive: true, force: true});
+  }
+  const interrupted = signal => { cleanup().finally(() => process.exit(signal === 'SIGINT' ? 130 : 143)); };
+  process.once('SIGINT', interrupted);
+  process.once('SIGTERM', interrupted);
   try {
-    const version = (await run(o.coven, ['--version'], env(home))).stdout.trim();
-    if (!version) throw new Error(`Could not run ${o.coven} --version`);
+    // No `coven --version`: it probes for an engine outside the disposable home. The record takes the
+    // version the disposable daemon reports instead (case `empty`).
 
     await check('no-home', 'The Coven home does not exist.', {exit: 3, state: 'unavailable', reason: 'daemon_not_running'});
 
@@ -156,9 +215,10 @@ async function main() {
 
     await daemonUp();
     daemonRunning = true;
-    await check('empty', 'A running daemon with no sessions. Zero is a count here, not a missing value.',
+    const empty = await check('empty', 'A running daemon with no sessions. Zero is a count here, not a missing value.',
       {exit: 0, state: 'ok', reason: null, apiVersion: 'coven.daemon.v1', 'sessions.status': 'ok', 'sessions.complete': true, 'sessions.count': 0,
         'familiars.count': 2, 'overview.openSessions': 0});
+    const version = empty.observed.covenVersion ? `coven ${empty.observed.covenVersion} (reported by the daemon)` : null;
 
     // Test setup against the disposable daemon. Compass never sends these.
     const seeded = [
@@ -186,7 +246,7 @@ async function main() {
     fs.chmodSync(socket, socketMode);
     await check('modes-restored', 'With the modes restored the same daemon reads again.', {exit: 0, state: 'ok', instance: normal.observed.instance});
 
-    await coven(['daemon', 'stop']);
+    await daemonDown();
     daemonRunning = false;
     await check('stopped', 'The daemon was stopped with `coven daemon stop`.', {exit: 3, state: 'unavailable', reason: 'daemon_not_running'});
 
@@ -198,7 +258,7 @@ async function main() {
       expected: {changed: true}, observed: {changed: Boolean(changed)}, pass: Boolean(changed), mismatches: changed ? [] : ['the instance marker did not change']});
     console.log(`${changed ? 'PASS' : 'FAIL'} restart-changes-instance`);
 
-    await coven(['daemon', 'stop']);
+    await daemonDown();
     daemonRunning = false;
 
     // Stand-ins: a second private home whose socket this script answers.
@@ -251,8 +311,9 @@ async function main() {
     console.log(`${record.failed ? 'FAILED' : 'PASSED'}: ${record.passed} of ${cases.length} cases.${o.out ? ' Record: ' + o.out : ''}`);
     return record.failed ? 1 : 0;
   } finally {
-    if (daemonRunning) await coven(['daemon', 'stop']);
-    fs.rmSync(scratch, {recursive: true, force: true});
+    await cleanup();
+    process.removeListener('SIGINT', interrupted);
+    process.removeListener('SIGTERM', interrupted);
   }
 }
 

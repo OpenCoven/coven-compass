@@ -26,7 +26,7 @@ The app is written to `src-tauri/target/release/bundle/macos/Coven Compass.app`.
 node scripts/qualify-coven-read.mjs --app "src-tauri/target/release/bundle/macos/Coven Compass.app" --out /tmp/coven-read-record.json
 ```
 
-The script creates a disposable Coven home in a new temporary directory, starts a daemon there from your installed `coven`, and removes both when it ends. Every process it starts has `COVEN_HOME` set to that home, and it refuses to run if the home is, or is inside, your own. It runs the app's self-check, `coven-compass --coven-snapshot`, which prints the snapshot the window would receive and opens no window.
+The script creates a disposable Coven home in a new temporary directory, starts a daemon there from your installed `coven`, and removes both when it ends. Every process it starts gets a short, fixed environment: `COVEN_HOME` is that home and `HOME` is a private directory beside it, because Coven looks for its engine under `HOME`, not `COVEN_HOME`. The script never runs `coven --version`, which probes for that engine: the record takes the version the disposable daemon reports. No other `COVEN_` or `COMPASS_` variable is passed on. Before it creates anything, it refuses a scratch directory that has a `.coven` component or lies inside your own Coven home, in any letter case. Each process it starts is killed after 30 seconds and the case fails. It stops the daemon and confirms the socket is gone before it removes the home; if the stop fails, it keeps the home and tells you where. Ctrl-C runs the same cleanup. It runs the app's self-check, `coven-compass --coven-snapshot`, which prints the snapshot the window would receive and opens no window.
 
 Pass `--scratch DIR` to choose where the temporary directory is made, and `--coven PATH` to choose the `coven` binary. Keep the socket path short: macOS limits it to about a hundred characters.
 
@@ -47,7 +47,7 @@ Pass `--scratch DIR` to choose where the temporary directory is made, and `--cov
 | `silent-daemon` | Stand-in: accepts the request and never answers. | unavailable, `timeout` |
 | `least-data` | Searches everything the app printed. | No local path and no field the reader is meant to drop. |
 
-Registering the synthetic sessions is the only write in the procedure. The script sends it to the disposable daemon as test setup. The app never sends it.
+Registering three synthetic sessions and marking one of them complete are the only writes in the procedure. The script sends them to the disposable daemon as test setup. The app never sends them.
 
 The three stand-in cases cannot be produced with a real daemon, so the script listens on a private socket itself. They show how the app handles those answers. They are not evidence about any Coven release.
 
