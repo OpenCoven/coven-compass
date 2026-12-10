@@ -1518,7 +1518,7 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 }
 .queue-row + .queue-row { margin-top: 4px; }
 .queue-mark { grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--primary); background: color-mix(in srgb,currentColor 9%,var(--card)); }
-.queue-limit .queue-mark { color: var(--warn, #F2836B); }
+.queue-limit .queue-mark { color: var(--warn); }
 .queue-mark svg { width: 17px; height: 17px; }
 .queue-row b, .queue-meta { grid-column: 2; line-height: 1.35; }
 .queue-row b { align-self: end; font-size: 14px; font-weight: 560; }

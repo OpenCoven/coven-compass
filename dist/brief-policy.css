@@ -47,6 +47,7 @@
 .bp-row.is-unknown .bp-v { color: var(--bp-muted); }
 .bp-row.is-pass .bp-v, .bp-step.is-met dd:first-of-type { color: var(--pass); }
 .bp-row.is-fail .bp-v, .bp-step.is-not-met dd:first-of-type { color: var(--warn); }
+.bp-step.is-met dd:first-of-type::before { content: '\2713\00a0'; }   /* pass is neutral grey, so the check carries it */
 .bp > .bp-sec .bp-v::before { content: ''; box-sizing: border-box; flex: none; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
 .bp > .bp-sec .is-pass .bp-v::before { height: 5px; border-width: 0 0 2px 2px; border-radius: 0; transform: rotate(-45deg); }
 .bp > .bp-sec .is-fail .bp-v::before { background: currentColor; border: 0; border-radius: 1px; transform: rotate(45deg); }
