@@ -1,18 +1,18 @@
 {
   "schema": "coven-compass.coven-read-qualification/1",
-  "recorded_at": "2026-12-09T10:18:42.538Z",
+  "recorded_at": "2026-12-10T05:54:05.895Z",
   "evidence_level": "packaged: the built app binary’s self-check against a real daemon on a disposable Coven home. Cases marked stand_in used a listener in this script, not a daemon.",
-  "revision": "03d2592b44e3f06b9a0b77c1e539e5e13ade40ee",
+  "revision": "28c085f52779c27635d4764de8287bc4db6e3ca5",
   "worktree_dirty": false,
   "source_trees": {
     "dist": "aaa35628d09461e9f6cd9b70a00b031fa6845fbc",
-    "src-tauri": "bb51af93313652e092acbda262cbf4ae71c6fd31"
+    "src-tauri": "e06c64ba585a0f728052ca6ca40954cb62512bb1"
   },
   "app": {
-    "binary_sha256": "cfc92361d8f9decd1812b4d3e988c912de5d4e10312b36636cf2cc4cf1040624",
+    "binary_sha256": "67495595de6953f78aed189ab5f027188c29f500cc7726567e30ae0b79e27586",
     "self_check": "--coven-snapshot"
   },
-  "coven": "coven v0.5.2 (engine coven-code 0.9.4, pinned 0.9.3)",
+  "coven": "coven 0.5.2 (reported by the daemon)",
   "platform": "Darwin 27.2.0 arm64",
   "coven_home": "<COVEN_HOME> (disposable, created and removed by the script)",
   "cases": [
@@ -78,7 +78,7 @@
         "reason": null,
         "apiVersion": "coven.daemon.v1",
         "covenVersion": "0.5.2",
-        "instance": "2e10b47507199e7a",
+        "instance": "63ac326e4d4fb56e",
         "sessions": {
           "status": "ok",
           "complete": true,
@@ -125,7 +125,7 @@
         "reason": null,
         "apiVersion": "coven.daemon.v1",
         "covenVersion": "0.5.2",
-        "instance": "2e10b47507199e7a",
+        "instance": "63ac326e4d4fb56e",
         "sessions": {
           "status": "ok",
           "complete": true,
@@ -196,7 +196,7 @@
       "expected": {
         "exit": 0,
         "state": "ok",
-        "instance": "2e10b47507199e7a"
+        "instance": "63ac326e4d4fb56e"
       },
       "observed": {
         "exit": 0,
@@ -205,7 +205,7 @@
         "reason": null,
         "apiVersion": "coven.daemon.v1",
         "covenVersion": "0.5.2",
-        "instance": "2e10b47507199e7a",
+        "instance": "63ac326e4d4fb56e",
         "sessions": {
           "status": "ok",
           "complete": true,
@@ -265,7 +265,7 @@
         "reason": null,
         "apiVersion": "coven.daemon.v1",
         "covenVersion": "0.5.2",
-        "instance": "b8935166a256a316",
+        "instance": "7e5c91c8d937c151",
         "sessions": {
           "status": "ok",
           "complete": true,
@@ -316,7 +316,7 @@
         "schema": "coven-compass.daemon-snapshot/1",
         "state": "unavailable",
         "reason": "unsupported_api_version",
-        "detail": "Coven daemon API mismatch: expected coven.daemon.v1, got coven.daemon.v2",
+        "detail": "The daemon speaks coven.daemon.v2, not coven.daemon.v1.",
         "carriesRows": false
       },
       "pass": true,
@@ -336,7 +336,7 @@
         "schema": "coven-compass.daemon-snapshot/1",
         "state": "unavailable",
         "reason": "invalid_response",
-        "detail": "invalid Coven daemon HTTP response: connection closed before response completed",
+        "detail": "The daemon's answer was not a valid HTTP response.",
         "carriesRows": false
       },
       "pass": true,
@@ -356,7 +356,7 @@
         "schema": "coven-compass.daemon-snapshot/1",
         "state": "unavailable",
         "reason": "timeout",
-        "detail": "invalid Coven daemon HTTP response: timed out reading Coven daemon response (request_kind=api-health; phase=headers; received_bytes=0; expected_body_bytes=None; request_budget_us=5000000; request_elapsed_us=5000113; read_elapsed_us=5000078; deadline_overrun_us=113)",
+        "detail": "The daemon's answer was not a valid HTTP response.",
         "carriesRows": false
       },
       "pass": true,

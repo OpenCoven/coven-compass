@@ -72,7 +72,7 @@ Stop the disposable daemon when you are done.
 
 ## 4. Recorded results
 
-The record for the stack that introduced this read is [tests/evidence/coven-read-qualification-2026-12-09.json](../tests/evidence/coven-read-qualification-2026-12-09.json): every case above matched, against `coven` 0.5.2 on macOS. The window checks in step 3 were also done that day on a disposable daemon, driven by launching the binary, stopping and starting the daemon, and selecting both Source menu items through the system's accessibility interface. Only the app's own window was captured, and the captures are kept outside the repository.
+The record for the stack that introduced this read is [tests/evidence/coven-read-qualification-2026-12-10.json](../tests/evidence/coven-read-qualification-2026-12-10.json): every case above matched, against `coven` 0.5.2 on macOS. It replaces the 2026-12-09 record, whose version step ran `coven --version` with the operator's `HOME` and so read the installed engine under the owner's `~/.coven`; the script no longer runs that step. `tests/coven-read-qualification.test.cjs` fails on any record that does not take its version from the disposable daemon. The window checks in step 3 were done on 2026-12-09 on a disposable daemon, driven by launching the binary, stopping and starting the daemon, and selecting both Source menu items through the system's accessibility interface. Only the app's own window was captured, and the captures are kept outside the repository.
 
 What that record does not establish:
 
