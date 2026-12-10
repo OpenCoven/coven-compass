@@ -43,6 +43,25 @@ const TITLE_MAX_CHARS: usize = 512;
 /// response deadline.
 const READ_BUDGET: Duration = Duration::from_secs(12);
 
+/// How [`READ_BUDGET`] is spent. A typed session page takes no deadline of its own, only the
+/// client's fixed response timeout, so the session read starts a page only when that whole
+/// timeout still fits, and stops early enough to leave `reserve` for familiars and overview.
+#[derive(Clone, Copy, Debug)]
+struct Budget {
+    total: Duration,
+    /// Kept back from the session read for the familiars and overview reads.
+    reserve: Duration,
+    /// The longest one session page can take: the client's response timeout (5 s on Unix at
+    /// the pinned revision, `transport/unix.rs`).
+    page: Duration,
+}
+
+const BUDGET: Budget = Budget {
+    total: READ_BUDGET,
+    reserve: Duration::from_secs(2),
+    page: Duration::from_secs(5),
+};
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
@@ -195,6 +214,10 @@ pub fn bridge_failure() -> Value {
 
 /// One complete read of the daemon under `coven_home`: negotiate, then the three reads.
 pub fn snapshot(coven_home: &Path) -> Snapshot {
+    snapshot_within(coven_home, BUDGET)
+}
+
+fn snapshot_within(coven_home: &Path, budget: Budget) -> Snapshot {
     let redactor = Redactor::new(coven_home);
     if !coven_home.exists() {
         return Snapshot::unavailable(
@@ -211,7 +234,8 @@ pub fn snapshot(coven_home: &Path) -> Snapshot {
         Ok(health) => health,
         Err(error) => return Snapshot::unavailable(reason_of(&error), redactor.error(&error)),
     };
-    let deadline = Instant::now() + READ_BUDGET;
+    let deadline = Instant::now() + budget.total;
+    let sessions_deadline = deadline.checked_sub(budget.reserve).unwrap_or(deadline);
     let changed = || {
         Snapshot::unavailable(
             "daemon_changed",
@@ -244,7 +268,7 @@ pub fn snapshot(coven_home: &Path) -> Snapshot {
         Ok(_) | Err(_) => {}
     }
 
-    let Ok(sessions) = read_sessions(&mut client, deadline, &redactor) else {
+    let Ok(sessions) = read_sessions(&mut client, sessions_deadline, budget.page, &redactor) else {
         return changed();
     };
     let Ok(familiars) = read_familiars(&mut client, deadline, &redactor) else {
@@ -298,6 +322,7 @@ fn get_sessions_page(
 fn read_sessions(
     client: &mut DaemonClient,
     deadline: Instant,
+    page_timeout: Duration,
     redactor: &Redactor,
 ) -> Result<SessionsRead, Changed> {
     let failed = |reason, detail| SessionsRead {
@@ -310,7 +335,8 @@ fn read_sessions(
     let mut items = Vec::new();
     let mut cursor = None;
     for _ in 0..MAX_PAGES {
-        if Instant::now() >= deadline {
+        // Start a page only if it can finish inside the budget even at the client's timeout.
+        if Instant::now() + page_timeout > deadline {
             return Ok(SessionsRead {
                 status: "ok",
                 reason: Some("timeout"),
@@ -526,16 +552,23 @@ fn error_code(body: &[u8]) -> String {
             value
                 .pointer("/error/code")
                 .and_then(Value::as_str)
-                .map(str::to_owned)
+                .map(code_suffix)
         })
-        .filter(|code| {
-            code.len() <= 64
-                && code
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-        })
-        .map(|code| format!(" {code}"))
         .unwrap_or_default()
+}
+
+/// ` <code>` for a daemon error code made of letters, digits and underscores, else nothing.
+fn code_suffix(code: &str) -> String {
+    if !code.is_empty()
+        && code.len() <= 64
+        && code
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    {
+        format!(" {code}")
+    } else {
+        String::new()
+    }
 }
 
 /// The state table of chapter 17, section 7.
@@ -593,8 +626,38 @@ impl Redactor {
         truncate(&text, 400)
     }
 
+    /// A diagnostic for a client error. Text that came from the daemon (an error message, a
+    /// response line, a value a JSON parser quotes) never reaches it: those variants get a fixed
+    /// description, the status and code, or a position. Local text, such as the paths discovery
+    /// names, is kept with the Coven home replaced.
     fn error(&self, error: &ClientError) -> Option<String> {
-        Some(self.text(&error.to_string()))
+        let text = match error {
+            ClientError::Daemon { status, error } => {
+                format!("HTTP {status}{}", code_suffix(&error.code))
+            }
+            ClientError::InvalidHttpResponse(_) => {
+                "The daemon's answer was not a valid HTTP response.".to_owned()
+            }
+            ClientError::InvalidJson(parse) => format!(
+                "The daemon's answer was not valid JSON (line {}, column {}).",
+                parse.line(),
+                parse.column()
+            ),
+            ClientError::ProtocolVersion { expected, actual } => {
+                let safe = actual.len() <= 64
+                    && actual
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte));
+                let actual = if safe {
+                    actual.as_str()
+                } else {
+                    "an unrecognized version"
+                };
+                format!("The daemon speaks {actual}, not {expected}.")
+            }
+            other => other.to_string(),
+        };
+        Some(self.text(&text))
     }
 }
 

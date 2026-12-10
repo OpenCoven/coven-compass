@@ -17,6 +17,8 @@ enum Reply {
     Raw(Vec<u8>),
     /// Accept the request and never answer.
     Stall,
+    /// Wait, then answer.
+    Slow(Duration, Box<Reply>),
 }
 
 struct TestHome {
@@ -92,7 +94,13 @@ impl FakeDaemon {
                 let line = request.lines().next().unwrap_or_default().to_owned();
                 let target = line.split(' ').nth(1).unwrap_or_default().to_owned();
                 seen.lock().expect("request log").push(line);
-                match handler(&target) {
+                let mut reply = handler(&target);
+                while let Reply::Slow(wait, inner) = reply {
+                    std::thread::sleep(wait);
+                    reply = *inner;
+                }
+                match reply {
+                    Reply::Slow(..) => unreachable!(),
                     Reply::Json(status, body) => {
                         let _ = write!(
                             stream,
@@ -727,4 +735,98 @@ fn a_long_title_is_cut() {
         .expect("title");
     assert_eq!(title.chars().count(), TITLE_MAX_CHARS);
     assert_eq!(value["sessions"]["items"][1]["title"], Value::Null);
+}
+
+#[test]
+fn a_daemon_error_message_never_reaches_a_diagnostic() {
+    // A daemon's message may name a checkout or a session title. Only the status and code pass.
+    let private = r#"{"error":{"code":"store_unavailable","message":"cannot open /Users/someone/clients/acme/session 'Draft memo'"}}"#;
+    let leaks = |text: &str| {
+        text.contains("someone") || text.contains("Draft memo") || text.contains("acme")
+    };
+
+    let health = standard_except("/api/v1/health", move || {
+        Reply::Json(503, private.to_owned())
+    });
+    let snapshot = health.snapshot();
+    assert_eq!(snapshot.reason, Some("daemon_error"));
+    let detail = snapshot.detail.expect("detail");
+    assert!(!leaks(&detail), "{detail}");
+    assert_eq!(detail, "HTTP 503 store_unavailable");
+
+    let sessions = standard_except("/api/v1/sessions?limit=200", move || {
+        Reply::Json(500, private.to_owned())
+    });
+    let value = json(&sessions.snapshot());
+    assert_eq!(value["sessions"]["status"], "unavailable");
+    let detail = value["sessions"]["detail"].as_str().expect("detail");
+    assert!(!leaks(detail), "{detail}");
+    assert_eq!(detail, "HTTP 500 store_unavailable");
+
+    // A code outside the safe alphabet is left out rather than quoted.
+    let odd = standard_except("/api/v1/health", || {
+        Reply::Json(
+            503,
+            r#"{"error":{"code":"Draft memo","message":"x"}}"#.to_owned(),
+        )
+    });
+    assert_eq!(odd.snapshot().detail.as_deref(), Some("HTTP 503"));
+
+    // A body the parser cannot read is described by position, never quoted.
+    let garbled = standard_except("/api/v1/sessions?limit=200", || {
+        Reply::Json(200, r#"{"sessions":[{"title":"Draft memo""#.to_owned())
+    });
+    let value = json(&garbled.snapshot());
+    let detail = value["sessions"]["detail"].as_str().expect("detail");
+    assert!(!leaks(detail), "{detail}");
+}
+
+#[test]
+fn slow_session_pages_stop_inside_the_budget_and_leave_room_for_the_rest() {
+    // Every page answers after 700 ms and points to another. With a 3 s budget, 1 s kept back
+    // and a 1 s page allowance, the read must stop paging in time for familiars and overview.
+    let daemon = FakeDaemon::start(|target| {
+        if target.starts_with("/api/v1/sessions") {
+            Reply::Slow(
+                Duration::from_millis(700),
+                Box::new(Reply::Json(
+                    200,
+                    serde_json::json!({"sessions": [session("again", "/r", "running")], "next_cursor": "abc123"})
+                        .to_string(),
+                )),
+            )
+        } else {
+            standard(target)
+        }
+    });
+    let budget = Budget {
+        total: Duration::from_secs(3),
+        reserve: Duration::from_secs(1),
+        page: Duration::from_secs(1),
+    };
+    let started = Instant::now();
+    let value = json(&snapshot_within(&daemon.home.path, budget));
+    let elapsed = started.elapsed();
+    assert!(elapsed < Duration::from_secs(3), "{elapsed:?}");
+    assert_eq!(value["sessions"]["status"], "ok");
+    assert_eq!(value["sessions"]["reason"], "timeout");
+    assert_eq!(value["sessions"]["complete"], false);
+    let pages = value["sessions"]["items"].as_array().expect("items").len();
+    assert!((1..=2).contains(&pages), "{pages} pages");
+    assert_eq!(value["familiars"]["status"], "ok");
+    assert_eq!(value["overview"]["status"], "ok");
+}
+
+#[test]
+fn a_roster_over_the_cap_is_refused() {
+    let daemon = standard_except("/api/v1/familiars", || {
+        let rows: Vec<Value> = (0..=MAX_FAMILIARS)
+            .map(|n| serde_json::json!({"id": format!("f{n}"), "display_name": "F"}))
+            .collect();
+        Reply::Json(200, Value::Array(rows).to_string())
+    });
+    let value = json(&daemon.snapshot());
+    assert_eq!(value["familiars"]["status"], "unavailable");
+    assert_eq!(value["familiars"]["reason"], "response_too_large");
+    assert_eq!(value["sessions"]["status"], "ok");
 }

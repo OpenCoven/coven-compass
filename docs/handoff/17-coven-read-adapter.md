@@ -41,10 +41,12 @@ The Rust side sends these requests and no others. All are `GET`.
 | --- | --- | --- | --- |
 | `/api/v1/health` | `DaemonClient::health`, then one raw read for the fields the typed record omits | none; this is the negotiation | `ok`, `apiVersion`, `covenVersion`, `capabilities`, `daemon.pid`, `daemon.startedAt` |
 | `/api/v1/sessions?limit=…[&cursor=…]` | `DaemonClient::get_json` with `ReadEndpoint::Sessions` | `capabilities.sessions` | `{ sessions: SessionRecord[], next_cursor }`. The key is snake case. Page until `next_cursor` is `null`. |
-| `/api/v1/familiars` | `DaemonClient::request_json` | none advertised | `FamiliarDto[]` from the home's `familiars.toml` |
-| `/api/v1/overview` | `DaemonClient::request_json` | none advertised | an object of counts |
+| `/api/v1/familiars` | `DaemonClient::request_json_until`, with the read's deadline | none advertised | `FamiliarDto[]` from the home's `familiars.toml` |
+| `/api/v1/overview` | `DaemonClient::request_json_until`, with the read's deadline | none advertised | an object of counts |
 
 A daemon that predates the paginated session envelope answers with a plain array. Coven's contract says to treat that as a version mismatch and not as an empty page, and the adapter does.
+
+The reads after negotiation share a 12 s budget. A typed session page has no deadline of its own, only the client's 5 s response timeout, so the session read starts a page only while a whole timeout still fits, and it stops 2 s early to leave time for the familiars and overview reads. One snapshot therefore finishes within the budget even when every page is slow.
 
 Archived sessions are not requested. Events, logs, transcripts, memory, skills, research, Ward records, the main session and every `POST` route are outside this read.
 
@@ -159,9 +161,12 @@ When negotiation succeeds, each of the three reads reports on its own. A read th
 | sessions | `capability_missing` | Health does not advertise `sessions`. Coven's client refuses the read before sending it. |
 | sessions | `unsupported_shape` | The daemon answered the paginated read with a plain array, so it predates the envelope. |
 | sessions | `invalid_response` | The envelope lacks `sessions` or `next_cursor`, or a row lacks `id`, `project_root`, `harness` or `status`. A failure on a later page discards the earlier rows: a partial list is never shown as the list. |
-| sessions | `too_many_sessions` or `timeout` | The read stopped at its page limit or its time budget. The status stays `ok`, `complete` is false, and the rows read so far are shown as incomplete. |
+| sessions | `too_many_sessions` or `timeout` | The read stopped at its page limit, or the budget left too little time to start another page. The status stays `ok`, `complete` is false, and the rows read so far are shown as incomplete. |
+| sessions | `timeout` | A page itself passed the client's response deadline. Like any failed page, this discards the earlier rows: status `unavailable`, no rows. |
 | familiars, overview | `not_available` | The daemon answered `404`. |
-| familiars, overview | `daemon_error` | The daemon answered with another error status. The diagnostic carries the status and the error code, never the message. |
+| familiars, overview | `daemon_error` | The daemon answered with another error status. |
+
+Whenever the daemon answers with an error status, on any read including health, the diagnostic carries the status and the error code, never the daemon's message: a message can name a checkout or a session title. For the same reason a response that is not valid HTTP or JSON is described, not quoted.
 
 ## 8. Snapshot
 
@@ -180,9 +185,9 @@ The command returns one JSON object with schema `coven-compass.daemon-snapshot/1
     "startedAt": "2026-12-09T09:12:48.420141000Z",
     "instance": "5f1c9e0a7b3d2c44"
   },
-  "sessions": { "status": "ok", "reason": null, "complete": true, "items": [] },
-  "familiars": { "status": "ok", "reason": null, "items": [] },
-  "overview": { "status": "ok", "reason": null, "value": null }
+  "sessions": { "status": "ok", "reason": null, "detail": null, "complete": true, "items": [] },
+  "familiars": { "status": "ok", "reason": null, "detail": null, "items": [] },
+  "overview": { "status": "ok", "reason": null, "detail": null, "value": { "openSessions": 0, "activeFamiliars": 0, "totalFamiliars": 2 } }
 }
 ```
 
