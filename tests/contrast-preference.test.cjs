@@ -48,3 +48,36 @@ test('the islands raise the same text tokens', () => {
   assert.ok(rule, 'the island tokens have a more-contrast rule');
   for (const token of ['--border', '--muted-foreground', '--subtle']) assert.ok(rule.tokens.includes(token), token);
 });
+
+// Subtle text in the islands is the chrome's own subtle ink (Val, 2026-12-11), and it reads at 4.5:1 on every island
+// fill. A translucent fill is laid over the card it is used on; the rest are laid over the island background.
+test('island subtle text is the chrome\'s value and reaches 4.5:1 on every island fill', () => {
+  const declared = (css, selector) => {
+    const plain = css.replace(/@media[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
+    const rule = plain.match(new RegExp('(^|\\})\\s*' + selector.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}'));
+    assert.ok(rule, selector + ' is declared');
+    return Object.fromEntries([...rule[2].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(match => [match[1], match[2].trim()]));
+  };
+  const island = declared(strip(read('ui/src/styles/tokens.css')), '.compass-ui');
+  const chrome = declared(atlas, 'body.atlas-enhanced');
+  assert.equal(island['--subtle'].toLowerCase(), chrome['--subtle'].toLowerCase(), 'the islands and the chrome draw the same subtle ink');
+  const colour = value => {
+    let match = value.match(/^#([0-9a-f]{6})$/i);
+    if (match) return [0, 2, 4].map(index => parseInt(match[1].slice(index, index + 2), 16)).concat(1);
+    match = value.match(/^rgba?\(([^)]+)\)$/);
+    assert.ok(match, 'a colour: ' + value);
+    const parts = match[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+    return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+  };
+  const over = (top, under) => [0, 1, 2].map(index => top[index] * top[3] + under[index] * (1 - top[3])).concat(1);
+  const luminance = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const background = colour(island['--background']);
+  const fills = ['--background', '--card', '--popover', '--secondary', '--muted', '--accent', '--sidebar', '--sidebar-accent', '--primary-soft'];
+  const low = fills.map(fill => {
+    const under = fill === '--primary-soft' ? over(colour(island['--card']), background) : background;
+    const shown = over(colour(island[fill]), under);
+    return {fill, ratio: ratio(over(colour(island['--subtle']), shown), shown)};
+  }).filter(pair => pair.ratio < 4.5);
+  assert.deepEqual(low.map(pair => `${pair.fill} ${pair.ratio.toFixed(2)}`), [], 'subtle text below 4.5:1');
+});

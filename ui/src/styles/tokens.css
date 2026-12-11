@@ -31,7 +31,7 @@
   --ring: rgb(179 170 235 / 0.6);
 
   /* Compass roles with no shadcn equivalent */
-  --subtle: #82818e;
+  --subtle: #92909f;
   --attention: #f6f4ff;
   --primary-soft: rgb(179 170 235 / 0.13);
   /* Familiar defaults follow the Brand Crown palette v1.1 (Echo deep: within 25deg of Cody). */
