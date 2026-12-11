@@ -112,7 +112,7 @@ for (const [width, height] of SIZES) {
     assert.deepEqual(await parts(), expected, 'on the map');
     // Review round (2026-12-11): a Field's root keeps the colours of where the form is, the page's on the map and
     // the editor's inside it, for every token the page also defines.
-    const keepsColours = () => page.evaluate(() => [...document.querySelectorAll('#empty [data-form-part^="field"][class~="compass-ui"]')].flatMap(root => {
+    const keepsColours = () => page.evaluate(() => [...document.querySelectorAll('#empty :is([data-form-part^="field"], [data-form-part="set"])[class~="compass-ui"]')].flatMap(root => {
       const own = getComputedStyle(root), around = getComputedStyle(root.parentElement);
       return ['--background', '--foreground', '--card', '--border', '--muted-foreground', '--subtle', '--primary', '--primary-soft', '--attention']
         .filter(token => own.getPropertyValue(token) !== around.getPropertyValue(token)).map(token => root.className.split(' ')[0] + ' ' + token);
@@ -397,6 +397,11 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       return [getComputedStyle(set).display, legend.getBoundingClientRect().width < set.getBoundingClientRect().width / 2];
     })).then(rows => [...new Set(rows.map(String))]), ['block,true']);
     assert.equal(await editor.locator(`label[for="${await score.getAttribute('id')}"]`).evaluate(node => { const style = getComputedStyle(node); return style.userSelect || style.webkitUserSelect; }), 'text');
+    // Every Field and FieldSet root keeps the editor's colours for the tokens the page also defines.
+    assert.deepEqual(await editor.locator('.bp-editor :is([data-form-part^="field"], [data-form-part="set"])[class~="compass-ui"]').evaluateAll(roots => roots.flatMap(root => {
+      const own = getComputedStyle(root), around = getComputedStyle(root.parentElement);
+      return ['--border', '--muted-foreground', '--subtle', '--card'].filter(token => own.getPropertyValue(token) !== around.getPropertyValue(token));
+    })), []);
     // An input grows with the text size from 36px, as the page's did (43.4px at 135%).
     if (!touch) {
       await page.evaluate(() => document.documentElement.style.setProperty('--fs', '1.35'));
