@@ -100,6 +100,30 @@ for (const [width, height] of SIZES) {
     await shot(page, `${width}x${height}-mission-editor`);
   }));
 
+  test('the name and the lead are shadcn Fields and the names are shadcn Inputs, on the map and in the editor, at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await newMission(page, touch);
+    // The page's own nodes, with the parts' markup (ui/src/islands/form-fields.tsx): same IDs, names and roles.
+    const parts = () => page.evaluate(() => {
+      const name = document.getElementById('nmName'), field = name.closest('[data-slot="field"]'), lead = document.getElementById('nmLeadL');
+      return {name: name.dataset.slot, label: field && field.querySelector('label[for="nmName"]')?.dataset.slot, tokens: !!field && field.classList.contains('compass-ui'),
+        lead: lead.dataset.slot, leadField: !!lead.closest('[data-slot="field"]')?.contains(document.getElementById('nmLeads')), height: Math.round(name.getBoundingClientRect().height)};
+    });
+    const expected = {name: 'input', label: 'field-label', tokens: true, lead: 'field-label', leadField: true, height: 44};
+    assert.deepEqual(await parts(), expected, 'on the map');
+    assert.equal(await page.getByRole('textbox', {name: 'Mission name Required'}).evaluate(node => node.id), 'nmName');
+    assert.equal(await page.getByRole('radiogroup', {name: 'Mission lead'}).evaluate(node => node.id), 'nmLeads');
+    await expand(page, touch);
+    assert.deepEqual(await parts(), expected, 'in the editor');
+    const template = page.locator('#nmBrief .dr > summary').first();
+    await activate(template, touch);
+    await activate(page.locator('.tp-save-copy > summary'), touch);
+    const copy = page.getByRole('textbox', {name: 'Template name'});
+    assert.deepEqual(await copy.evaluate(node => [node.dataset.id, node.dataset.slot, node.closest('.tp-save') !== null]), ['tp-name', 'input', true]);
+    await copy.fill('Release checks');
+    assert.equal(await copy.inputValue(), 'Release checks');
+    assert.equal(await page.getByRole('button', {name: 'Save as template'}).isEnabled(), true, 'the name still reaches Save');
+  }));
+
   test('the editor collapses to the summary on a backdrop press and on Escape, not on a drag from inside, and keeps the draft at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
     await newMission(page, touch);
     const dialog = page.locator('#missionEditor');
