@@ -1,6 +1,6 @@
 # Coven read adapter: what the desktop app reads from the daemon
 
-**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The Rust reader in `src-tauri/src/coven_read.rs` is **implemented** and has unit evidence against a fake daemon plus one read of a real daemon on a disposable home. The page side's mapper and projection source (`?source=coven`) are **implemented** with unit evidence in Node. The page that draws sessions, familiars and checkouts, its browser journey and the packaged app's qualification arrive with the later pull requests of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
+**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The Rust reader in `src-tauri/src/coven_read.rs` is **implemented** and has unit evidence against a fake daemon plus one read of a real daemon on a disposable home. The page side (`?source=coven`: mapper, source and page) is **implemented**, with unit evidence in Node and a browser journey in Chromium and WebKit that drives it through a test bridge. The packaged app's qualification arrives with the next pull request of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
 
 ## 1. The decision this rests on
 
@@ -240,7 +240,7 @@ Three files carry the read from the app's command to a projection. None of them 
 | File | What it does |
 | --- | --- |
 | `src/coven-projection.ts`, generated into `dist/coven-projection.js` | The mapper. A pure function from one snapshot to a projection as of a given time: no DOM, no timers, no clock of its own when one is passed. It validates the snapshot first and refuses a wrong shape whole. It groups sessions into checkouts by the exact root string and never produces a Project: `projects` is always empty and `projectIdentity` is `not_issued`. |
-| `dist/coven-read.js` | The source for `?source=coven` and its page. `bridge(window)` returns the app's command as a function that takes no arguments, or null in a browser. `createSource` implements `read()`, `current()` and `watch(listener)`. |
+| `dist/coven-read.js` | The source for `?source=coven` and its page. `bridge(window)` returns the app's command as a function that takes no arguments, or null in a browser. `createSource` implements `read()`, `current()` and `watch(listener)`, which returns `stop` and `refresh`. |
 | `dist/projection-source.js` | Knows the mode and hands it to the two files above. If they did not load, it says so and reads nothing. |
 
 Timing, all in `dist/coven-read.js` and `src/coven-projection.ts`:
@@ -262,10 +262,46 @@ node --test tests/coven-projection.test.cjs tests/coven-read.test.cjs
 
 Both files run inside `verify-all`. `tests/coven-read/daemon-snapshot.json` is the reader's own output against the pinned release on a disposable home with a synthetic roster and sessions, so the mapper is tested on what the Rust side really prints. To record it again, start a disposable daemon as in section 9 and run the command in section 10 with its output piped through `python3 -m json.tool`.
 
+### The page
+
+The page replaces the simulation UI. It has one status, one button and these sections, in this order: Daemon, Totals, Projects, Checkouts, Sessions, Familiars, and a list of what the simulation shows that this daemon cannot supply.
+
+- **Status.** A polite live region with the state, its message, Coven's hint where there is one, and the reader's diagnostic. It is rewritten only when what it says changes, so a poll that finds nothing new announces nothing. The time of the last read sits outside it.
+- **Read again.** Reads now and restarts the interval from that read. It is absent in a browser, where there is nothing to read.
+- **Projects.** States that Project identity is not issued and that a checkout is not a Project. No Project, Project ID or Castle is drawn.
+- **Missing values.** Each reads as the field map in section 5 words it, in a distinct style, and never as zero. The daemon's placeholder for a familiar's last-seen time is an em dash. The mapper turns it into a missing value.
+- **Last known.** When the read on screen is stale by age or by clock skew, every heading and caption that sits over daemon values ends with "(last known, not current)".
+- **A failed read clears the page.** Only the status, the button and the way back remain. Nothing from an earlier read stays, and the simulation does not appear.
+- **A restart.** The status keeps a note naming the time of the first read from the new daemon until the next failed read.
+- **Text only.** Every daemon string is set as text. Markup in a title or a path is shown as characters.
+- **Styled without a style element.** The desktop app's content policy refuses a style element made by script: its `style-src` carries build-time hashes, which switch `'unsafe-inline'` off. The page applies its rules as a constructed stylesheet through the CSS object model, which the policy allows and which fetches nothing. A style element is the fallback where constructed sheets do not exist.
+
+### Opening it in the desktop app
+
+The Site's chrome has no link to this mode. The desktop shell opens it from a fixed list of two pages in `src-tauri/src/main.rs`:
+
+- the **Source** menu, with "Simulation" and "Local Coven Daemon (Read-Only)"
+- `COMPASS_SOURCE=coven` in the app's environment at launch. Any other value is ignored.
+
+Both change the window's query and nothing else. In a browser the mode is reached by typing `?source=coven`, and reads nothing.
+
+### The browser journey
+
+```sh
+node scripts/browser-qa-matrix.mjs --playwright <playwright-dir> --url <served dist/> --out <dir outside the repository> --only coven-read-qa
+```
+
+`scripts/coven-read-qa.mjs` runs in Chromium and WebKit, at desktop and phone widths. It has two parts.
+
+1. **A plain browser tab.** The state is `desktop_only`. Every request the tab makes is `index.html` loading what its own markup names in any mode: the Site's files, its linked web font and its manifest. A probe installed before any page script records every `fetch`, `XMLHttpRequest`, beacon, `WebSocket`, `EventSource` and worker: none is started. Five minutes of page time later there is still no request and no timer has read anything.
+2. **A test bridge.** The script, and nothing under `dist/`, injects an object shaped like the app runtime that answers from a queue. It walks every state in section 7 by keyboard and checks that every failed read leaves no row on screen, that the command is only ever called with its name, and that markup in a daemon string stays text. One case serves the document with a content policy that refuses script-made style elements, proves the policy is in force, and checks the page is still styled.
+
+The bridge is a stand-in. This journey is browser evidence about the page. It is not evidence about the desktop app, the command channel or a daemon.
+
 ## 12. Not established by this chapter
 
-- The page that draws the read in full, any browser run of the mode, and the packaged app's behaviour. Those come with the later pull requests of #203, each with its own evidence.
-- The command called from a real window. The unit tests call the source with a stand-in for the runtime.
+- The packaged app's behaviour, including the command called from a real window and the Source menu. That comes with the next pull request of #203 and its own evidence.
+- Assistive technology. The journey checks roles, headings, focus and keyboard reach in two engines. No screen reader was run.
 - A daemon replaced in the middle of a read. The client's refusal is mapped to `daemon_changed` and unit-tested at that mapping, but no test swaps a live daemon under an open client.
 - Any daemon other than the pinned release on macOS. Windows and Linux desktop builds are not in scope.
 - Whether the daemon's session ledger is complete for work started outside Coven. The daemon reports what it was told.
