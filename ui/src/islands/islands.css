@@ -19,6 +19,17 @@
    the app's own .sr-only. */
 @source not inline("[&>.sr-only]:w-auto");
 @source not inline("@md/field-group:[&>.sr-only]:w-auto");
+/* Field's :has() states (a FieldLabel around a Field, a Radix checked state, field content, checkbox and radio groups,
+   a horizontal field's description). No form part is in any of them, and every :has() rule in the page is checked
+   again on the mutations that might change its match: these made opening a mission at 128 Projects about 30–50 ms
+   slower (#192). A part that comes to need one of these states drops its line here (tests/island-has-rules.test.cjs
+   names it). */
+@source not inline("has-[>[data-slot=field]]:{border,flex-col,rounded-md,w-full}");
+@source not inline("has-data-[state=checked]:{bg-primary/5,border-primary} dark:has-data-[state=checked]:bg-primary/10");
+@source not inline("has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[data-slot=field-content]]:items-start");
+@source not inline("has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px");
+@source not inline("has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3");
+@source not inline("group-has-[[data-orientation=horizontal]]/field:text-balance");
 @import "../styles/tokens.css";
 @import "../styles/theme.css";
 
