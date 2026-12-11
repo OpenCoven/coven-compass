@@ -390,6 +390,19 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     const sizes = await score.evaluate(node => [getComputedStyle(node).fontSize, getComputedStyle(node.closest('#empty')).fontSize, Math.round(node.getBoundingClientRect().height)]);
     if (touch) assert.ok(sizes[2] >= 44, 'a 44px target: ' + sizes);
     else assert.equal(sizes[0], sizes[1], 'the score is set in the form\'s type');
+    // Review round (2026-12-11). A legend sits in its fieldset's top border and leaves the rest of the border drawn
+    // (WebKit stretched it across a flex fieldset); the label text can be selected.
+    assert.deepEqual(await editor.locator('fieldset[data-slot="field-set"]').evaluateAll(sets => sets.map(set => {
+      const legend = set.querySelector(':scope > legend');
+      return [getComputedStyle(set).display, legend.getBoundingClientRect().width < set.getBoundingClientRect().width / 2];
+    })).then(rows => [...new Set(rows.map(String))]), ['block,true']);
+    assert.equal(await editor.locator(`label[for="${await score.getAttribute('id')}"]`).evaluate(node => { const style = getComputedStyle(node); return style.userSelect || style.webkitUserSelect; }), 'text');
+    // An input grows with the text size from 36px, as the page's did (43.4px at 135%).
+    if (!touch) {
+      await page.evaluate(() => document.documentElement.style.setProperty('--fs', '1.35'));
+      const tall = await editor.locator('[data-id="bp-attempts"]').evaluate(node => node.getBoundingClientRect().height);
+      assert.ok(tall >= 42, 'the attempts input at 135%: ' + tall);
+    }
   }));
 }
 

@@ -53,13 +53,15 @@ const SITES = {
      the template list is full it is disabled and its placeholder is the only explanation, so it stays at full
      strength. */
   "template-name": "h-[calc(28px*var(--fs,1))] min-w-[min(100%,120px)] flex-1 rounded-[8px] px-[9px] text-[calc(12.5px*var(--fs,1))] md:text-[calc(12.5px*var(--fs,1))] disabled:opacity-100",
-  /* The success criteria editor (dist/brief-policy-editor.js, dist/brief-policy.css) keeps its measure: a fieldset
-     stacks as a block did, a field keeps 4px between its label and control, and the text is the form's. */
-  "criteria-set": "gap-0",
+  /* The success criteria editor (dist/brief-policy-editor.js, dist/brief-policy.css) keeps its measure. A fieldset
+     stays a block: as a flex box WebKit stretches its legend across the whole top border and erases it. A field keeps
+     4px between its label and control, an input grows with the text size from 36px as it did, and the text is the
+     form's. */
+  "criteria-set": "block",
   "criteria-legend": "mb-0 data-[variant=legend]:text-[length:inherit]",
   "criteria-field": "min-w-0 gap-1",
-  "criteria-label": "text-[length:inherit] leading-[inherit]",
-  "criteria-input": "px-[9px]",
+  "criteria-label": "text-[length:inherit] leading-[inherit] select-text",
+  "criteria-input": "h-auto min-h-9 px-[9px] py-[7px]",
   "criteria-textarea": "field-sizing-fixed min-h-9 px-[9px] py-[7px]",
   "criteria-errors": "text-[length:inherit]",
 } as const;
