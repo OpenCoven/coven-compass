@@ -140,3 +140,13 @@ test('retention arithmetic requires one consistent report in days and preserves 
     assert.equal(retentionShortfall(invalid), null);
   }
 });
+
+test('Brief status never borrows a familiar color, and pass stays neutral with a check', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../dist/brief-policy.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../dist/index.html'), 'utf8');
+  assert.doesNotMatch(css, /--fam-/);
+  const pass = /--pass:#([0-9A-F]{6})/i.exec(html)[1].match(/../g).map(h => parseInt(h, 16));
+  assert.ok(Math.max(...pass) - Math.min(...pass) <= 8, 'pass is a neutral grey, not a hue');
+  assert.match(css, /\.bp-step\.is-met dd:first-of-type::before \{ content: '\\2713/);
+  assert.match(css, /\.is-pass \.bp-v::before/);
+});
