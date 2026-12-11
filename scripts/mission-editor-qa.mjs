@@ -121,8 +121,22 @@ for (const [width, height] of SIZES) {
     assert.deepEqual(await copy.evaluate(node => [node.dataset.id, node.dataset.slot, node.closest('.tp-save') !== null]), ['tp-name', 'input', true]);
     await copy.fill('Release checks');
     assert.equal(await copy.inputValue(), 'Release checks');
-    assert.equal(await page.getByRole('button', {name: 'Save as template'}).isEnabled(), true, 'the name still reaches Save');
+    const save = page.getByRole('button', {name: 'Save as template'});
+    assert.equal(await save.isEnabled(), true, 'the name still reaches Save');
+    // The name and its Save button share a corner, as they did.
+    const corner = locator => locator.evaluate(node => getComputedStyle(node).borderTopLeftRadius);
+    assert.equal(await corner(copy), await corner(save));
   }));
+
+  // Review round (2026-12-11).
+  test('a full template list is explained in full-strength text in the disabled template name at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await newMission(page, touch);
+    await expand(page, touch);
+    await activate(page.locator('#nmBrief .dr > summary').first(), touch);
+    await activate(page.locator('.tp-save-copy > summary'), touch);
+    const copy = page.locator('[data-id="tp-name"]');
+    assert.deepEqual(await copy.evaluate(node => [node.disabled, node.placeholder, getComputedStyle(node).opacity]), [true, 'You have 8 templates. Delete one first.', '1']);
+  }, page => page.addInitScript(() => localStorage.setItem('coven-compass-templates', JSON.stringify(Array.from({length: 8}, (_, i) => ({name: 'Template ' + (i + 1), brief: {}})))))));
 
   test('the editor collapses to the summary on a backdrop press and on Escape, not on a drag from inside, and keeps the draft at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
     await newMission(page, touch);
@@ -172,6 +186,32 @@ for (const [width, height] of SIZES) {
 
 // Radix starts listening for a press outside one timer tick after a dialog mounts. With every 0ms timer held back,
 // that listener is not there yet: the backdrop must still answer, as the native dialog's did.
+// Review round (2026-12-11).
+test('a focused name shows one focus indicator, the Input\'s ring, and the name grows with the text size', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  const name = page.locator('#nmName');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  assert.equal(await focusedId(page), 'nmName');
+  assert.deepEqual(await name.evaluate(node => { const style = getComputedStyle(node); return [node.matches(':focus-visible'), style.outlineStyle, style.boxShadow.includes('3px')]; }), [true, 'none', true]);
+  // The page's field grew with the text size (43.3, 44.7 and 50.5px tall at 1, 1.2 and 1.35); the Input is
+  // 36px × text size and its border, and never under 44px.
+  for (const fs of [1, 1.2, 1.35]) {
+    await page.evaluate(value => document.documentElement.style.setProperty('--fs', String(value)), fs);
+    const height = (await box(name)).height;
+    assert.ok(Math.abs(height - Math.max(44, 36 * fs + 2)) <= 0.5, 'at ' + fs + ': ' + height);
+  }
+}));
+
+test('a form part keeps the page\'s own class names, even ones that read as utilities', () => withPage(1440, 900, async page => {
+  assert.deepEqual(await page.evaluate(() => {
+    const node = document.createElement('div');
+    node.className = 'hidden grid nm-x';
+    window.CompassUI.formPart(node, 'field');
+    return ['hidden', 'grid', 'nm-x', 'compass-ui', 'flex'].map(name => node.classList.contains(name));
+  }), [true, true, true, true, true]);
+}));
+
 test('the editor answers a backdrop press from its first frame', () => withPage(1440, 900, async (page, touch) => {
   await newMission(page, touch);
   await page.evaluate(() => {

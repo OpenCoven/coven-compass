@@ -11,7 +11,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./";
 /* The shadcn components the islands compose. Listed one by one, so a component no island uses adds nothing. */
-@source "../components/ui/{alert,badge,button,button-group,card,dialog,drawer,empty,field,hover-card,input,input-group,kbd,label,native-select,popover,separator,sheet,sidebar,table,tabs,textarea,toggle,tooltip}.tsx";
+@source "../components/ui/{alert,badge,button,button-group,card,dialog,drawer,empty,field,hover-card,input,input-group,kbd,label,native-select,popover,separator,sheet,sidebar,table,tabs,toggle,tooltip}.tsx";
 /* The sidebar file also holds parts no island renders (its phone sheet and trigger); their .sr-only would
    shadow the app's own class of that name. */
 @source not inline("sr-only");
