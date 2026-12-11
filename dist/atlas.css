@@ -1325,6 +1325,13 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .stage > #empty {
 /* The name is set in the form's own type at every size, as it was before it became a shadcn Input (the compact
    rule above would make it 16px). */
 #empty #nmName { font: inherit; }
+/* A Field's root brings the islands' tokens (.compass-ui). The form's own parts inside it (the lead cards, their
+   muted text and rules) keep the colours of where the form is: the page's on the map, the editor's inside it. */
+#empty :is([data-form-part="field"], [data-form-part="field-horizontal"]) {
+  --background: inherit; --foreground: inherit; --card: inherit; --border: inherit; --muted-foreground: inherit;
+  --subtle: inherit; --primary: inherit; --primary-foreground: inherit; --primary-soft: inherit; --attention: inherit;
+  --popover: inherit; --ring: inherit; --fam-astra: inherit; --fam-cody: inherit; --fam-echo: inherit; --fam-charm: inherit;
+}
 /* A shadcn Input or Textarea on a page control shows one focus indicator: the page's 2px outline, which is the
    stronger one and also shows in forced colours, not the Input's translucent ring as well. */
 body.atlas-enhanced [data-form-part]:is(input, textarea):focus-visible { box-shadow: none; }

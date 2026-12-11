@@ -110,10 +110,19 @@ for (const [width, height] of SIZES) {
     });
     const expected = {name: 'input', label: 'field-label', tokens: true, lead: 'field-label', leadField: true, height: 44};
     assert.deepEqual(await parts(), expected, 'on the map');
+    // Review round (2026-12-11): a Field's root keeps the colours of where the form is, the page's on the map and
+    // the editor's inside it, for every token the page also defines.
+    const keepsColours = () => page.evaluate(() => [...document.querySelectorAll('#empty [data-form-part^="field"][class~="compass-ui"]')].flatMap(root => {
+      const own = getComputedStyle(root), around = getComputedStyle(root.parentElement);
+      return ['--background', '--foreground', '--card', '--border', '--muted-foreground', '--subtle', '--primary', '--primary-soft', '--attention']
+        .filter(token => own.getPropertyValue(token) !== around.getPropertyValue(token)).map(token => root.className.split(' ')[0] + ' ' + token);
+    }));
+    assert.deepEqual(await keepsColours(), [], 'the page\'s colours on the map');
     assert.equal(await page.getByRole('textbox', {name: 'Mission name Required'}).evaluate(node => node.id), 'nmName');
     assert.equal(await page.getByRole('radiogroup', {name: 'Mission lead'}).evaluate(node => node.id), 'nmLeads');
     await expand(page, touch);
     assert.deepEqual(await parts(), expected, 'in the editor');
+    assert.deepEqual(await keepsColours(), [], 'the editor\'s colours inside it');
     const template = page.locator('#nmBrief .dr > summary').first();
     await activate(template, touch);
     await activate(page.locator('.tp-save-copy > summary'), touch);
