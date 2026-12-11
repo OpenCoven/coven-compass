@@ -3,7 +3,9 @@
  *
  * Every source implements one interface:
  *
- *   source.kind            'simulation' | 'fixture' | 'observation' (a future live adapter adds its own kind)
+ *   source.kind            'simulation' | 'fixture' | 'observation' | 'coven'
+ *     'coven' is the desktop app's read-only read of the owner's local Coven daemon. Its source and page
+ *     live in coven-read.js and its mapper in coven-projection.js. In a browser it is always unavailable.
  *   source.read()          Promise<Projection>
  *
  *   Projection = {
@@ -21,7 +23,7 @@
  *       Brief success policy case (#35) and its evaluation by CovenBriefPolicy. Never authoritative.
  *   }
  *
- * Rules: the mode is chosen explicitly (?source=simulation | fixture | observation). A source that fails
+ * Rules: the mode is chosen explicitly (?source=simulation | fixture | observation | coven). A source that fails
  * reports 'unavailable' with a reason. It never substitutes another source's data, and no
  * source is authoritative. There is no live transport in this module or anywhere in the Site. Val's
  * scoped D03 decision (#203) lets the desktop app read the owner's local daemon, read-only. That read
@@ -37,7 +39,7 @@
   'use strict';
 
   var SCHEMA = 'coven-compass.projection/1';
-  var MODES = ['simulation', 'fixture', 'observation'];
+  var MODES = ['simulation', 'fixture', 'observation', 'coven'];
   var OBSERVATION_SCHEMA = 'coven-compass.project-observation/1';
   var FIXTURE_URL = 'fixtures/cave-projects-list.json';
   var DEFAULT_SCENARIO = 'fresh';
@@ -49,7 +51,8 @@
   var BRIEF_LABEL = 'Synthetic Brief policy cases (proposal for #35)';
 
   var REASONS = {
-    invalid_mode: 'Unknown projection source. Choose simulation, fixture or observation.',
+    invalid_mode: 'Unknown projection source. Choose simulation, fixture, observation or coven.',
+    coven_module_missing: 'The Coven daemon read (coven-read.js, coven-projection.js) did not load. Nothing is read, and no sample data is substituted.',
     unknown_scenario: 'That fixture scenario does not exist.',
     disconnected: 'The projection source is disconnected. No Projects are shown, and no sample data is substituted.',
     unsupported_version: 'The source reports an API version Compass does not support.',
@@ -546,9 +549,28 @@
     return {kind: 'observation', read: function () { return Promise.resolve(currentProjection); }};
   }
 
+  // ?source=coven: the desktop app's read of the owner's local Coven daemon. The source and its page live
+  // in coven-read.js. Without that module nothing is read and nothing else is shown in its place.
+  function renderDaemon(doc, win, options) {
+    var reader = options.reader || (win && win.CovenRead), model = options.model || (win && win.CovenDaemonProjection);
+    if (reader && model) return reader.renderStandalone(doc, Object.assign({}, options, {model: model, register: register}));
+    doc.body.setAttribute('data-projection-mode', 'coven');
+    var app = doc.getElementById('app');
+    if (app) app.hidden = true;
+    var missing = unavailable('coven', 'Local Coven daemon', 'coven_module_missing');
+    register({kind: 'coven', read: function () { return Promise.resolve(missing); }});
+    doc.body.appendChild(element(doc, 'main', {'aria-labelledby': 'projectionTitle'}, [
+      element(doc, 'h1', {id: 'projectionTitle', text: 'Coven Compass \u00b7 Local Coven daemon'}),
+      element(doc, 'p', {role: 'alert', text: missing.availability.message}),
+      element(doc, 'a', {href: '?source=simulation', text: 'Return to simulation'}),
+    ]));
+    return Promise.resolve(missing);
+  }
+
   /** Browser only. Replaces the simulation UI with a projection view for a non-simulation mode. */
   function renderStandalone(doc, selection, options) {
     var o = options || {}, win = doc.defaultView;
+    if (selection.mode === 'coven') return renderDaemon(doc, win, o);
     doc.body.setAttribute('data-projection-mode', selection.mode);
     var app = doc.getElementById('app');
     if (app) app.hidden = true;

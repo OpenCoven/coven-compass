@@ -1,6 +1,6 @@
 # Coven read adapter: what the desktop app reads from the daemon
 
-**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The Rust reader in `src-tauri/src/coven_read.rs` is **implemented** and has unit evidence against a fake daemon plus one read of a real daemon on a disposable home. The page side is **proposed** here and arrives with the later pull requests of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
+**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The Rust reader in `src-tauri/src/coven_read.rs` is **implemented** and has unit evidence against a fake daemon plus one read of a real daemon on a disposable home. The page side's mapper and projection source (`?source=coven`) are **implemented** with unit evidence in Node. The page that draws sessions, familiars and checkouts, its browser journey and the packaged app's qualification arrive with the later pull requests of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
 
 ## 1. The decision this rests on
 
@@ -135,8 +135,9 @@ The snapshot always says which of these it is, with a reason. The page shows the
 | --- | --- | --- | --- |
 | fresh | none | Negotiation and every read finished, and the read is younger than the freshness window. | |
 | stale | `aged` | The last good read is older than the freshness window and a newer one has not finished. Shown as last known, with its age. | |
-| stale | `partial` | Negotiation succeeded and at least one read failed. What was read is shown. What was not is named. | |
-| reconciling | `daemon_changed` | The daemon behind the socket changed during the read, or its instance differs from the previous read. Nothing from the earlier daemon is shown as current. | |
+| stale | `partial` | Negotiation succeeded and at least one read failed or is incomplete. What was read is shown. What was not is named. | |
+| stale | `clock_skew` | The read is stamped more than two seconds ahead of the page's clock, so its age is unknown. Shown as last known. | |
+| reconciling | `daemon_changed` | The daemon behind the socket changed during the read. Nothing from the earlier daemon is shown, and the page reads again after one second. | |
 | unavailable | `desktop_only` | The page is open in a browser. No request is made. | Open the Compass desktop app. |
 | unavailable | `home_unavailable` | Neither `COVEN_HOME` nor `HOME` is set, so there is no home to look in. | |
 | unavailable | `daemon_not_running` | The Coven home does not exist, it has no socket, or nothing is listening on the socket. | `coven daemon start` |
@@ -150,9 +151,12 @@ The snapshot always says which of these it is, with a reason. The page shows the
 | unavailable | `daemon_error` | The daemon answered health with an error status. | |
 | unavailable | `transport_failed` | Another I/O failure on the socket. | |
 | unavailable | `client_refused` | Coven's client refused to build the request. This is a defect in Compass, not a daemon state. | |
-| unavailable | `bridge_failed` | The app's command channel failed or returned something that is not a snapshot. | |
+| unavailable | `bridge_failed` | The app's command failed, did not settle within 45 seconds, or returned something that is not a snapshot. | |
+| unavailable | `coven_module_missing` | The page's reader scripts did not load. Nothing is read. | |
 
-No state falls back to the simulation, to a fixture or to an earlier daemon's data.
+No state falls back to the simulation, to a fixture or to an earlier daemon's data. A failed read replaces what was on screen: rows from an earlier read are not kept beside the failure.
+
+A daemon that restarted between two reads needs no separate state. Every read opens a new client and negotiates from the start, so the first read after a restart is already a complete read of the new daemon. The page compares the daemon's instance marker with the last one it showed and says once that the daemon restarted. While the daemon is down the state is `daemon_not_running`.
 
 When negotiation succeeds, each of the three reads reports on its own. A read that fails has status `unavailable`, no rows, and one of the reasons above or one of these.
 
@@ -229,9 +233,39 @@ COVEN_HOME=/path/to/a/disposable/home src-tauri/target/debug/coven-compass --cov
 
 It exits 0 when the daemon was read and 3 when it was unavailable. Set `COVEN_HOME` explicitly for any check you record: without it the binary reads `~/.coven`.
 
-## 11. Not established by this chapter
+## 11. The page side
 
-- The page side of the read and the packaged app's behaviour. Those come with the later pull requests of #203, each with its own evidence.
+Three files carry the read from the app's command to a projection. None of them makes a request.
+
+| File | What it does |
+| --- | --- |
+| `src/coven-projection.ts`, generated into `dist/coven-projection.js` | The mapper. A pure function from one snapshot to a projection as of a given time: no DOM, no timers, no clock of its own when one is passed. It validates the snapshot first and refuses a wrong shape whole. It groups sessions into checkouts by the exact root string and never produces a Project: `projects` is always empty and `projectIdentity` is `not_issued`. |
+| `dist/coven-read.js` | The source for `?source=coven` and its page. `bridge(window)` returns the app's command as a function that takes no arguments, or null in a browser. `createSource` implements `read()`, `current()` and `watch(listener)`. |
+| `dist/projection-source.js` | Knows the mode and hands it to the two files above. If they did not load, it says so and reads nothing. |
+
+Timing, all in `dist/coven-read.js` and `src/coven-projection.ts`:
+
+| Quantity | Value | Why |
+| --- | --- | --- |
+| Poll interval | 10 seconds | The read is four local requests. |
+| Freshness window | 30 seconds | Three missed polls. After it the read on screen is relabelled stale without waiting for the daemon. |
+| Reread after `daemon_changed` | 1 second | The page says it is reading again. |
+| Command guard | 45 seconds | The Rust side bounds its own reads at 12 seconds. The guard only ends a command that never settles. |
+
+A status message depends on the state and its reason, never on the age, so a page can announce a change of state once and show the age elsewhere.
+
+In a browser there is no command. `current()` and `read()` return `desktop_only` without calling anything, and `watch` reports once and sets no timer. `index.html` loads the two scripts with a plain script element each, beside `projection-source.js`. Selecting the mode therefore fetches nothing.
+
+```sh
+node --test tests/coven-projection.test.cjs tests/coven-read.test.cjs
+```
+
+Both files run inside `verify-all`. `tests/coven-read/daemon-snapshot.json` is the reader's own output against the pinned release on a disposable home with a synthetic roster and sessions, so the mapper is tested on what the Rust side really prints. To record it again, start a disposable daemon as in section 9 and run the command in section 10 with its output piped through `python3 -m json.tool`.
+
+## 12. Not established by this chapter
+
+- The page that draws the read in full, any browser run of the mode, and the packaged app's behaviour. Those come with the later pull requests of #203, each with its own evidence.
+- The command called from a real window. The unit tests call the source with a stand-in for the runtime.
 - A daemon replaced in the middle of a read. The client's refusal is mapped to `daemon_changed` and unit-tested at that mapping, but no test swaps a live daemon under an open client.
 - Any daemon other than the pinned release on macOS. Windows and Linux desktop builds are not in scope.
 - Whether the daemon's session ledger is complete for work started outside Coven. The daemon reports what it was told.

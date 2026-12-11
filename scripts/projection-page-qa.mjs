@@ -49,7 +49,7 @@ async function frame(page, {state, label, current}) {
 
 for (const [query, name, message] of [
   ['?source=fixture&scenario=does-not-exist', 'an unknown fixture scenario', /That fixture scenario does not exist\. Known scenarios: fresh, empty, stale, partial, disconnected, unsupported-version\./],
-  ['?source=live', 'an unknown source', /Unknown projection source\. Choose simulation, fixture or observation\. Requested "live"\./],
+  ['?source=live', 'an unknown source', /Unknown projection source\. Choose simulation, fixture, observation or coven\. Requested "live"\./],
   ['?source=fixture&scenario=disconnected', 'a disconnected source', /The projection source is disconnected\. No Projects are shown, and no sample data is substituted\./],
 ]) {
   test(name + ' says what is wrong, shows no Projects, and offers the way back', async () => {
