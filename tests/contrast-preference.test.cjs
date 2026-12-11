@@ -49,18 +49,19 @@ test('the islands raise the same text tokens', () => {
   for (const token of ['--border', '--muted-foreground', '--subtle']) assert.ok(rule.tokens.includes(token), token);
 });
 
-// Subtle text in the islands is the chrome's own subtle ink (Val, 2026-12-11), and it reads at 4.5:1 on every island
-// fill. A translucent fill is laid over the card it is used on; the rest are laid over the island background.
+// Without the more-contrast preference, subtle text in the islands is the chrome's own subtle ink (Val, 2026-12-11),
+// and it reads at 4.5:1 on every island fill. A translucent fill is laid over the card it is used on; the rest are
+// laid over the island background. (With the preference each side keeps its own raised value.)
 test('island subtle text is the chrome\'s value and reaches 4.5:1 on every island fill', () => {
   const declared = (css, selector) => {
+    // Every top-level rule for exactly this selector, in source order, so a later block wins as it does in the page.
     const plain = css.replace(/@media[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
-    const rule = plain.match(new RegExp('(^|\\})\\s*' + selector.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}'));
-    assert.ok(rule, selector + ' is declared');
-    return Object.fromEntries([...rule[2].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(match => [match[1], match[2].trim()]));
+    const rules = [...plain.matchAll(new RegExp('(^|\\})\\s*' + selector.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}', 'g'))];
+    assert.ok(rules.length, selector + ' is declared');
+    return Object.fromEntries(rules.flatMap(rule => [...rule[2].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(match => [match[1], match[2].trim()])));
   };
   const island = declared(strip(read('ui/src/styles/tokens.css')), '.compass-ui');
   const chrome = declared(atlas, 'body.atlas-enhanced');
-  assert.equal(island['--subtle'].toLowerCase(), chrome['--subtle'].toLowerCase(), 'the islands and the chrome draw the same subtle ink');
   const colour = value => {
     let match = value.match(/^#([0-9a-f]{6})$/i);
     if (match) return [0, 2, 4].map(index => parseInt(match[1].slice(index, index + 2), 16)).concat(1);
@@ -69,6 +70,7 @@ test('island subtle text is the chrome\'s value and reaches 4.5:1 on every islan
     const parts = match[1].split(/[\s,/]+/).filter(Boolean).map(Number);
     return [parts[0], parts[1], parts[2], parts[3] ?? 1];
   };
+  assert.deepEqual(colour(island['--subtle']), colour(chrome['--subtle']), 'the islands and the chrome draw the same subtle ink');
   const over = (top, under) => [0, 1, 2].map(index => top[index] * top[3] + under[index] * (1 - top[3])).concat(1);
   const luminance = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
