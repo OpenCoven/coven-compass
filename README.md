@@ -112,7 +112,7 @@ The starting model contains four Projects, seven missions, and 114 delegated age
 
 ## Projection sources
 
-The default map runs local sample events. Open `?source=fixture` to explore synthetic Project records, or try `?source=fixture&scenario=partial` to see an incomplete read. Open `?source=observation` to inspect a historical Project capture supplied by its operator. The browser holds no pairing credential. The separate [read-only operator pilot](docs/project-read-qualification.md) records the tested Cave and SDK revisions, scope and revocation checks. An unavailable source shows its own status.
+The default map runs local sample events. Open `?source=fixture` to explore synthetic Project records, or try `?source=fixture&scenario=partial` to see an incomplete read. Open `?source=observation` to inspect a historical Project capture supplied by its operator. The browser holds no pairing credential. The separate [read-only operator pilot](docs/project-read-qualification.md) records the tested Cave and SDK revisions, scope and revocation checks. An unavailable source shows its own status. In the desktop app, **Source → Local Coven Daemon (Read-Only)** opens `?source=coven`, which reads your local Coven daemon and changes nothing: see the [operator guide](docs/coven-read-qualification.md). In a browser that mode is unavailable and requests nothing.
 
 ## Source
 
