@@ -9,12 +9,11 @@
   min-width: 0;
   margin-block-start: 10px;
   padding: clamp(12px, 2vw, 18px);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--card);
   color: var(--foreground);
   overflow-wrap: anywhere;
 }
+/* In the mission inspector the panel is a shadcn Card (ui/src/islands/card-parts.tsx); elsewhere it draws its own. */
+.bp:not([data-card-part]) { border: 1px solid var(--border-strong); border-radius: 10px; background: var(--card); }
 .bp-head, .bp-sec-h { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; }
 .bp-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
 .bp-badge, .bp-count { color: var(--bp-muted); font-size: 12px; line-height: 1.4; }

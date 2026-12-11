@@ -879,9 +879,6 @@ body.atlas-adaptive-mobile[data-mobile-layout="landscape"] .mission-captions:not
 
 
 /* Task ownership, activity and agents share one reading surface. */
-#mission-section[aria-labelledby="mission-tab-tasks"]:has(.i-task) {
-  background: #1b1a20; border: 1px solid var(--border); border-radius: 10px; padding-inline: 12px;
-}
 #mission-section[aria-labelledby="mission-tab-tasks"] .i-task {
   padding: 12px 0 9px; border: 0;
 }
@@ -975,7 +972,8 @@ body.atlas-enhanced .mission-path .mission-context { font-size: calc(11px * var(
 @media (min-width: 760px) {
   body.atlas-enhanced.atlas-adaptive-mobile .atlas-header .atlas-nav { display: flex; }
 }
-#mission-section .brief-card { border: 1px solid var(--border); background: var(--card-raised); border-radius: 9px; padding: 11px 13px; }
+/* The inspector's sections are shadcn Cards (ui/src/islands/card-parts.tsx); the page keeps their padding. */
+#mission-section .brief-card { padding: 11px 13px; }
 #mission-section .brief-card + .brief-card { margin-top: 8px; }
 .brief-heading { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 1em; font-weight: 600; line-height: 1.35; }
 .brief-heading svg { width: 14px; height: 14px; flex: none; color: var(--primary); }
@@ -985,9 +983,7 @@ body.atlas-enhanced .mission-path .mission-context { font-size: calc(11px * var(
 .brief-card .bfg-h { margin: 0; }
 .brief-card .bfl { padding: 0; align-items: baseline; }
 .brief-card .limit-state { margin-inline-start: 5px; color: var(--warn); white-space: nowrap; }
-#inspect #mission-section > .i-task, #inspect #mission-section > .arows {
-  margin-block: 6px; padding: 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-raised);
-}
+#inspect #mission-section > .i-task, #inspect #mission-section > .arows { margin-block: 6px; padding: 9px; }
 @media (forced-colors: active) {
   .mission-header .i-view [aria-selected="true"], .atlas-header .atlas-nav [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }

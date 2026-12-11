@@ -4457,10 +4457,15 @@ function syncInspect(force) {
       box.appendChild(attempts);
     }
     if (request) box.appendChild(missionRequestButton(c, M, request, pending.length, false));
+    const cardPart = (node, part, site) => window.CompassUI.cardPart(node, part, site);
     const sec = html('section'); sec.id = 'mission-section'; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'mission-tab-' + panelView); sec.tabIndex = 0; sec.dataset.focus = 'mission-section';
     const dotBtn = a => { const b = html('button', 'dot'), co = coLead(w, a); b.type = 'button'; b.dataset.focus = 'agent-' + a.id; b.setAttribute('aria-pressed', 'false'); b.appendChild(html('i')); if (co) b.style.setProperty('--hue2', fam(co).hue); b.addEventListener('click', () => pick(a.id, 'panel')); insp.dots.set(a.id, {dot: b, btn: b, co: !!co}); return b; };
+    // The tasks share one Card; a council group is a Card of its own.
+    let taskList = null;
     const group = (hue, title, list, owners = []) => {
       const row = html('div', 'i-task'), tt = html('div', 't'), dots = html('div', 'dots'); paintHue(row, hue);
+      if (panelView !== 'tasks') cardPart(row, 'card', 'inspect-group');
+      else if (!taskList) sec.appendChild(taskList = cardPart(html('div', 'i-task-list'), 'card', 'inspect-list'));
       tt.append(title, html('span', 'i-assigned', plural(list.length, 'agent')));
       row.appendChild(tt);
       if (panelView === 'tasks') {
@@ -4473,7 +4478,7 @@ function syncInspect(force) {
       }
       list.forEach(a => dots.appendChild(dotBtn(a)));
       if (list.length) row.appendChild(dots);
-      sec.appendChild(row);
+      (taskList || sec).appendChild(row);
     };
     const seatLink = x => {
       const link = html('button', 'rowlink'); link.type = 'button'; if (!c.fam) link.innerHTML = avatar(x.k);
@@ -4498,13 +4503,16 @@ function syncInspect(force) {
     };
     if (panelView === 'brief') {
       const st = briefState(w, M);
+      // A section is a Card: its heading is the CardTitle in a CardHeader, and its groups go in the CardContent.
       const section = (title, icon, summary) => {
-        const card = html('section', 'brief-card');
-        const heading = html('h3', 'brief-heading');
+        const card = cardPart(html('section', 'brief-card'), 'card', 'inspect-section');
+        const header = cardPart(html('div', 'brief-card-header'), 'header', 'inspect-header');
+        const heading = cardPart(html('h3', 'brief-heading'), 'title');
         heading.innerHTML = ICON[icon];
         heading.appendChild(document.createTextNode(title));
         if (summary) heading.appendChild(html('small', '', summary));
-        card.appendChild(heading); sec.appendChild(card);
+        header.appendChild(heading);
+        card.append(header, cardPart(html('div', 'brief-card-content'), 'content', 'inspect-content')); sec.appendChild(card);
         return card;
       };
       const group = (card, label, summary) => {
@@ -4514,7 +4522,7 @@ function syncInspect(force) {
           if (summary) heading.appendChild(html('em', '', summary));
           g.appendChild(heading);
         }
-        card.appendChild(g);
+        card.lastChild.appendChild(g);
         return g;
       };
       const line = (g, label, value, frac, cls) => {
@@ -4564,6 +4572,7 @@ function syncInspect(force) {
           const BP = window.CovenBriefPolicy, pol = BP.fromBrief(M.brief, {deliver: artText, floor: floorText});
           const res = BP.evaluate(pol, {candidate: null, attempts: [], evaluations: [], authorization: null, cancelled: false}, null);
           sec.appendChild(window.CovenBriefPolicyView.render(document, {policy: pol, result: res, summary: BP.summarize(pol), origin: 'simulation'}));
+          cardPart(sec.lastChild, 'card');
           if (policyOpen) sec.querySelector('.bp-rules').open = true;
         }
       }
@@ -4590,7 +4599,7 @@ function syncInspect(force) {
     } else {                                                 // each subagent with the task it is on
       seats.forEach(x => {
         const list = all.filter(a => a.seat === seatId(x.m.id, x.k)); if (!list.length) return;
-        const h = html('div', 'i-gh'), rows = html('div', 'arows'); h.style.setProperty('--hue', fam(x.k).hue); paintHue(rows, fam(x.k).hue);
+        const h = html('div', 'i-gh'), rows = cardPart(html('div', 'arows'), 'card', 'inspect-group'); h.style.setProperty('--hue', fam(x.k).hue); paintHue(rows, fam(x.k).hue);
         h.append(seatLink(x), html('span', null, String(list.length))); sec.appendChild(h);
         list.forEach(a => {
           const t = a.task ? w.tasks.get(a.task) : null, b = html('button', 'arow'), d = html('span', 'dot'), st = html('span', 'sr');
