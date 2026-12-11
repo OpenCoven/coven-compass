@@ -984,6 +984,17 @@ body.atlas-enhanced .mission-path .mission-context { font-size: calc(11px * var(
 .brief-card .bfl { padding: 0; align-items: baseline; }
 .brief-card .limit-state { margin-inline-start: 5px; color: var(--warn); white-space: nowrap; }
 #inspect #mission-section > .i-task, #inspect #mission-section > .arows { margin-block: 6px; padding: 9px; }
+/* A Card's root brings the islands' tokens (.compass-ui). The inspector's sections keep the page's, so the text,
+   rules and meters inside them read as before, also with more contrast; and its raised fill, so each section
+   stands off the panel. The page's row rules above (.i-task:first-of-type) would take a council group's top
+   border: the Card keeps all four. */
+#inspect [data-card-part="card"] {
+  --background: inherit; --foreground: inherit; --card: inherit; --border: inherit; --muted-foreground: inherit;
+  --subtle: inherit; --primary: inherit; --primary-foreground: inherit; --primary-soft: inherit; --attention: inherit;
+  --popover: inherit; --ring: inherit; --fam-astra: inherit; --fam-cody: inherit; --fam-echo: inherit; --fam-charm: inherit;
+  color: inherit; background-color: var(--card-raised); border: 1px solid var(--border);
+}
+#inspect #mission-section > .i-task-list[data-card-part="card"] { background-color: #1b1a20; }
 @media (forced-colors: active) {
   .mission-header .i-view [aria-selected="true"], .atlas-header .atlas-nav [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }
