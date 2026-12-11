@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PortalContainer } from "@/lib/portal";
 import { ApprovalBar, type ApprovalBarModel } from "./approval-bar";
+import { MissionsRail, type MissionsRailModel, ProjectsRail, type ProjectsRailModel } from "./left-rail";
 import { ViewSwitcher } from "./view-switcher";
 import { WorkspaceHeader, type WorkspaceHeaderModel } from "./workspace-header";
 import "./islands.css";
@@ -13,13 +14,15 @@ import "./islands.css";
  * and returns an update function. Updates render synchronously, so the vanilla code can measure
  * or focus right after calling it, exactly as when it wrote the text itself.
  */
-function island<Model>(render: (model: Model | null) => React.ReactNode) {
+function island<Model>(render: (model: Model | null) => React.ReactNode, surface?: string) {
   const roots = new WeakMap<Element, Root>();
   return (host: Element) => {
     let root = roots.get(host);
     if (!root) {
       root = createRoot(host);
       roots.set(host, root);
+      // A host that is itself the panel takes the tokens and its surface from the island.
+      if (surface) host.classList.add(...surface.split(" "));
     }
     const update = (model: Model | null) => flushSync(() => root.render(render(model)));
     update(null);
@@ -47,10 +50,15 @@ const overlays = (children: React.ReactNode) => (
   </PortalContainer>
 );
 
+// The rails' surface, on the vanilla hosts #atlasSidebar and #atlasMissionBrowser (dist/atlas.css places them).
+const rail = "compass-ui dark bg-sidebar text-sidebar-foreground";
+
 const CompassUI = {
   approvalBar: island<ApprovalBarModel>(model => <ApprovalBar model={model} />),
   header: island<WorkspaceHeaderModel>(model => overlays(<WorkspaceHeader model={model} />)),
   viewSwitcher: island<null>(() => overlays(<ViewSwitcher />)),
+  projectsRail: island<ProjectsRailModel>(model => <ProjectsRail model={model} />, rail),
+  missionsRail: island<MissionsRailModel>(model => <MissionsRail model={model} />, rail),
 };
 
 declare global {
