@@ -357,6 +357,42 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   }));
 }
 
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test('the success criteria are shadcn FieldSets, Fields, Inputs and a Textarea with the same names, and the errors stay a polite list, at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await newMission(page, touch);
+    await expand(page, touch);
+    const editor = page.locator('#missionEditor');
+    await activate(editor.locator('[data-id="bp-add"]'), touch);
+    for (const name of ['Custom evidence', 'Quality rubric', 'Attempt limits']) await activate(editor.locator('.bp-editor-section > summary').filter({hasText: name}), touch);
+    // The names and descriptions the journeys use are unchanged; the nodes carry the parts' markup.
+    const slots = locator => locator.evaluate(node => [node.dataset.slot, node.closest('[data-slot="field"]') !== null]);
+    const score = editor.getByRole('spinbutton', {name: 'Minimum weighted score (%)', exact: true});
+    assert.deepEqual(await slots(score), ['input', true]);
+    assert.equal(await score.getAttribute('data-id'), 'bp-min');
+    assert.deepEqual(await editor.locator(`label[for="${await score.getAttribute('id')}"]`).evaluate(node => [node.dataset.slot, node.textContent]), ['field-label', 'Minimum weighted score']);
+    const attempts = editor.getByRole('spinbutton', {name: 'Total attempts', exact: true});
+    assert.deepEqual([await attempts.getAttribute('data-id'), ...await slots(attempts)], ['bp-attempts', 'input', true]);
+    const conditions = editor.getByRole('textbox', {name: 'Evidence conditions', exact: true});
+    assert.deepEqual([await conditions.getAttribute('data-id'), ...await slots(conditions)], ['bp-custom', 'textarea', true]);
+    assert.deepEqual(await conditions.evaluate(node => { const hint = document.getElementById(node.getAttribute('aria-describedby')); return [hint.dataset.slot, hint.textContent.startsWith('One condition per line.')]; }), ['field-description', true]);
+    assert.deepEqual(await editor.locator('fieldset.bp-editor-required').evaluate(node => [node.dataset.slot, node.querySelector(':scope > legend').dataset.slot, node.querySelector(':scope > legend').textContent]), ['field-set', 'field-legend', 'Required evidence']);
+    // A choice is still a native checkbox named by its card, and the card is a horizontal Field.
+    const review = editor.getByRole('checkbox', {name: 'Independent review passes', exact: true});
+    assert.deepEqual(await review.evaluate(node => [node.dataset.id, node.closest('label').dataset.slot, node.closest('label').dataset.orientation]), ['bp-c-review', 'field', 'horizontal']);
+    // An invalid score: the message is the same, in FieldError's markup, announced politely as before (no alert role).
+    await score.fill('150');
+    const errors = editor.locator('#nmSuccessErrors');
+    await errors.locator('li').first().waitFor();
+    assert.deepEqual(await errors.evaluate(node => [node.dataset.slot, node.getAttribute('role'), node.getAttribute('aria-live'), node === node.parentElement.lastElementChild]), ['field-error', null, 'polite', true]);
+    assert.equal(await score.getAttribute('aria-invalid'), 'true');
+    assert.equal(await score.getAttribute('aria-describedby'), 'nmSuccessErrors');
+    // The form's own type, and a 44px target on touch layouts.
+    const sizes = await score.evaluate(node => [getComputedStyle(node).fontSize, getComputedStyle(node.closest('#empty')).fontSize, Math.round(node.getBoundingClientRect().height)]);
+    if (touch) assert.ok(sizes[2] >= 44, 'a 44px target: ' + sizes);
+    else assert.equal(sizes[0], sizes[1], 'the score is set in the form\'s type');
+  }));
+}
+
 // Review round (2026-12-09).
 test('the completion rule\'s error list keeps its bullets inside the Dialog', () => withPage(1440, 900, async (page, touch) => {
   await newMission(page, touch);

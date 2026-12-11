@@ -154,20 +154,17 @@
 #missionEditor .bp-editor-section[open] > summary { background: var(--well); }
 .bp-editor-meta { text-align: end; color: var(--muted-foreground); font-size: .88em; font-weight: 400; }
 .bp-editor-body { padding: 9px 1px 2px; }
-.bp-editor-field, .bp-editor-custom { display: grid; gap: 4px; min-width: 0; }
 .bp-editor-field { max-inline-size: 21rem; }
+/* The hint under the evidence conditions keeps the 8px it had when it followed the field. */
+.bp-editor-custom > .bp-fine { margin-block-start: 4px; }
 .bp-editor-input { position: relative; display: block; min-width: 0; }
-.bp-editor-input > input, .bp-editor textarea {
-  width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 7px 9px;
-  min-height: 36px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--well);
-  color: var(--foreground); color-scheme: dark; font: inherit;
-}
+/* The controls are shadcn Input and Textarea (ui/src/islands/form-fields.tsx), set in the form's own type. */
+.bp-editor-input > input, .bp-editor textarea { font: inherit; }
 .bp-editor-input > input { font-variant-numeric: tabular-nums; }
 .bp-editor-input:has(.bp-editor-unit) > input { padding-inline-end: 2rem; appearance: textfield; }
 .bp-editor-input:has(.bp-editor-unit) > input::-webkit-inner-spin-button { appearance: none; }
 .bp-editor-unit { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted-foreground); }
 .bp-editor textarea { resize: vertical; }
-.bp-editor textarea::placeholder { color: var(--muted-foreground); opacity: .85; }
 .bp-editor-scale {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 10px 0 0;
   border-top: 1px solid var(--border); padding-block-start: 8px; gap: 6px;

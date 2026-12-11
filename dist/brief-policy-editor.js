@@ -17,6 +17,10 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
     if (text != null) node.textContent = text;
     return node;
   };
+  // shadcn Field, Input and Textarea markup on these native controls (ui/src/islands/form-fields.tsx), where the
+  // islands are loaded; the page keeps every node, data-id and listener. The node tests render without it.
+  const view = doc.defaultView;
+  const part = (node, name, site) => (view && view.CompassUI && view.CompassUI.formPart ? view.CompassUI.formPart(node, name, site) : node);
   const box = el('section', 'bp-editor');
   box.setAttribute('data-id', 'bp-editor');
   const head = el('header', 'bp-editor-head');
@@ -51,7 +55,8 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
 
   const s = brief.success;
   const fields = new Map(), sections = [];
-  const errors = el('ul', 'bp-editor-errors');
+  // FieldError's markup; the list stays a polite live region (its role="alert" is not copied).
+  const errors = part(el('ul', 'bp-editor-errors'), 'error', 'criteria-errors');
   errors.id = 'nmSuccessErrors';
   errors.setAttribute('aria-live', 'polite');
   errors.setAttribute('tabindex', '-1');
@@ -76,17 +81,25 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
     if (key) fields.set(key, {input, description});
   }
   function field(parent, {label, value, id, apply, key, type = 'number', min, max, unit, description, labelText}) {
-    const wrap = el('label', type === 'checkbox' ? 'bp-editor-choice' : 'bp-editor-field');
     const input = el('input');
     input.type = type;
     input.setAttribute('data-id', id);
     if (min !== undefined) input.setAttribute('min', min);
     if (max !== undefined) input.setAttribute('max', max);
+    let wrap;
     if (type === 'checkbox') {
+      // A horizontal Field that is still the checkbox's label, so a press anywhere on the card toggles it.
+      wrap = part(el('label', 'bp-editor-choice'), 'field-horizontal');
       input.checked = Boolean(value);
       wrap.append(input, el('span', null, label));
     } else {
+      // A Field: its label names the input by id, as the wrapping label did.
+      wrap = part(el('div', 'bp-editor-field'), 'field', 'criteria-field');
+      input.id = 'nmCriteria-' + id;
       input.value = value == null ? '' : String(value);
+      part(input, 'input', 'criteria-input');
+      const caption = part(el('label', 'bp-editor-label', label), 'label', 'criteria-label');
+      caption.setAttribute('for', input.id);
       const control = el('span', 'bp-editor-input');
       control.appendChild(input);
       if (unit) {
@@ -94,7 +107,7 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
         suffix.setAttribute('aria-hidden', 'true');
         control.appendChild(suffix);
       }
-      wrap.append(el('span', 'bp-editor-label', label), control);
+      wrap.append(caption, control);
       if (labelText) input.setAttribute('aria-label', labelText);
     }
     register(input, key, description);
@@ -105,26 +118,29 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
     parent.appendChild(wrap);
   }
 
-  const required = el('fieldset', 'bp-editor-required');
-  required.appendChild(el('legend', null, 'Required evidence'));
+  const required = part(el('fieldset', 'bp-editor-required'), 'set', 'criteria-set');
+  required.appendChild(part(el('legend', null, 'Required evidence'), 'legend', 'criteria-legend'));
   const checks = el('div', 'bp-editor-grid');
   for (const [key, label] of Object.entries(BP.SUCCESS_CONDITIONS)) {
     field(checks, {label, type: 'checkbox', value: s.conditions.includes(key), id: 'bp-c-' + key,
       apply(on) { s.conditions = Object.keys(BP.SUCCESS_CONDITIONS).filter(id => id === key ? on : s.conditions.includes(id)); }});
   }
   const custom = details('custom', 'Custom evidence', () => (s.custom?.length || 0) + ' of ' + BP.SUCCESS_BOUNDS.custom + ' added', ['custom']);
-  const customLabel = el('label', 'bp-editor-custom');
-  const note = el('p', 'bp-fine', 'One condition per line. Each can be up to ' + BP.SUCCESS_BOUNDS.customLength + ' characters.');
+  const customField = part(el('div', 'bp-editor-custom'), 'field', 'criteria-field');
+  const note = part(el('p', 'bp-fine', 'One condition per line. Each can be up to ' + BP.SUCCESS_BOUNDS.customLength + ' characters.'), 'description');
   note.id = 'nmCustomEvidenceHint';
-  const input = el('textarea');
+  const input = part(el('textarea'), 'textarea', 'criteria-textarea');
   input.rows = 3;
+  input.id = 'nmCriteria-bp-custom';
   input.placeholder = 'e.g. Changelog reviewed by the release owner';
   input.setAttribute('data-id', 'bp-custom');
   input.value = (s.custom || []).join('\n');
   register(input, 'custom', note.id);
   input.addEventListener('input', () => { s.custom = input.value.split('\n').map(line => line.trim()).filter(Boolean); changed(); });
-  customLabel.append(el('span', 'bp-editor-label', 'Evidence conditions'), input);
-  custom.body.append(customLabel, note);
+  const customLabel = part(el('label', 'bp-editor-label', 'Evidence conditions'), 'label', 'criteria-label');
+  customLabel.setAttribute('for', input.id);
+  customField.append(customLabel, input, note);
+  custom.body.append(customField);
   required.append(checks, custom.group);
 
   const rubric = details('rubric', 'Quality rubric', () => !s.rubric ? 'Off' : Number.isFinite(s.rubric.minScore) ? s.rubric.minScore + '% minimum' : 'Score required',
@@ -142,7 +158,7 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
     const cards = el('div', 'bp-editor-grid');
     for (const row of s.rubric.criteria) {
       const criterion = BP.SUCCESS_CRITERIA[row.id];
-      const card = el('fieldset', 'bp-editor-criterion');
+      const card = part(el('fieldset', 'bp-editor-criterion'), 'set', 'criteria-set');
       const inputs = el('div', 'bp-editor-grid');
       const scale = el('dl', 'bp-editor-scale');
       for (const [score, meaning] of Object.entries(criterion.anchors)) {
@@ -154,7 +170,7 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
         min: 1, max: BP.SUCCESS_BOUNDS.weight, apply(v) { row.weight = v; }});
       field(inputs, {label: 'Score floor', labelText: criterion.label + ' score floor (%)', id: 'bp-f-' + row.id, key: row.id + '.floor', value: row.floor,
         min: 0, max: 100, unit: '%', apply(v) { row.floor = v; }});
-      card.append(el('legend', null, criterion.label), inputs, scale);
+      card.append(part(el('legend', null, criterion.label), 'legend', 'criteria-legend'), inputs, scale);
       cards.appendChild(card);
     }
     scores.appendChild(cards);
@@ -183,7 +199,7 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
     if (s.examples == null) return;
     field(count, {label: 'Verified examples', id: 'bp-examples', key: 'examples', value: s.examples,
       min: 1, max: BP.SUCCESS_BOUNDS.examples, description: 'nmOutcomeHint', apply(v) { s.examples = examplesDraft = v; }});
-    const hint = el('p', 'bp-fine', 'Outcome targets await evaluation support. The result stays unknown.');
+    const hint = part(el('p', 'bp-fine', 'Outcome targets await evaluation support. The result stays unknown.'), 'description');
     hint.id = 'nmOutcomeHint';
     count.appendChild(hint);
   }
