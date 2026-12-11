@@ -1,0 +1,245 @@
+// The expanded mission editor (#missionEditor) as a shadcn Dialog around the page's own form (#empty).
+// Run beside pinned Playwright with the Compass preview URL, chromium|webkit and an optional screenshots directory.
+import assert from 'node:assert/strict';
+import {join} from 'node:path';
+import {after, test} from 'node:test';
+import {chromium, webkit} from 'playwright';
+
+const [base, engine, shots] = process.argv.slice(2);
+const browser = await ({chromium, webkit}[engine]).launch();
+after(() => browser.close());
+
+const PROJECT = '?display=map#/project/psyche-build';
+const NAME = 'Check the release evidence';
+// How long the first-frame test holds every 0ms timer back, in ms.
+const HELD = 3000;
+const SIZES = [[1440, 900], [390, 844], [844, 390]];
+
+async function withPage(width, height, run, prepare) {
+  const touch = width < 1000;
+  const page = await browser.newPage({viewport: {width, height}, hasTouch: touch, reducedMotion: 'reduce'});
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    if (prepare) await prepare(page);
+    await page.goto(new URL(PROJECT, base).href);
+    await page.locator('g.lead-node').first().waitFor();
+    await run(page, touch);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+}
+const box = locator => locator.boundingBox();
+const focusedId = page => page.evaluate(() => document.activeElement.id);
+const shot = (page, name) => shots ? page.screenshot({path: join(shots, name + '.png')}) : null;
+const activate = (control, touch) => touch ? control.tap() : control.click();
+// Where the form is: in the dialog, or on the map (the phone layer may hold it at the end of body there).
+const formPlace = page => page.evaluate(() => { const form = document.getElementById('empty'); return form.closest('#missionEditor') ? 'editor' : form.hidden ? 'hidden' : 'map'; });
+// Radix hides the page around an open dialog (aria-hidden on everything but live regions' containers) and turns its pointer events off.
+const shielded = page => page.evaluate(() => [!!document.getElementById('plan').closest('[aria-hidden="true"]'), document.body.style.pointerEvents]);
+// A press outside the editor: the gutter is a few pixels wide on a phone and wider on a desk.
+const outside = async (page, dialog) => { const at = await box(dialog); assert.ok(at.x >= 3 && at.y >= 3, 'there is a backdrop to press: ' + JSON.stringify(at)); return [Math.floor(at.x / 2), Math.floor(at.y / 2)]; };
+const press = (page, touch, point) => touch ? page.touchscreen.tap(...point) : page.mouse.click(...point);
+
+// New mission from the Missions rail, with a name typed into the summary card.
+async function newMission(page, touch) {
+  await activate(page.locator(touch ? '#atlasMobileMissions' : '#atlasMissions'), touch);
+  await activate(page.locator('#atlasMissionCreate'), touch);
+  await page.locator('#nmName:focus').waitFor();
+  await page.keyboard.type(NAME);
+  assert.equal(await formPlace(page), 'map');
+}
+const expand = async (page, touch) => { await activate(page.locator('#nmCustomize'), touch); await page.locator('#missionEditor').waitFor(); };
+// Edit brief from a mission's details.
+async function editBrief(page, touch) {
+  // The map eases into place after load; press the mission once it has stopped moving.
+  const node = page.locator('g.lead-node').first();
+  for (let last = null, at = await box(node); JSON.stringify(at) !== last; at = await box(node)) { last = JSON.stringify(at); await page.waitForTimeout(150); }
+  await activate(node, touch);
+  const details = page.getByRole('button', {name: 'Open details', exact: true});
+  // With a pointer the mission's plate offers its details; on touch layouts the details open at once.
+  await page.locator('#mission-tab-brief').or(details).first().waitFor();
+  if (!await page.locator('#mission-tab-brief').isVisible()) await activate(details.first(), touch);
+  await activate(page.locator('#mission-tab-brief'), touch);
+  await activate(page.locator('#inspect [data-focus="edit-brief"]'), touch);
+  await page.locator('#missionEditor').waitFor();
+}
+
+for (const [width, height] of SIZES) {
+  test('the expanded editor is a modal Dialog that fills the screen and holds the page\'s own form at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await newMission(page, touch);
+    const card = await box(page.locator('#empty'));
+    await expand(page, touch);
+    const dialog = page.locator('#missionEditor');
+    assert.deepEqual(await dialog.evaluate(node => [node.getAttribute('role'), node.dataset.slot, node.dataset.state, node.getAttribute('aria-labelledby'), node.closest('#compassPortals') !== null]), ['dialog', 'dialog-content', 'open', 'nmTitle', true]);
+    assert.equal(await page.getByRole('dialog', {name: 'New mission'}).count(), 1);
+    assert.equal(await page.locator('[data-slot="dialog-overlay"]').count(), 1, 'the kit\'s backdrop');
+    assert.equal(await page.locator('#compassPortals [role="dialog"]').count(), 1);
+    assert.equal(await formPlace(page), 'editor', 'one form, moved in');
+    assert.equal(await page.locator('form#empty').count(), 1);
+    assert.equal(await page.locator('#nmName').inputValue(), NAME, 'the draft came with it');
+    assert.deepEqual(await shielded(page), [true, 'none']);
+    assert.ok(await dialog.evaluate(node => node.contains(document.activeElement)), 'focus is inside');
+    assert.deepEqual(await page.locator('#nmCustomize').evaluate(node => [node.textContent, node.getAttribute('aria-expanded')]), ['Show summary', 'true']);
+    // The place and size the native dialog had: a gutter of 1vmin (4px to 12px) on every side, up to 1280 by 940.
+    const gutter = Math.min(12, Math.max(4, Math.min(width, height) / 100)), at = await box(dialog);
+    const expected = {width: Math.min(1280, width - 2 * gutter), height: Math.min(940, height - 2 * gutter)};
+    assert.ok(Math.abs(at.width - expected.width) <= 1 && Math.abs(at.height - expected.height) <= 1, JSON.stringify({at, expected}));
+    assert.ok(Math.abs(at.x + at.width / 2 - width / 2) <= 1 && Math.abs(at.y + at.height / 2 - height / 2) <= 1, 'centred: ' + JSON.stringify(at));
+    const form = await box(page.locator('#empty'));
+    assert.deepEqual([form.x, form.y, form.width, form.height].map(Math.round), [at.x + 1, at.y + 1, at.width - 2, at.height - 2].map(Math.round), 'the form fills the dialog inside its border');
+    assert.ok(form.width > card.width || form.height > card.height, 'larger than the summary card');
+    assert.equal(await dialog.evaluate(node => getComputedStyle(node).borderTopLeftRadius), '16px');
+    // The header and the footer stay in view; the sections between them scroll.
+    const head = await box(page.locator('#empty > .hd')), foot = await box(page.locator('#empty > .em-act')), raise = await box(page.locator('#raise'));
+    assert.ok(Math.abs(head.y - form.y) <= 1 && Math.abs(foot.y + foot.height - form.y - form.height) <= 1, JSON.stringify({head, foot, form}));
+    assert.ok(raise.y >= foot.y && raise.y + raise.height <= foot.y + foot.height);
+    if (touch) for (const id of ['emptyX', 'nmCustomize', 'raise']) assert.ok((await box(page.locator('#' + id))).height >= 44, id + ' is a 44px target');
+    // The form keeps the page's text size and line height, so it follows the text-size setting.
+    assert.deepEqual(await page.locator('#empty').evaluate(node => { const style = getComputedStyle(node), body = getComputedStyle(document.body); return [style.fontSize === body.fontSize, style.lineHeight === body.lineHeight, style.fontFamily === body.fontFamily]; }), [true, true, true]);
+    await shot(page, `${width}x${height}-mission-editor`);
+  }));
+
+  test('the editor collapses to the summary on a backdrop press and on Escape, not on a drag from inside, and keeps the draft at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await newMission(page, touch);
+    const dialog = page.locator('#missionEditor');
+    const collapsed = async how => {
+      await dialog.waitFor({state: 'hidden'});
+      assert.equal(await page.locator('#compassPortals [role="dialog"]').count(), 0, 'the dialog leaves the page after ' + how);
+      assert.equal(await formPlace(page), 'map', 'the form is back on the map after ' + how);
+      assert.equal(await page.locator('form#empty').count(), 1);
+      assert.equal(await page.locator('#nmName').inputValue(), NAME, 'the draft is kept after ' + how);
+      assert.equal(await focusedId(page), 'nmCustomize', 'focus goes to Customize after ' + how);
+      assert.deepEqual(await page.locator('#nmCustomize').evaluate(node => [node.textContent, node.getAttribute('aria-expanded')]), ['Customize', 'false']);
+      assert.deepEqual(await shielded(page), [false, ''], 'the page is back in reach after ' + how);
+    };
+
+    await expand(page, touch);
+    const point = await outside(page, dialog);
+    await press(page, touch, point);
+    await collapsed('a backdrop press');
+
+    await expand(page, touch);
+    const from = await box(page.locator('#nmTitle'));
+    await page.mouse.click(from.x + 4, from.y + 4);
+    assert.ok(await dialog.isVisible(), 'a press inside leaves it open');
+    await page.mouse.move(from.x + 4, from.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(...point, {steps: 5});
+    await page.mouse.up();
+    assert.ok(await dialog.isVisible(), 'a drag that starts inside and ends on the backdrop leaves it open');
+    await page.locator('#nmCustomize').focus();
+    await page.keyboard.press('Escape');
+    await collapsed('Escape');
+
+    await expand(page, touch);
+    await activate(page.locator('#nmCustomize'), touch);
+    await collapsed('Show summary');
+
+    // Close on the form itself closes the whole form, wherever it is.
+    await expand(page, touch);
+    await activate(page.locator('#emptyX'), touch);
+    await dialog.waitFor({state: 'hidden'});
+    assert.equal(await formPlace(page), 'hidden');
+    assert.equal(await page.locator('#compassPortals [role="dialog"]').count(), 0);
+    assert.deepEqual(await shielded(page), [false, '']);
+  }));
+}
+
+// Radix starts listening for a press outside one timer tick after a dialog mounts. With every 0ms timer held back,
+// that listener is not there yet: the backdrop must still answer, as the native dialog's did.
+test('the editor answers a backdrop press from its first frame', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  await page.evaluate(() => {
+    window.__life = {};
+    new MutationObserver(() => {
+      const there = !!document.getElementById('missionEditor');
+      if (there && !window.__life.from) window.__life.from = performance.now();
+      if (!there && window.__life.from && !window.__life.to) window.__life.to = performance.now();
+    }).observe(document.getElementById('compassPortals'), {childList: true, subtree: true});
+  });
+  await expand(page, touch);
+  const dialog = page.locator('#missionEditor');
+  await press(page, touch, await outside(page, dialog));
+  await dialog.waitFor({state: 'hidden'});
+  const life = await page.evaluate(() => window.__life.to - window.__life.from);
+  assert.ok(life < HELD, 'it closed before the held timers could run: ' + life);
+  assert.equal(await formPlace(page), 'map');
+  assert.equal(await page.locator('#nmName').inputValue(), NAME);
+}, page => page.addInitScript(held => {
+  const original = window.setTimeout;
+  window.setTimeout = (run, delay, ...rest) => original(run, delay ? delay : held, ...rest);
+}, HELD)));
+
+test('keys pressed in the editor do not reach the page, Tab stays inside, and a new mission can be created from it', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  await expand(page, touch);
+  const dialog = page.locator('#missionEditor');
+  const before = await page.evaluate(() => [location.hash, document.getElementById('plan').getAttribute('viewBox'), document.getElementById('psyche').hidden, document.getElementById('atlasSidebar').hidden]);
+  await page.locator('#nmTitle').focus();
+  for (const key of ['ControlOrMeta+b', '0', '+', '-', 'ArrowLeft', 'ArrowUp', 'm', 'k']) await page.keyboard.press(key);
+  assert.deepEqual(await page.evaluate(() => [location.hash, document.getElementById('plan').getAttribute('viewBox'), document.getElementById('psyche').hidden, document.getElementById('atlasSidebar').hidden]), before, 'the page did not act on them');
+  assert.ok(await dialog.isVisible());
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press('Tab');
+    assert.ok(await dialog.evaluate(node => node.contains(document.activeElement)), 'Tab ' + (i + 1) + ' stays inside');
+    seen.add(await page.evaluate(() => document.activeElement.id || document.activeElement.className || document.activeElement.tagName));
+  }
+  for (const id of ['emptyX', 'nmName', 'nmCustomize', 'raise']) assert.ok(seen.has(id), 'Tab reaches #' + id + ': ' + [...seen].join(' '));
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await dialog.evaluate(node => node.contains(document.activeElement)));
+  // Typing in the name field is ordinary typing.
+  await page.locator('#nmName').fill('Draft the handover note');
+  const missions = await page.locator('g.lead-node').count();
+  await page.locator('#raise').click();
+  await dialog.waitFor({state: 'hidden'});
+  assert.equal(await formPlace(page), 'hidden');
+  await page.waitForFunction(count => document.querySelectorAll('g.lead-node').length === count + 1, missions);
+  assert.deepEqual(await shielded(page), [false, '']);
+}));
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test('Edit brief opens the same Dialog from a mission\'s details and returns there at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await editBrief(page, touch);
+    const dialog = page.locator('#missionEditor');
+    assert.equal(await page.getByRole('dialog', {name: 'Edit brief'}).count(), 1);
+    assert.deepEqual(await dialog.evaluate(node => [node.dataset.slot, node.contains(document.getElementById('empty'))]), ['dialog-content', true]);
+    assert.equal(await focusedId(page), 'nmTitle');
+    assert.equal(await page.locator('#raise').innerText(), 'Save brief');
+    assert.ok(await page.locator('#nmNameSec').isHidden(), 'the name is not edited here');
+    assert.deepEqual(await shielded(page), [true, 'none']);
+    await shot(page, `${width}x${height}-edit-brief`);
+    // Escape leaves the brief unchanged and goes back to the control that opened the editor.
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state: 'hidden'});
+    assert.equal(await formPlace(page), 'hidden');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.focus), 'edit-brief');
+    assert.deepEqual(await shielded(page), [false, '']);
+    // A backdrop press does the same.
+    await activate(page.locator('#inspect [data-focus="edit-brief"]'), touch);
+    await dialog.waitFor();
+    await press(page, touch, await outside(page, dialog));
+    await dialog.waitFor({state: 'hidden'});
+    assert.equal(await formPlace(page), 'hidden');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.focus), 'edit-brief');
+  }));
+}
+
+// Review round (2026-12-09).
+test('the completion rule\'s error list keeps its bullets inside the Dialog', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  await expand(page, touch);
+  await page.locator('#missionEditor').getByText('Add criteria').first().click();
+  await page.locator('#missionEditor').getByText('Quality rubric').first().click();
+  const errors = page.locator('#missionEditor #nmSuccessErrors');
+  await errors.waitFor({state: 'attached'});
+  // Lists inside an island have no markers unless they ask for them; this one is a list of problems to fix.
+  assert.deepEqual(await errors.evaluate(node => {
+    const item = node.appendChild(document.createElement('li'));
+    item.textContent = 'A problem to fix';
+    const style = getComputedStyle(node), shown = [style.listStyleType, style.display !== 'none', getComputedStyle(item).display];
+    item.remove();
+    return shown;
+  }), ['disc', true, 'list-item']);
+}));

@@ -1387,6 +1387,9 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 
 /* Expanded mission brief. Only the field area scrolls, keeping both actions
    visible when the viewport shrinks or the brief grows. */
+/* The expanded mission editor is a shadcn Dialog (ui/src/islands/mission-editor.tsx), which draws the surface, its
+   border, corners, shadow and backdrop, and centres itself on this point. Its place and size are set here because
+   they follow the visual viewport. */
 #missionEditor {
   --editor-gutter: clamp(4px, 1vmin, 12px);
   --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top, 0px)) - max(var(--editor-gutter), env(safe-area-inset-bottom, 0px)));
@@ -1394,7 +1397,6 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
   inset: auto;
   top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top, 0px)) + var(--editor-height) / 2);
   left: calc(var(--viewport-left, 0px) + var(--viewport-width, 100vw) / 2);
-  transform: translate(-50%, -50%);
   margin: 0;
   width: min(1280px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
   height: min(940px, var(--editor-height));
@@ -1402,14 +1404,13 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
   max-height: var(--editor-height);
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: var(--card);
   color: var(--foreground);
+  /* The form's text keeps the page's size (which follows the text-size setting) and line height, not the island's. */
+  font-size: calc(14px * var(--fs,1) * var(--fsl,1));
+  line-height: 1.45;
   container: mission-editor / inline-size;
 }
-#missionEditor::backdrop { background: rgb(8 8 12 / 74%); }
-body.atlas-enhanced #missionEditor > #empty {
+body.atlas-enhanced #missionEditor #empty {
   position: static;
   transform: none;
   animation: none;
@@ -1588,7 +1589,8 @@ body.atlas-enhanced #missionEditor > #empty {
               </div>
               <div class="em-act"><span class="nm-foot" id="czFoot"></span><button class="btn pri" id="czGo" type="submit">Create project</button></div>
             </form>
-            <dialog id="missionEditor" aria-labelledby="nmTitle"></dialog>
+            <!-- The expanded mission editor is an island (ui/src/islands/mission-editor.tsx); syncMissionEditor moves the form below into it. -->
+            <div id="missionEditorHost"></div>
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="nm-context"><span aria-hidden="true" id="nmContextIcon"></span><span class="hd-m" id="emptyName"></span></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close mission form" hidden>×</button></div>
               <div class="mobile-form-body">
@@ -1717,7 +1719,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <script src="modal-dismiss.js"></script>
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
-<script src="mobile-ui.js?v=mission-editor-1"></script>
+<script src="mobile-ui.js?v=mission-editor-2"></script>
 <script src="team-templates.js"></script>
 <script src="atlas-ui.js"></script>
 <script src="seal-lab.js"></script>
@@ -4718,7 +4720,7 @@ $('notes').addEventListener('click', ev => ev.stopPropagation());
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
   // A tooltip that closes on this key marks it handled (Radix) and says it was only a tooltip (ui tooltip.tsx): go on.
-  if ((ev.defaultPrevented && !ev.compassTooltipOnly) || composingInput(ev) || $('missionEditor').open) return;
+  if ((ev.defaultPrevented && !ev.compassTooltipOnly) || composingInput(ev) || missionEditorIsland().model.open) return;
   if (!$('cpModal').hidden) return closeWheel();
   if (keyModel.open) return closeKey();
   const open = document.querySelector('details.pill[open]');
@@ -6041,18 +6043,23 @@ function closeNew() {
   const trigger = (returnToBrief && $('inspect').querySelector('[data-focus="edit-brief"]')) || $('emptyNew');
   if (trigger && !trigger.closest('[hidden],[inert]') && !trigger.disabled) trigger.focus({preventScroll: true});
 }
+// The expanded editor is an island (ui/src/islands/mission-editor.tsx): a shadcn Dialog around this page's form.
+// Its state hangs off this function, so a draw that runs before this line still finds it.
+function missionEditorIsland() {
+  return missionEditorIsland.island ||= {
+    model: {open: false, form: null, onDismiss: () => dismissMissionEditor()},
+    render: window.CompassUI.missionEditor($('missionEditorHost')),
+  };
+}
 // Reparent the existing form so the summary and the modal share a single draft.
 function syncMissionEditor() {
-  const dialog = $('missionEditor'), form = $('empty');
+  const editor = missionEditorIsland(), form = $('empty');
   const expanded = !form.hidden && !$('nmBrief').hidden;
-  if (expanded === dialog.open) return;
-  if (expanded) {
-    dialog.appendChild(form);
-    dialog.showModal();
-  } else {
-    dialog.close();
-    dialog.after(form);
-  }
+  if (expanded === editor.model.open) return;
+  // The dialog takes the form in as it opens. The form goes back to the map before the dialog leaves the page.
+  if (!expanded) $('missionEditorHost').after(form);
+  editor.model.open = expanded; editor.model.form = expanded ? form : null;
+  editor.render(editor.model);
   window.CovenMobileUI?.sync();
   if (!form.hidden) {
     const target = expanded && !nm.edit && !$('nmName').value.trim() ? $('nmName') : $('nmCustomize');
@@ -6060,12 +6067,11 @@ function syncMissionEditor() {
     if (expanded) target.scrollIntoView({block: 'nearest'});
   }
 }
-$('missionEditor').addEventListener('cancel', ev => {
-  ev.preventDefault();
+// Escape or a press on the editor's backdrop.
+function dismissMissionEditor() {
   if (composingText.has(document.activeElement)) return;
   if (nm.edit) closeNew(); else setBriefExpanded(false);
-});
-$('missionEditor').addEventListener('click', ev => ev.stopPropagation());
+}
 function setBriefExpanded(expanded) {
   $('nmBrief').hidden = !expanded;
   $('nmPreview').hidden = expanded;

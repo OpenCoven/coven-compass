@@ -30,6 +30,7 @@ export function IslandDialog({
   labelledBy,
   describedBy,
   shell = "dialog",
+  phone = "drawer",
   className,
   drawerClassName,
   children,
@@ -40,6 +41,8 @@ export function IslandDialog({
   labelledBy: string;
   describedBy?: string;
   shell?: "dialog" | "sheet";
+  /** What it is on phones: the bottom Drawer, or the same Dialog or Sheet for content that needs the whole screen. */
+  phone?: "drawer" | "dialog";
   /** Classes for the Dialog or Sheet; the Drawer keeps its own width and docking. */
   className?: string;
   /** Classes for the Drawer, such as a height for content that scrolls inside it. */
@@ -50,8 +53,8 @@ export function IslandDialog({
   const narrow = useIsMobile();
   const [drawer, setDrawer] = useState(false);
   useEffect(() => {
-    if (!open) setDrawer(narrow);
-  }, [open, narrow]);
+    if (!open) setDrawer(narrow && phone === "drawer");
+  }, [open, narrow, phone]);
 
   const drawn: Shell = drawer ? "drawer" : shell;
   const live = useRef(open);
