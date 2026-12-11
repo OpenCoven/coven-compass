@@ -9,12 +9,12 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-dialog[id], dialog.csl-dialog, .modal .modal-card {
+dialog[id], .modal .modal-card {
   border-color: var(--modal-outline);
   border-radius: 12px;
   box-shadow: 0 18px 60px rgb(0 0 0 / 28%);
 }
-dialog[id]::backdrop, dialog.csl-dialog::backdrop, .modal .modal-bg {
+dialog[id]::backdrop, .modal .modal-bg {
   background: var(--modal-scrim);
 }
 .modal .modal-card > .hd, dialog > .history-heading {

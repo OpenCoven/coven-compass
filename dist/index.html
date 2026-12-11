@@ -540,8 +540,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .hud{width:min(calc(336px * var(--fs,1)),calc(100% - 28px))}
 .pill-body{width:min(calc(340px * var(--fs,1)),calc(100vw - 48px))}
 .pop{width:calc(232px * var(--fs,1))}
-.fsz button{min-width:calc(30px * var(--fs,1));padding:0 8px;font-weight:500;line-height:1}
-.fsz .sm{font-size:.82em}.fsz .lg{font-size:1.16em}
 /* a panel's own width adjusts its type: narrower reads a touch smaller, wider a touch larger */
 .psyche{container:psy / inline-size}
 @container psy (max-width:359px){.psyche>*{--fsl:.94}}
@@ -927,7 +925,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .key dd{margin:0;color:var(--muted-foreground)}
 .key .kh{margin-top:5px;font-size:calc(11.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--subtle)}
 .key .kh:first-child{margin-top:0}
-.kd{width:8px;height:8px;border-radius:50%;background:var(--hue,var(--primary))}
 
 /* ================= the brief: deliver, at least, at most, measured by ================= */
 .hud-brief{display:flex;flex-direction:column;margin:-2px -6px;padding:3px 6px;border-radius:var(--radius);text-align:left;transition:background-color .12s}
@@ -1138,7 +1135,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .live-ctl .summary{margin:0;gap:0;padding:0 8px 0 6px;align-items:center;white-space:nowrap;border-left:1px solid var(--border);font-size:calc(12px * var(--fs,1) * var(--fsl,1))}
 .live-ctl .summary:empty{display:none}
 .live-ctl .summary b{font-weight:500;color:var(--foreground)}
-.key-fs{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 @container left (max-width:1240px){.live-ctl .summary{display:none}}
 @container left (max-width:1120px){#traceKind{display:none}.plan-head,.plan-head .view{gap:4px}}
 @container left (max-width:1010px){.pill>summary .nm{max-width:10ch}#misN,.vsw button span{display:none}}
@@ -1194,39 +1190,8 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
   background:linear-gradient(#17171A,#17171A) padding-box,var(--hair) border-box;box-shadow:var(--shadow-pop);animation:drop .2s cubic-bezier(.2,.8,.2,1)}
 .modal-card>.hd{flex:none;padding-right:8px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02)),var(--card-raised);box-shadow:0 1px 0 var(--border-strong),0 12px 14px -12px rgba(0,0,0,.9);position:relative;z-index:1}
 .modal-card>.hd h2{margin:0;font:inherit;font-weight:500}
-.kz-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;background:rgba(0,0,0,.26)}
-.kz-col{display:flex;flex-direction:column;gap:12px;min-width:0}
-.kz-col .kz{margin:0}
-.kz{break-inside:avoid;margin:0 0 12px;padding:12px 14px 13px;border:1px solid var(--border);border-radius:var(--radius);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)),var(--card);box-shadow:var(--shadow-raised)}
-.kz h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid var(--border);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500}
-.kz h3 span{font-weight:400;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
-.kz-t{align-self:center;width:3px;height:12px;border-radius:2px;background:var(--hue,var(--border-strong))}
-.kz-r{display:grid;grid-template-columns:calc(34px * var(--fs,1)) minmax(0,1fr);gap:10px;align-items:start;padding:3.5px 0}
-.kz-m{display:flex;align-items:center;justify-content:center;gap:3px;min-height:calc(18px * var(--fs,1));color:var(--muted-foreground)}
-.kz-m svg{height:14px;width:auto;overflow:visible}
-.kz-r b{display:block;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--foreground)}
-.kz-r p{margin:1px 0 0;font-size:calc(12px * var(--fs,1) * var(--fsl,1));line-height:1.4;color:var(--muted-foreground)}
-.kc{fill:none;stroke:var(--fam-astra);stroke-width:1.2;stroke-linejoin:round}
-.kc.on{fill:var(--fam-astra)}
-.kc.dash{stroke-dasharray:2 1.6;opacity:.7}
-.kl{fill:none;stroke:var(--primary);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.kl.dim{opacity:.35}
-.kg{fill:#1D1D20;stroke:var(--primary);stroke-opacity:.5;stroke-width:1}
-.kz-glow{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,rgba(179,170,235,.7),rgba(179,170,235,0) 70%)}
-.kz-beacon{width:7px;height:7px;border-radius:50%;background:var(--attention);box-shadow:0 0 0 3px var(--attention-halo);animation:breathe 1.4s ease-in-out infinite}
-.kz-breathe{animation:breathe 1.8s ease-in-out infinite}
-.kz-fams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
-.kz-f{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);box-shadow:inset 2px 0 0 var(--hue)}
-.kz-f .avatar{grid-row:1/3;width:22px;height:22px}
-.kz-f b{font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--hue)}
-.kz-f span{font-size:calc(11px * var(--fs,1) * var(--fsl,1));color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kz-k{display:flex;align-items:center;gap:4px;padding:4px 0;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
-.kz-k span{margin-left:auto;text-align:right}
 kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:calc(var(--radius) - 2px);background:var(--card-raised);font:500 calc(11px * var(--fs,1)) var(--f-mono);color:var(--foreground)}
-.kz .key-fs{padding:0;border:0}
-@media (max-width:860px){.kz-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kz-col:first-child{grid-row:1/3}}
-@media (max-width:620px){.kz-grid{grid-template-columns:minmax(0,1fr);padding:10px}.kz-col:first-child{grid-row:auto}}
-@media (prefers-reduced-motion:reduce){.modal-bg,.modal-card,.kz-beacon,.kz-breathe{animation:none}}
+@media (prefers-reduced-motion:reduce){.modal-bg,.modal-card{animation:none}}
 #wardN,#traceKind{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .ctl .pill>summary.btn .spark{margin-right:-2px}
 
@@ -1419,11 +1384,6 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .cs-m .opt-seal{min-width:0}
 .hb.warn b{color:var(--warn)}
 .bfl.near .meter i,.bfl.over .meter i,.cf .meter i{background:var(--warn)}
-.kz-states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
-.kz-st{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 8px;padding:5px 7px;border:1px solid var(--border);border-radius:var(--radius)}
-.kz-st .seal2{grid-row:1}
-.kz-st b{font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:500}
-.kz-st span{font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));line-height:1.25;color:var(--subtle)}
 
 /* Expanded mission brief. Only the field area scrolls, keeping both actions
    visible when the viewport shrinks or the brief grows. */
@@ -1583,7 +1543,7 @@ body.atlas-enhanced #missionEditor > #empty {
               <button type="button" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
               <button type="button" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8M7 3v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
             </div>
-            <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="keyModal" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
+            <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="mapKey" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
             <div class="ctl"><button type="button" id="lock" aria-pressed="false" aria-label="Lock the view"></button></div>
             <div class="ctl"><button type="button" id="footBtn" class="disclosure-control" aria-expanded="true" aria-controls="timeline leads" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span>Timeline</span><span id="footClock" class="disclosure-preview" hidden></span></button></div>
           </div>
@@ -1676,20 +1636,8 @@ body.atlas-enhanced #missionEditor > #empty {
   </main>
 </div>
 
-<dialog id="projectEvidence" aria-labelledby="projectEvidenceTitle">
-  <header><h2 id="projectEvidenceTitle"></h2><button type="button" class="btn sm" id="closeProjectEvidence">Close</button></header>
-  <div class="project-evidence-body">
-    <dl id="projectEvidenceCounts"><div><dt>Missions</dt><dd id="projectEvidenceMissions"></dd></div><div><dt>Delegated agents</dt><dd id="projectEvidenceAgents"></dd></div></dl>
-    <p id="projectEvidenceSource"></p>
-    <section class="evidence-blockers"><div class="evidence-section-head"><h3>Awaiting approval</h3><span id="projectEvidencePending"></span></div><ul id="projectEvidenceBlockers"></ul></section>
-    <section class="evidence-agents">
-      <details id="projectEvidenceBrowser"><summary>Browse agents <span id="projectEvidenceBrowseCount"></span></summary><span id="projectEvidenceResult" role="status"></span>
-      <label class="evidence-search"><span class="sr">Find agents</span><input type="search" id="projectEvidenceSearch" placeholder="Find agents" autocomplete="off"></label>
-      <p id="projectEvidenceNoMarks">No agent marks in the available records.</p>
-      <div id="projectEvidenceMarks"></div></details>
-    </section>
-  </div>
-</dialog>
+<!-- Project evidence is an island (ui/src/islands/project-evidence.tsx); dist/project-evidence.js opens it. -->
+<div id="projectEvidenceHost"></div>
 
 <dialog id="missionHistory" aria-labelledby="historyLabel historyTitle" aria-describedby="historySource">
   <header class="history-heading">
@@ -1736,52 +1684,8 @@ body.atlas-enhanced #missionEditor > #empty {
 <!-- The review queue is an island (ui/src/islands/review-queue.tsx); dist/review-queue-ui.js opens it. -->
 <div id="reviewQueueHost"></div>
 
-<div class="modal" id="keyModal" hidden>
-  <div class="modal-bg" id="keyBg"></div>
-  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
-    <header class="hd"><span class="hd-i" id="keyIc"></span><h2 class="hd-t" id="keyTitle">Map key</h2><button class="btn x" type="button" id="keyX" aria-label="Close">×</button></header>
-    <div class="key-tabs" role="tablist" aria-label="Map key topics">
-      <button type="button" role="tab" id="key-tab-map" aria-controls="key-panel-map" aria-selected="true" tabindex="0">Map</button>
-      <button type="button" role="tab" id="key-tab-teams" aria-controls="key-panel-teams" aria-selected="false" tabindex="-1">Teams</button>
-      <button type="button" role="tab" id="key-tab-seals" aria-controls="key-panel-seals" aria-selected="false" tabindex="-1">Seals</button>
-      <button type="button" role="tab" id="key-tab-signals" aria-controls="key-panel-signals" aria-selected="false" tabindex="-1">Signals</button>
-      <button type="button" role="tab" id="key-tab-controls" aria-controls="key-panel-controls" aria-selected="false" tabindex="-1">Controls</button>
-    </div>
-    <div class="key-reader">
-      <section class="key-panel" role="tabpanel" id="key-panel-map" aria-labelledby="key-tab-map" tabindex="0">
-        <h3>Map symbols</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="kl" d="M5 3h10l2 2v10l-2 2H5l-2-2V5Z"/><path d="m10 7 3 3-3 3-3-3z" fill="currentColor"/></svg></span><div><b>Project</b><p>Open the outline to explore a project. At small scales, a diamond marks its position. Choose View evidence for mission and agent counts.</p></div></div>
-<div class="kz-r"><span class="kz-m"><svg viewBox="-9 -9 18 18" aria-hidden="true" style="color:var(--primary)"><circle r="8" fill="none" stroke="currentColor" stroke-opacity=".45"/><circle r="6.5" fill="none" stroke="currentColor" stroke-dasharray="26 15"/><use href="#crown" x="-5.4" y="-5.1" width="10.8" height="10.2" fill="currentColor"/></svg></span><div><b>Psyche</b><p>Open the crown to chat. The inner band tracks working agents. The outer band tracks missions waiting for you.</p></div></div>
-<div class="kz-r"><span class="kz-m" id="kzSealMark"></span><div><b>Mission</b><p>Select a seal to see its team. The cog button shows the task count and opens the list.</p></div></div>
-<div class="kz-r"><span class="kz-m"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1" fill="none" stroke="var(--attention)"/><path d="M9 6v6" stroke="var(--attention)"/></svg></span><div><b>Decision</b><p>Open the numbered gate to review requests waiting for you.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-teams" aria-labelledby="key-tab-teams" tabindex="0" hidden>
-        <h3>Familiars and agents</h3>
-        <div class="key-entries"><div id="kzFams" class="kz-fams"></div><div class="kz-r"><span class="kz-m" id="kzDots"></span><div><b>Familiar color</b><p>The inner arc shows target progress. The outer rim is solid while working, dotted when idle, dashed coral when blocked, and paired pale marks when a request needs you. Select its tinted group to center its agents. Area shows each task’s share of the agents. When its name will not fit, × and a number show its agent count.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><circle r=".96" fill="var(--fam-astra)"/><rect x="-.28" y="-.28" width=".56" height=".56" fill="var(--card)"/></svg></span><div><b>Agent and assignment</b><p>Each dot is an agent. A square center marks a task assignment. Working agents are filled. Idle agents are hollow.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="kc on" cx="7" cy="7" r="4.5"/><circle cx="7" cy="7" r="2" fill="var(--fam-cody)"/></svg></span><div><b>Shared task</b><p>A second hub color identifies a co-leading familiar. A dashed spot reserves a waiting agent’s place.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-seals" aria-labelledby="key-tab-seals" tabindex="0" hidden>
-        <h3>Mission seals</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8" fill="var(--fam-cody)" opacity=".55"/><path d="M0 -8a8 8 0 0 1 8 8" fill="none" stroke="var(--fam-cody)" stroke-width="3"/></svg></span><div><b>Council slices</b><p>Each slice shows a familiar’s share of the agents. Its bright outer arc shows progress on that familiar’s targets.</p></div></div>
-<div class="kz-r"><span class="kz-m"><svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" fill="none" stroke="var(--primary)" stroke-dasharray="2 2"/></svg></span><div><b>Mission state</b><p>The name sits beside the seal. Its outline shows the mission state.</p></div></div>
-<div class="kz-states" id="kzStates"></div><div class="kz-r"><span class="kz-m"><svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" fill="none" stroke="var(--border-strong)"/><path d="M0,-9A9,9 0 1 1 -8.6,2.8" fill="none" stroke="var(--warn)" stroke-width="2"/></svg></span><div><b>Resource limit</b><p>A coral arc marks a limit at or above 85% of time, tokens or budget.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-signals" aria-labelledby="key-tab-signals" tabindex="0" hidden>
-        <h3>Connections and messages</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M2 7h22" stroke="var(--muted-foreground)" stroke-width="1.3"/></svg></span><div><b>Project connection</b><p>Psyche coordinates this Project. Filter by familiar to highlight its missions.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M2 7h22" stroke="var(--muted-foreground)" stroke-width="1.3" stroke-dasharray="2 4"/></svg></span><div><b>Dormant connection</b><p>No agents are assigned to this Project.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 26 14" aria-hidden="true"><path class="kl dim" d="M2 7h14" stroke-dasharray="1.5 3"/><circle cx="20" cy="7" r="2.6" fill="var(--primary)"/></svg></span><div><b>Message in transit</b><p>Lavender goes out from Psyche. Familiar colors come back. White marks a request for you.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-controls" aria-labelledby="key-tab-controls" tabindex="0" hidden>
-        <h3>Keyboard and text size</h3>
-        <div class="key-entries"><div class="kz-k"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><span>Move between map items</span></div>
-        <div class="kz-k"><kbd>Enter</kbd><span>Open the focused item</span></div>
-        <div class="kz-k"><kbd>+</kbd><kbd>−</kbd><span>Zoom</span></div>
-        <div class="kz-k"><kbd>0</kbd><span>Reset the view</span></div>
-        <div class="kz-k"><kbd>Tab</kbd><span>Take Psyche’s suggested message</span></div>
-        <div class="kz-k"><kbd>Esc</kbd><span>Close, or step back out</span></div><div class="key-fs"><span>Text size</span><div class="seg fsz" role="group" aria-label="Text size"><button type="button" id="fsDown" aria-label="Smaller text"><span class="sm">A</span></button><button type="button" id="fsUp" aria-label="Larger text"><span class="lg">A</span></button></div></div></div>
-      </section>
-    </div>
-    <p class="key-context">Local simulation · Chat and decisions affect sample data only.</p>
-  </section>
-</div>
+<!-- The Map key is an island (ui/src/islands/map-key.tsx); openKey() draws it. -->
+<div id="mapKeyHost"></div>
 
 <div class="modal" id="cpModal" hidden>
   <div class="modal-bg" id="cpBg"></div>
@@ -4816,7 +4720,7 @@ document.addEventListener('keydown', ev => {
   // A tooltip that closes on this key marks it handled (Radix) and says it was only a tooltip (ui tooltip.tsx): go on.
   if ((ev.defaultPrevented && !ev.compassTooltipOnly) || composingInput(ev) || $('missionEditor').open) return;
   if (!$('cpModal').hidden) return closeWheel();
-  if (!$('keyModal').hidden) return closeKey();
+  if (keyModel.open) return closeKey();
   const open = document.querySelector('details.pill[open]');
   if (needsOpen && cur().expanded.size) { cur().expanded.clear(); return drawNeeds(); }
   if (needsOpen && psy.mode !== 'closed' && !cur().pick && !open) return setNeeds(false, true);
@@ -6398,43 +6302,29 @@ function closeWheel() { if ($('cpModal').hidden) return; $('cpModal').hidden = t
     if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); } else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); } });
 }
 // ------------------------------------------------------------ the key: one dialog, a compartment for each kind of meaning
-const keyTabs = [...$('keyModal').querySelectorAll('[role="tab"]')];
-function showKeyTopic(tab) {
-  for (const item of keyTabs) {
-    const active = item === tab;
-    item.setAttribute('aria-selected', String(active));
-    item.tabIndex = active ? 0 : -1;
-    $(item.getAttribute('aria-controls')).hidden = !active;
-  }
-  $('keyModal').querySelector('.key-reader').scrollTop = 0;
-}
-keyTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => showKeyTopic(tab));
-  tab.addEventListener('keydown', ev => {
-    const dest = {Home: 0, End: keyTabs.length - 1, ArrowLeft: (index + keyTabs.length - 1) % keyTabs.length, ArrowRight: (index + 1) % keyTabs.length}[ev.key];
-    if (dest === undefined) return;
-    ev.preventDefault(); ev.stopPropagation();
-    showKeyTopic(keyTabs[dest]); keyTabs[dest].focus();
-  });
-});
+// The dialog is an island (ui/src/islands/map-key.tsx). This keeps when it opens, its topic, where focus goes and
+// the drawings that come from the simulation: the sample seals and the familiars.
+const keyModel = {open: false, topic: 'map', icon: '', seal: '', familiars: [], states: [],
+  smaller: {label: 'Smaller text', disabled: false}, larger: {label: 'Larger text', disabled: false},
+  onTopic: topic => { keyModel.topic = topic; drawKey(); }, onSmaller: () => setFs(fsz - .05), onLarger: () => setFs(fsz + .05), onClose: () => closeKey()};
+const renderKey = window.CompassUI.mapKey($('mapKeyHost'));
+function drawKey() { renderKey(keyModel); }
 function openKey() {
   document.querySelectorAll('details.pill[open]').forEach(d => d.open = false);
-  const dots = $('kzDots'), fams = $('kzFams'); dots.textContent = fams.textContent = '';
-  Object.keys(FAM).forEach(k => { const f = FAM[k], d = html('i', 'kd'), r = html('span', 'kz-f'); d.style.setProperty('--hue', f.hue); dots.appendChild(d);
-    r.style.setProperty('--hue', f.hue); r.innerHTML = avatar(k); r.append(html('b', null, f.name), html('span', null, (f.roles || [f.role]).join(', '))); fams.appendChild(r); });
-  { const demo = (state, o) => { const ks = Object.keys(FAM).slice(0, 3), sh = [.45, .33, .22]; let a = -90; return Object.assign({state, burn: .4, warn: false, wedges: ks.map((k, i) => { const x = {k, share: sh[i], progress: state === 'sealed' ? 1 : state === 'planned' ? 0 : [0.7, 0.45, 0.2][i], a0: a, a1: a + sh[i] * 360, live: state === 'active' ? 1 : 0, blocked: state === 'stalled' && i === 1, asking: state === 'needsYou' && i === 1, lead: !i}; a = x.a1; return x; })}, o || {}); };
-    $('kzSealMark').innerHTML = sealSvg(demo('active'), 34); const box = $('kzStates'); box.textContent = '';
-    Object.keys(SEAL_STATE).forEach(st => { const r = html('div', 'kz-st'); r.innerHTML = sealSvg(demo(st, {warn: st === 'broken'}), 26); r.append(html('b', null, SEAL_STATE[st][0]), html('span', null, SEAL_STATE[st][1])); box.appendChild(r); }); }
-  $('keyIc').innerHTML = $('keyBtn').innerHTML; $('keyModal').hidden = false; $('keyBtn').setAttribute('aria-expanded', 'true'); showKeyTopic(keyTabs[0]); keyTabs[0].focus();
+  const demo = (state, o) => { const ks = Object.keys(FAM).slice(0, 3), sh = [.45, .33, .22]; let a = -90; return Object.assign({state, burn: .4, warn: false, wedges: ks.map((k, i) => { const x = {k, share: sh[i], progress: state === 'sealed' ? 1 : state === 'planned' ? 0 : [0.7, 0.45, 0.2][i], a0: a, a1: a + sh[i] * 360, live: state === 'active' ? 1 : 0, blocked: state === 'stalled' && i === 1, asking: state === 'needsYou' && i === 1, lead: !i}; a = x.a1; return x; })}, o || {}); };
+  keyModel.familiars = Object.keys(FAM).map(k => ({name: FAM[k].name, roles: (FAM[k].roles || [FAM[k].role]).join(', '), hue: FAM[k].hue, avatar: avatar(k)}));
+  keyModel.seal = sealSvg(demo('active'), 34);
+  keyModel.states = Object.keys(SEAL_STATE).map(st => ({seal: sealSvg(demo(st, {warn: st === 'broken'}), 26), name: SEAL_STATE[st][0], note: SEAL_STATE[st][1]}));
+  keyModel.icon = $('keyBtn').innerHTML; keyModel.topic = 'map'; keyModel.open = true;
+  drawKey(); window.CovenMobileUI?.sync();
+  $('keyBtn').setAttribute('aria-expanded', 'true'); $('key-tab-map').focus();
 }
-function closeKey() { $('keyModal').hidden = true; $('keyBtn').setAttribute('aria-expanded', 'false'); (document.body.dataset.atlasScope === 'coven' ? $('atlasBrowse') : $('workspaceTools').open ? $('keyBtn') : $('workspaceTools').firstElementChild).focus(); }
+function closeKey() {
+  if (!keyModel.open) return;
+  keyModel.open = false; drawKey(); window.CovenMobileUI?.sync();
+  $('keyBtn').setAttribute('aria-expanded', 'false'); (document.body.dataset.atlasScope === 'coven' ? $('atlasBrowse') : $('workspaceTools').open ? $('keyBtn') : $('workspaceTools').firstElementChild).focus();
+}
 $('keyBtn').addEventListener('click', ev => { ev.stopPropagation(); openKey(); });
-$('keyX').addEventListener('click', closeKey); $('keyBg').addEventListener('click', closeKey);
-$('keyModal').addEventListener('click', ev => ev.stopPropagation());
-$('keyModal').addEventListener('keydown', ev => {      // focus stays inside the dialog while it is open
-  if (ev.defaultPrevented || ev.key !== 'Tab') return; const f = [...$('keyModal').querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(el => el.tabIndex >= 0 && el.getClientRects().length), i = f.indexOf(document.activeElement);
-  if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); } else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
-});
 // ------------------------------------------------------------ projects: a project is a name, a repository and a folder on this machine
 // The daemon starts every session from a project root: a real folder, made canonical, that the work has to stay inside.
 // So a project is that folder, the repository checked out in it, and a name to call it by. Only their shape can be checked here.
@@ -7031,12 +6921,12 @@ let fsz = +store.get('coven-compass-fs') || 1;
 function setFs(v) {
   fsz = clamp(Math.round(v * 20) / 20, .85, 1.35);
   document.documentElement.style.setProperty('--fs', fsz);
-  $('fsDown').disabled = fsz <= .85; $('fsUp').disabled = fsz >= 1.35;
-  $('fsDown').setAttribute('aria-label', `Smaller text (now ${Math.round(fsz * 100)}%)`); $('fsUp').setAttribute('aria-label', `Larger text (now ${Math.round(fsz * 100)}%)`);
+  // The two steps are in the Map key (an island); it shows them from keyModel.
+  keyModel.smaller = {label: `Smaller text (now ${Math.round(fsz * 100)}%)`, disabled: fsz <= .85};
+  keyModel.larger = {label: `Larger text (now ${Math.round(fsz * 100)}%)`, disabled: fsz >= 1.35};
+  if (keyModel.open) drawKey();
   store.set('coven-compass-fs', fsz); atlasQueueFit(); kick();
 }
-$('fsDown').addEventListener('click', () => setFs(fsz - .05));
-$('fsUp').addEventListener('click', () => setFs(fsz + .05));
 setFs(fsz);
 // the timeline and the mission strip fold away together; missions stay reachable from the toolbar
 function setLean(v) {
@@ -7985,7 +7875,7 @@ if (window.CovenMobileUI) window.CovenMobileUI.mount({
     inspect: () => { if (cur().pick) clearPick(); else if (cur().fam) select(cur().sel, null, 'side'); else closeMissionDetails(); },
     psyche: () => setMode('closed'), empty: closeNew, projectForm: closeProjectForm,
     atlasMissionBrowser: () => window.CovenAtlas.closeMissions(true), atlasSidebar: () => window.CovenAtlas.dismissBrowse(),
-    keyModal: closeKey, cpModal: closeWheel,
+    cpModal: closeWheel,
   },
   fallbackFocus: () => atlasFocusSelection(true),
   onViewport: (next, previous) => {

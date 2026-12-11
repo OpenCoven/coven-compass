@@ -11,7 +11,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./";
 /* The shadcn components the islands compose. Listed one by one, so a component no island uses adds nothing. */
-@source "../components/ui/{badge,button,dialog,drawer,hover-card,input,input-group,kbd,native-select,popover,separator,sidebar,tabs,toggle,tooltip}.tsx";
+@source "../components/ui/{badge,button,button-group,card,dialog,drawer,hover-card,input,input-group,kbd,native-select,popover,separator,sheet,sidebar,tabs,toggle,tooltip}.tsx";
 /* The sidebar file also holds parts no island renders (its phone sheet and trigger); their .sr-only would
    shadow the app's own class of that name. */
 @source not inline("sr-only");
@@ -46,7 +46,7 @@
 /* An island dialog leaves at once, as the native dialogs it replaces did. The vanilla app moves focus and may
    open the next surface in the same task that closes a dialog; Radix would otherwise keep the closed one
    mounted, with the page inert under it, until its exit animation ends. */
-#compassPortals :is([data-slot="dialog-overlay"], [data-slot="dialog-content"], [data-slot="drawer-overlay"], [data-slot="drawer-content"])[data-state="closed"] {
+#compassPortals :is([data-slot="dialog-overlay"], [data-slot="dialog-content"], [data-slot="drawer-overlay"], [data-slot="drawer-content"], [data-slot="sheet-overlay"], [data-slot="sheet-content"])[data-state="closed"] {
   animation: none;
 }
 
@@ -55,9 +55,9 @@
      duration would start one for every property of every element, also for what the vanilla app writes into an
      island: a dialog's paddings would settle a few frames after it opens, after its scroll position is restored. */
   .compass-ui, .compass-ui *, .compass-ui *::before, .compass-ui *::after { animation-duration: 0.01ms !important; transition-duration: 0s !important; }
-  /* A dialog, a drawer or a hover card is in place in the frame it opens, as the native dialogs were: QA and the
+  /* A dialog, a sheet, a drawer or a hover card is in place in the frame it opens, as the native dialogs were: QA and the
      vanilla app measure and scroll it right away. */
-  #compassPortals :is([data-slot="dialog-overlay"], [data-slot="dialog-content"], [data-slot="drawer-overlay"], [data-slot="drawer-content"], [data-slot="hover-card-content"]) {
+  #compassPortals :is([data-slot="dialog-overlay"], [data-slot="dialog-content"], [data-slot="drawer-overlay"], [data-slot="drawer-content"], [data-slot="sheet-overlay"], [data-slot="sheet-content"], [data-slot="hover-card-content"]) {
     animation: none;
   }
 }
@@ -112,6 +112,14 @@
     .compass-ui [data-slot="native-select"] { appearance: revert-layer; }
     .compass-ui [data-slot="native-select"]::picker(select) { appearance: auto; }
   }
+}
+
+/* Forced colours paint every background the same, so a selected tab's fill and its underline both disappear.
+   The selected tab keeps a cue the system draws: its underline in the highlight colour where it has one (the Map
+   key, the Psyche rail), and a highlight edge where it is a filled pill (the Seal lab), as the page's own tabs had. */
+@media (forced-colors: active) {
+  .compass-ui [role="tab"][aria-selected="true"] { border-color: Highlight; }
+  .compass-ui [role="tab"][aria-selected="true"]::after { background-color: Highlight; forced-color-adjust: none; }
 }
 
 /* A phone's workspace header holds Browse, the mark, the Seal lab, Stop and Tools, and has no room left. When a

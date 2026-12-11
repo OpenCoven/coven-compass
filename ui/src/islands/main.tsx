@@ -4,8 +4,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { PortalContainer } from "@/lib/portal";
 import { ApprovalBar, type ApprovalBarModel } from "./approval-bar";
 import { ApprovalDialog, type ApprovalDialogModel } from "./approval-dialog";
+import { MapKey, type MapKeyModel } from "./map-key";
 import { MissionsRail, type MissionsRailModel, ProjectsRail, type ProjectsRailModel } from "./left-rail";
+import { ProjectEvidence, type ProjectEvidenceModel } from "./project-evidence";
 import { PsycheRail, type PsycheRailModel } from "./psyche-rail";
+import { SealLab, type SealLabModel } from "./seal-lab";
 import { ReviewQueue, type ReviewQueueModel } from "./review-queue";
 import { ViewSwitcher } from "./view-switcher";
 import { WorkspaceHeader, type WorkspaceHeaderModel } from "./workspace-header";
@@ -62,6 +65,9 @@ const CompassUI = {
   approvalBar: island<ApprovalBarModel>(model => <ApprovalBar model={model} />),
   approvalDialog: island<ApprovalDialogModel>(model => overlays(<ApprovalDialog model={model} />)),
   reviewQueue: island<ReviewQueueModel>(model => overlays(<ReviewQueue model={model} />)),
+  mapKey: island<MapKeyModel>(model => overlays(<MapKey model={model} />)),
+  projectEvidence: island<ProjectEvidenceModel>(model => overlays(<ProjectEvidence model={model} />)),
+  sealLab: island<SealLabModel>(model => overlays(<SealLab model={model} />)),
   header: island<WorkspaceHeaderModel>(model => overlays(<WorkspaceHeader model={model} />)),
   viewSwitcher: island<null>(() => overlays(<ViewSwitcher />)),
   projectsRail: island<ProjectsRailModel>(model => <ProjectsRail model={model} />, rail),
