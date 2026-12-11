@@ -58,10 +58,12 @@ export const SCRIPTS = {
   'mission-history-qa.mjs': {engines: ENGINES, parser: 'progress',
     modes: ['desktop', 'keyboard', 'touch', 'landscape'], jobs: (c, e, m) => [[c.url, e, m, c.file(HISTORY), c.shots()]]},
   'brief-evidence-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
+  'left-rail-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'mission-journey-qa.mjs': {engines: ENGINES, parser: 'progress', env: c => ({COMPASS_JOURNEY_SHOTS: c.shots()}), jobs: (c, e) => [[c.url, e]]},
   'mission-request-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},
   'plan-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},
   'priority-approval-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'psyche-rail-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'project-capture-qa.mjs': {engines: ENGINES, parser: 'progress', modes: ['1440x900', '390x844', '740x360'],
     jobs: (c, e, mode) => [[c.url, e, mode, c.file('scripts/project-observation/journey.mjs')]]},
   'project-drawer-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e, c.shots()]]},
@@ -69,6 +71,12 @@ export const SCRIPTS = {
   'project-request-review-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'project-health-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'project-selection-qa.mjs': {engines: ENGINES, parser: 'selection', modes: ['pointer', 'controls'], jobs: (c, e, m) => [[c.url, e, m]]},
+  'request-dialogs-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'overlay-islands-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'projection-page-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'mission-editor-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'mission-header-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'accessibility-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'reader-views-qa.mjs': {engines: ENGINES, parser: 'node-test', modes: ['desktop', 'portrait', 'landscape'],
     jobs: (c, e, mode) => [[c.url, e, mode, c.shots(), c.result('timings.json'), c.revision]]},
   'replay-bookmark-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},
@@ -76,6 +84,7 @@ export const SCRIPTS = {
   'seal-legend-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
   'team-templates-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e]]},
   'trace-panel-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e]]},
+  'workspace-header-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
 };
 // Modes that describe a revision before a fix. They assert the old behavior, so they don't run against a candidate.
 export const EXCLUDED = [

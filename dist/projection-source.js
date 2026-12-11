@@ -383,8 +383,14 @@
   function register(source) { registered = source; return source; }
   function current() { return registered; }
 
+  var PAGE_STYLE = 'body[data-projection-mode]{margin:0;background:var(--background,#f6f4ef);color:var(--foreground,#1d1b16);font:15px/1.5 var(--f-body,system-ui,sans-serif)}';
+  // What the island page (ui/src/islands/projection-page.tsx) does not draw itself: the Brief case's own list of cases.
+  var ISLAND_STYLE = [PAGE_STYLE,
+    '.pv-brief nav{margin:20px 0 0;color:var(--muted-foreground,#6b675e)}',
+    '.pv-brief nav a{display:inline-block;color:inherit;margin-right:12px}',
+  ].join('\n');
   var STYLE = [
-    'body[data-projection-mode]{margin:0;background:var(--background,#f6f4ef);color:var(--foreground,#1d1b16);font:15px/1.5 var(--f-body,system-ui,sans-serif)}',
+    PAGE_STYLE,
     '.projection-view{box-sizing:border-box;max-width:960px;margin:0 auto;padding:24px 16px 48px}',
     '.projection-view h1{font:400 28px/1.2 var(--f-display,Georgia,serif);margin:0 0 4px}',
     '.projection-view .pv-source{color:var(--muted-foreground,#6b675e);margin:0 0 16px}',
@@ -543,7 +549,10 @@
     doc.body.setAttribute('data-projection-mode', selection.mode);
     var app = doc.getElementById('app');
     if (app) app.hidden = true;
-    doc.head.appendChild(element(doc, 'style', {text: STYLE}));
+    // The page is a shadcn island when the island bundle loaded (ui/src/islands/projection-page.tsx). Without it
+    // (a failed load, or a document with no window in the unit tests) this module builds the same page itself.
+    var island = selection.mode !== 'observation' && win && win.CompassUI && win.CompassUI.projectionPage;
+    doc.head.appendChild(element(doc, 'style', {text: island ? ISLAND_STYLE : STYLE}));
     if (selection.mode === 'observation') {
       var capture = element(doc, 'main', {'class': 'capture-view capture-standalone', 'aria-labelledby': 'projectionTitle'}, [
         element(doc, 'h1', {id: 'projectionTitle', text: 'Project capture'})
@@ -553,21 +562,38 @@
       doc.body.appendChild(capture);
       return;
     }
-    var status = element(doc, 'div', {'class': 'pv-status', role: 'status', 'aria-live': 'polite', 'data-state': 'unavailable'},
-      [element(doc, 'span', {'class': 'pv-badge', text: 'Loading'})]);
-    var table = element(doc, 'table', {'class': 'pv-table', hidden: ''});
-    var scroll = element(doc, 'div', {'class': 'pv-scroll'}, [table]);
+    var title = selection.mode === 'fixture' && isBriefScenario(selection.scenario) ? 'Coven Compass · Brief policy case' : 'Coven Compass · Projects';
+    var sourceLine = 'Projection source: ' + (selection.requested || selection.mode) + '. The simulation is not running in this mode.';
+    var sources = ['simulation', 'observation', 'fixture&scenario=fresh', 'fixture&scenario=stale',
+      'fixture&scenario=empty', 'fixture&scenario=partial', 'fixture&scenario=disconnected', 'fixture&scenario=unsupported-version', 'fixture&scenario=brief-rubric-pass'];
+    var headings = ['Name', 'Root', 'Cave id', 'Missions', 'Agents', 'Needs you'];
     var briefSlot = element(doc, 'div', {'class': 'pv-brief', hidden: ''});
-    var view = element(doc, 'main', {'class': 'projection-view', 'aria-labelledby': 'projectionTitle'}, [
-      element(doc, 'h1', {id: 'projectionTitle', text: selection.mode === 'fixture' && isBriefScenario(selection.scenario) ? 'Coven Compass · Brief policy case' : 'Coven Compass · Projects'}),
-      element(doc, 'p', {'class': 'pv-source', text: 'Projection source: ' + (selection.requested || selection.mode) + '. The simulation is not running in this mode.'}),
-      status, briefSlot, scroll,
-      element(doc, 'nav', {'aria-label': 'Projection sources'}, ['simulation', 'observation', 'fixture&scenario=fresh', 'fixture&scenario=stale',
-        'fixture&scenario=empty', 'fixture&scenario=partial', 'fixture&scenario=disconnected', 'fixture&scenario=unsupported-version', 'fixture&scenario=brief-rubric-pass'].map(function (q) {
-        return element(doc, 'a', {href: '?source=' + q, text: q.replace('fixture&scenario=', 'fixture: ')});
-      })),
-    ]);
-    doc.body.appendChild(view);
+    var status, table, draw, model;
+    if (island) {
+      var host = element(doc, 'div', {id: 'projectionPage', 'class': 'compass-ui dark'});
+      doc.body.appendChild(host);
+      model = {title: title, source: sourceLine, state: 'unavailable', label: 'Loading', message: '', detail: '', observed: null, note: '', caption: '',
+        headings: headings, rows: [], brief: null, briefCase: selection.mode === 'fixture' && isBriefScenario(selection.scenario), home: '?source=simulation',
+        links: sources.map(function (q) {
+          return {href: '?source=' + q, text: q.replace('fixture&scenario=', 'fixture: '), current: selection.mode === 'fixture' && q === 'fixture&scenario=' + selection.scenario};
+        })};
+      draw = island(host);
+      draw(model);
+    } else {
+      status = element(doc, 'div', {'class': 'pv-status', role: 'status', 'aria-live': 'polite', 'data-state': 'unavailable'},
+        [element(doc, 'span', {'class': 'pv-badge', text: 'Loading'})]);
+      table = element(doc, 'table', {'class': 'pv-table', hidden: ''});
+      var scroll = element(doc, 'div', {'class': 'pv-scroll'}, [table]);
+      var view = element(doc, 'main', {'class': 'projection-view', 'aria-labelledby': 'projectionTitle'}, [
+        element(doc, 'h1', {id: 'projectionTitle', text: title}),
+        element(doc, 'p', {'class': 'pv-source', text: sourceLine}),
+        status, briefSlot, scroll,
+        element(doc, 'nav', {'aria-label': 'Projection sources'}, sources.map(function (q) {
+          return element(doc, 'a', {href: '?source=' + q, text: q.replace('fixture&scenario=', 'fixture: ')});
+        })),
+      ]);
+      doc.body.appendChild(view);
+    }
 
 
     var source, briefMode = selection.mode === 'fixture' && isBriefScenario(selection.scenario);
@@ -593,6 +619,20 @@
     register(source);
     return source.read().then(function (projection) {
       var d = describe(projection);
+      var emptyNote = selection.mode === 'fixture' && !briefMode && d.complete && d.rows.length === 0 ? 'No Projects in this complete observation.' : '';
+      if (island) {
+        briefSlot.textContent = '';
+        if (projection.brief) renderBrief(doc, briefSlot, projection.brief, win.CovenBriefPolicyView);
+        var seen = projection.freshness.observedAt;
+        model.state = d.state; model.label = d.label; model.message = d.message; model.detail = d.source;
+        model.observed = seen ? {at: seen, text: new Date(seen).toLocaleString()} : null;
+        model.note = emptyNote;
+        model.caption = d.complete ? 'Projects' : 'Projects (incomplete)';
+        model.rows = d.rows.map(function (r) { return [r.name, r.root, r.id, r.missions, r.agents, r.needs]; });
+        model.brief = projection.brief ? briefSlot : null;
+        draw(model);
+        return projection;
+      }
       status.setAttribute('data-state', d.state);
       status.textContent = '';
       status.appendChild(element(doc, 'span', {'class': 'pv-badge', text: d.label}));
@@ -605,16 +645,13 @@
         observation.appendChild(element(doc, 'time', {datetime: observedAt, text: new Date(observedAt).toLocaleString()}));
         status.appendChild(observation);
       }
-      if (selection.mode === 'fixture' && !briefMode && d.complete && d.rows.length === 0) {
-        status.appendChild(element(doc, 'p', {text: 'No Projects in this complete observation.'}));
-      }
+      if (emptyNote) status.appendChild(element(doc, 'p', {text: emptyNote}));
       briefSlot.textContent = '';
       if (projection.brief) renderBrief(doc, briefSlot, projection.brief, win && win.CovenBriefPolicyView);
       table.textContent = '';
       if (d.rows.length) {
         table.removeAttribute('hidden');
         table.appendChild(element(doc, 'caption', {'class': 'pv-source', text: d.complete ? 'Projects' : 'Projects (incomplete)'}));
-        var headings = ['Name', 'Root', 'Cave id', 'Missions', 'Agents', 'Needs you'];
         table.appendChild(element(doc, 'tr', {'class': 'pv-head'}, headings.map(function (h) {
           return element(doc, 'th', {scope: 'col', text: h});
         })));

@@ -4,8 +4,8 @@
 (function (root) {
   'use strict';
   var TARGETS = [
-    '#atlasCameraDock button', '#atlasHeader .atlas-actions > :is(button, a)', '#needBtn', '#stopBtn',
-    '#workspaceTools > summary', '.psyche .p-h > .btn.icon', '#footHide', '.plan-head .view button'
+    '#atlasCameraDock button', '#needBtn', '#stopBtn',
+    '#workspaceTools > summary', '#footHide', '.plan-head .view button'
   ].join(', ');
   var GAP = 8, EDGE = 8, DELAY = 350;
 

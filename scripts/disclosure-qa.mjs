@@ -95,7 +95,7 @@ test('modal backdrop uses cancel behavior, while a drag or inside click leaves i
     await assertDisclosures(page);
     const card = await modal.locator('.approval-evidence > .cf-r').evaluate(el => ({
       fill: getComputedStyle(el).backgroundColor,
-      surface: getComputedStyle(el.closest('dialog')).backgroundColor,
+      surface: getComputedStyle(el.closest('[role="dialog"]')).backgroundColor,
       edge: getComputedStyle(el).borderBottomWidth,
     }));
     assert.notEqual(card.fill, card.surface, 'evidence body has its own card surface');

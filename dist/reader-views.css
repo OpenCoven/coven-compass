@@ -8,32 +8,20 @@
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-repeat: no-repeat; background-size: 4px 4px; background-position: right 10px center, right 6px center;
 }
-#readerDisplay {
-  display: flex; align-items: stretch; gap: 2px; flex: none; justify-self: start;
-  padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--well);
-}
-#readerDisplay .reader-view-tab {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 5px;
-  color: var(--muted-foreground); border: 1px solid transparent; border-radius: 5px;
-  background: transparent; padding: 4px 7px; min-width: 32px; min-height: 30px;
-  font: 600 12px/1.2 var(--f-body); cursor: pointer;
-}
+/* The view switcher's host. Its tabs are the view switcher island (ui/src/islands/view-switcher.tsx), which
+   styles them in the workspace header. In the phone dock they are dock items like the buttons beside them
+   (atlas.css, "One pattern for every item in the dock"). */
+#readerDisplay { display: flex; flex: none; }
+.atlas-mobile-views #readerDisplay { align-items: stretch; gap: 1px; justify-self: start; }
+/* Each view has its colour. In the dock the selected view wears it as its ink; the rest of its look is the dock's. */
 .reader-view-tab[data-view="map"] { --view-accent: #c6b6f0; }
 .reader-view-tab[data-view="table"] { --view-accent: #afdccc; }
 .reader-view-tab[data-view="timeline"] { --view-accent: #adcef6; }
 .reader-view-tab[data-view="compare"] { --view-accent: #efd2a3; }
-#readerDisplay .reader-view-tab:is([aria-selected="true"],:hover,:focus-visible) { color: var(--view-accent); }
-#readerDisplay .reader-view-tab[aria-selected="true"] {
-  border-color: color-mix(in srgb, var(--view-accent) 32%, var(--border));
-  background: color-mix(in srgb, var(--view-accent) 12%, var(--card));
-}
-.reader-view-tab svg, .reader-mobile-tool-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round; flex: none; }
-.reader-view-tab[aria-selected="false"] .reader-view-label {
-  position: absolute; z-index: 22; inset: calc(100% + 6px) auto auto 50%; transform: translateX(-50%);
-  visibility: hidden; pointer-events: none; white-space: nowrap; padding: 5px 8px; border-radius: 5px;
-  background: var(--card-raised); border: 1px solid var(--border-strong); color: var(--foreground);
-}
-.reader-view-tab:is(:hover,:focus-visible) .reader-view-label { visibility: visible; }
+.atlas-mobile-views .reader-view-tab { --dock-on-ink: var(--view-accent); }
+/* Four views do not fit a phone with their names: only the selected view shows its name in the dock; the others
+   name themselves in the island's tooltip. */
+.atlas-mobile-views .reader-view-tab[aria-selected="false"] .reader-view-label { display: none; }
 #readerDisplay .reader-view-tab:focus-visible, .reader-workspace :is(button, summary, input, select):focus-visible {
   outline: 2px solid var(--primary-hi); outline-offset: -2px;
 }
@@ -42,7 +30,7 @@ body.atlas-enhanced:not([data-reader-display="map"])[data-reader-display] #stage
 }
 body:not([data-reader-display="map"])[data-reader-display] #stage :is(#plan,#notes,#lcard,#pop,.atlas-map-footer),
 body:not([data-reader-display="map"])[data-reader-display] :is(#missionCaptions,#overviewProjectCaption,#leads,#atlasMobileView) { display: none; }
-body:not([data-reader-display="map"])[data-reader-display] #stage > :is(.atlas-sidebar,.atlas-mission-browser,.atlas-notice,#projectForm,#missionEditor,#empty) { pointer-events: auto; }
+body:not([data-reader-display="map"])[data-reader-display] #stage > :is(.atlas-sidebar,.atlas-mission-browser,.atlas-notice,#projectForm,#empty) { pointer-events: auto; }
 body.atlas-enhanced:not([data-reader-display="map"])[data-reader-display] .plan { display: flex; flex-direction: column; }
 body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden])) .reader-workspace { inset-inline-start: calc(var(--inspect-width, 350px) + 12px); }
 .reader-workspace {
@@ -198,7 +186,6 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
     grid-template-columns: repeat(4,minmax(0,1fr));
   }
   body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views #readerMobileProject { display: inline-flex; }
-  body.atlas-enhanced .atlas-mobile-views button[aria-pressed="true"] { color: var(--primary-hi); background: var(--primary-soft); }
 }
 @media (max-width: 599px) {
   body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views:has(#readerDisplay) {
@@ -207,20 +194,13 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   body.atlas-enhanced.atlas-adaptive-mobile:not([data-reader-display="map"])[data-reader-display] .atlas-mobile-views:has(#readerDisplay) {
     grid-template-columns: repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr));
   }
-  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > button { min-width: 0; padding-inline: 1px; }
-  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control { font-size: 10px; }
-  .atlas-mobile-views #readerDisplay { box-sizing: border-box; height: 44px; align-self: center; gap: 0; padding: 0; }
-  .atlas-mobile-views #readerDisplay .reader-view-tab { min-height: 42px; min-width: 29px; padding: 1px; flex-direction: column; gap: 0; }
-  .atlas-mobile-views #readerDisplay .reader-view-tab[aria-selected="true"] { min-width: 40px; }
-  .atlas-mobile-views .reader-view-tab[aria-selected="true"] .reader-view-label { font-size: 9px; }
-  .atlas-mobile-views .reader-view-tab[aria-selected="false"] .reader-view-label { inset: auto auto calc(100% + 6px) 50%; }
+  .atlas-mobile-views #readerDisplay { box-sizing: border-box; height: 44px; align-self: center; }
+  .atlas-mobile-views #readerDisplay .reader-view-tab { min-width: 29px; }
+  .atlas-mobile-views #readerDisplay .reader-view-tab[aria-selected="true"] { min-width: 44px; }
 }
-.reader-mobile-tool-icon { display: none; }
 @media (max-width: 359px) {
-  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > button { font-size: 10px; }
-  .atlas-mobile-views .reader-mobile-tool-icon { display: inline-flex; }
-  .atlas-mobile-views > button:not(.disclosure-control) .reader-mobile-tool-label,
-  .atlas-mobile-views .disclosure-control .reader-mobile-tool-icon { display: none; }
+  /* Too narrow for five names: Missions and Activity keep their icons, and their names stay in their accessible names. */
+  .atlas-mobile-views > button:not(.disclosure-control, [aria-pressed]) .reader-mobile-tool-label { display: none; }
 }
 @media (forced-colors: active) {
   .reader-bar { border: 1px solid CanvasText; }

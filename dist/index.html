@@ -32,7 +32,33 @@
   --f-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   color-scheme:dark;
 }
-@media (prefers-contrast:more){:root{--border:rgba(255,255,255,.22);--border-strong:rgba(255,255,255,.36);--muted-foreground:#C9C8D2;--subtle:#A6A5B1}}
+/* One scale for z-index. Inside a surface (a panel, a card, a scroller) the steps 0 to 9 order that surface's own
+   parts and mean nothing outside it. Whatever is placed over the workspace takes one of the named layers below,
+   listed from back to front; every stylesheet reads them from here. Two layers are set outside the stylesheets
+   and must match: dist/mobile-ui.js stacks the phone's sheets from --layer-phone-sheet, two apart, and the islands'
+   portal host (ui/src/islands/main.tsx) sits at --layer-portals. tests/layer-scale.test.cjs holds all of it.
+   The numbers order surfaces that share a stacking context. A surface inside another one is ordered inside its
+   parent first, so a higher layer does not lift it over its parent's neighbours. Two pairs share a level (drawer
+   and modal, warning and phone sheet); neither pair is on screen in one context together. */
+:root{
+  --layer-relationships:10; /* the familiar relationships panel on the map */
+  --layer-notice:12;        /* a navigation notice */
+  --layer-rail:14;          /* the Projects and Missions rails, docked */
+  --layer-toolbar:16;       /* the workspace bar over the map and the panels beside it */
+  --layer-window:20;        /* Psyche as a floating window */
+  --layer-topbar:25;        /* the top bar */
+  --layer-phone-chrome:36;  /* the phone's bottom dock */
+  --layer-psyche:40;        /* Psyche over the map on narrow and touch layouts */
+  --layer-history-return:45;/* the bar that returns from a moment in mission history */
+  --layer-inspector:50;     /* mission details over the map on narrow and touch layouts */
+  --layer-form:55;          /* the New mission and Project forms on narrow and touch layouts */
+  --layer-drawer:60;        /* the rails as drawers on narrow and touch layouts */
+  --layer-modal:60;         /* the colour picker's modal */
+  --layer-tip:80;           /* a control's tip */
+  --layer-warning:100;      /* the storage warning in a Brief */
+  --layer-phone-sheet:100;  /* the phone's sheets, in the order they were opened */
+  --layer-portals:200;      /* island dialogs, sheets, popovers and tooltips */
+}
 /* Element resets sit in the lowest cascade layer so the shadcn/ui islands' Tailwind utilities (ui/src/islands/islands.css,
    same layer order) can override them. Every other rule here stays unlayered and so still beats both. */
 @layer compass-base,theme,base,components,utilities;
@@ -85,10 +111,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .brand i{width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 12px var(--glow);transform:translateY(-3px)}
 .summary{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--muted-foreground);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-variant-numeric:tabular-nums}
 .summary b{font-weight:500;color:var(--foreground)}
-.attn{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:0 11px;border-radius:var(--radius);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500;
-  color:var(--attention);border:1px solid var(--attention-soft);background:var(--sheen),var(--card-raised);box-shadow:var(--shadow-raised)}
-.attn i{width:6px;height:6px;border-radius:50%;background:var(--attention);box-shadow:0 0 0 3px var(--attention-halo)}
-.attn:hover{filter:brightness(1.14)}
 
 /* main */
 .main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0}
@@ -257,7 +279,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 
 /* psyche: floating chat window, or docked side panel */
 .psyche{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;position:relative}
-.app:not(.docked) .psyche{position:fixed;z-index:20;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
+.app:not(.docked) .psyche{position:fixed;z-index:var(--layer-window);right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
   width:min(400px,calc(100% - 32px));height:min(660px,calc(100% - 96px));background:var(--sheen),var(--card);border-color:var(--border-strong);box-shadow:var(--shadow-pop),0 0 0 6px rgba(0,0,0,.28),0 0 90px -24px var(--glow)}
 .grip{position:absolute;left:0;top:0;bottom:0;width:10px;cursor:col-resize;z-index:2;touch-action:none}
 .grip::after{content:"";position:absolute;left:3px;top:50%;width:3px;height:36px;margin-top:-18px;border-radius:2px;background:var(--border-strong);transition:background-color .15s}
@@ -266,11 +288,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .badge{min-width:20px;height:20px;padding:0 6px;border-radius:var(--radius);display:grid;place-items:center;font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:600;font-variant-numeric:tabular-nums;
   background:var(--attention);color:var(--primary-foreground)}
 .badge.zero{background:var(--card-raised);color:var(--subtle);box-shadow:inset 0 0 0 1px var(--border)}
-.p-h{display:flex;align-items:flex-start;gap:8px;padding:16px 14px 14px 20px;border-bottom:1px solid var(--border-strong);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0));position:relative;z-index:3}
-.p-h .ttl{flex:1;min-width:0}
-.p-h h1{font-family:var(--f-display);font-weight:400;font-size:calc(30px * var(--fs,1) * var(--fsl,1));line-height:1;letter-spacing:-.3px}
-.p-h p{display:flex;align-items:center;gap:9px;margin-top:8px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
-.p-h p i{width:6px;height:6px;flex:none;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px var(--primary-soft),0 0 10px var(--glow)}
 .needs{position:relative;z-index:2;background:var(--well);border-bottom:1px solid var(--border-strong);box-shadow:inset 0 2px 5px rgba(0,0,0,.65),0 14px 18px -14px rgba(0,0,0,.9)}
 .needs-h{display:flex;align-items:center;gap:9px;width:100%;padding:11px 20px;font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500;text-align:left}
 .needs-h>svg:first-child{width:15px;height:15px;color:var(--attention)}
@@ -304,7 +321,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .msg.you .body{max-width:86%;padding:9px 13px;background:var(--sheen),var(--card-raised);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--shadow-raised)}
 .msg.you .who{justify-content:flex-end;font-weight:400;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
 .msg.you p{color:var(--foreground)}
-.comp{position:relative;z-index:1;border-top:1px solid var(--border-strong);padding:12px 16px 16px;background:var(--sheen),var(--card-raised);box-shadow:0 -14px 18px -16px rgba(0,0,0,.9);display:flex;flex-direction:column;gap:8px}
+.comp{position:relative;z-index:1}
 .comp-note{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .ctx{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 2px 0 9px;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);
   background:var(--card-raised);border:1px solid var(--border-strong);border-radius:var(--radius)}
@@ -317,7 +334,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .field input::placeholder{color:var(--subtle)}
 
 @media (pointer:coarse){
-  .btn{min-height:40px}.btn.icon{width:40px}.project-tab{min-height:36px}.attn{min-height:36px}.seg button{min-height:34px}
+  .btn{min-height:40px}.btn.icon{width:40px}.project-tab{min-height:36px}.seg button{min-height:34px}
   .dot{width:30px;height:30px}.x{width:40px;height:40px}.field input{height:40px}
 }
 @media (max-width:1100px), (pointer:coarse){
@@ -414,12 +431,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
   background:linear-gradient(180deg,var(--surface-hi),var(--surface-lo)) padding-box,var(--hair) border-box;
   box-shadow:0 0 0 1px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.5),0 34px 80px -18px rgba(0,0,0,.95),0 0 130px -34px var(--glow);
   animation:rise .22s cubic-bezier(.2,.8,.2,1);transform-origin:bottom right}
-.app.docked .psyche{background:linear-gradient(180deg,var(--surface-hi),var(--surface-lo))}
-.p-h{align-items:center;gap:10px;padding:12px 10px 12px 14px}
-.p-mark{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--radius);background:var(--well);box-shadow:var(--shadow-inset);color:var(--primary)}
-.p-mark svg{width:22px;height:22px}
-.p-h h1{font-size:calc(22px * var(--fs,1) * var(--fsl,1));line-height:1.05}
-.p-h p{margin-top:1px;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .needs-h{padding:9px 14px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1))}
 .needs-h:disabled{cursor:default;color:var(--muted-foreground)}
 .needs-h:disabled .chev{display:none}
@@ -450,7 +461,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .msg.you .body{flex:0 1 auto;max-width:84%;padding:8px 12px;background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.15);border-radius:var(--radius);box-shadow:var(--shadow-raised)}
 .msg.you p{margin:0;opacity:1}
 .msg.you .meta{margin-top:4px;font-size:calc(11px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);text-align:right}
-.comp{padding:10px 12px 12px;gap:8px}
 .field{padding:4px 4px 4px 12px}
 .app:not(.docked) .grip{display:block;width:8px}
 .app:not(.docked) .grip::after{display:none}
@@ -477,7 +487,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 @media (prefers-reduced-motion:reduce){.inspect,.ask-pop{animation:none}}
 
 /* ================= side panel views: by council, by task, by agent ================= */
-.i-view{align-self:flex-start}
 .i-task .t .tname{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));color:var(--foreground);white-space:normal}
 .tname .avatar{width:18px;height:18px}
 .i-task .t .tname em{font-style:normal;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
@@ -556,8 +565,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .hud{width:min(calc(336px * var(--fs,1)),calc(100% - 28px))}
 .pill-body{width:min(calc(340px * var(--fs,1)),calc(100vw - 48px))}
 .pop{width:calc(232px * var(--fs,1))}
-.fsz button{min-width:calc(30px * var(--fs,1));padding:0 8px;font-weight:500;line-height:1}
-.fsz .sm{font-size:.82em}.fsz .lg{font-size:1.16em}
 /* a panel's own width adjusts its type: narrower reads a touch smaller, wider a touch larger */
 .psyche{container:psy / inline-size}
 @container psy (max-width:359px){.psyche>*{--fsl:.94}}
@@ -658,7 +665,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .dr-b .code{margin:0}
 .dr-acts{display:flex;flex-wrap:wrap;gap:6px}
 .pc-foot{padding:10px 14px 12px;border-top:1px solid var(--border)}
-.pc-note{padding:0 14px 13px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 /* a row that selects */
 .opts{display:flex;flex-direction:column;padding:4px}
 .opt{display:flex;align-items:center;gap:9px;min-height:calc(34px * var(--fs,1));padding:0 10px;border-radius:calc(var(--radius) - 1px);text-align:left;font-size:calc(13px * var(--fs,1) * var(--fsl,1));transition:background-color .12s}
@@ -685,6 +691,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .empty{inset:auto;left:14px;top:10px;z-index:2;width:min(calc(336px * var(--fs,1)),calc(100% - 28px));display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;text-align:left;
   border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
   -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:var(--shadow-pop);animation:drop .24s cubic-bezier(.2,.8,.2,1);transform-origin:top left}
+@media (prefers-reduced-motion:reduce){.empty{animation:none}}
 .empty h2.hd-t{font-family:var(--f-body);font-weight:500;font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));letter-spacing:-.01em}
 .empty p.em-lede{max-width:none;padding:0 14px 12px;font-size:calc(13px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 .em-steps{margin:0;padding:4px 14px;list-style:none;border-top:1px solid var(--border)}
@@ -706,13 +713,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .hud p{margin:0;font-size:calc(12px * var(--fs,1) * var(--fsl,1))}
 .hud-stats{gap:20px}
 .hud-stats b{font-size:calc(20px * var(--fs,1) * var(--fsl,1));letter-spacing:-.02em}
-/* Psyche title */
-.p-h{min-height:calc(44px * var(--fs,1));padding:0 6px 0 14px;gap:9px;background:none}
-.p-mark{width:18px;height:18px;background:none;box-shadow:none}
-.p-mark svg{width:18px;height:18px}
-.p-h .ttl{display:flex;align-items:baseline;gap:8px;min-width:0}
-.p-h h1{flex:none;font-family:var(--f-body);font-weight:500;font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));letter-spacing:-.01em;line-height:1.3}
-.p-h p{margin:0;min-width:0;display:block;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* panel and card titles */
 .i-head{gap:9px}
 .i-head .avatar{width:22px;height:22px}
@@ -782,8 +782,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .sug{position:absolute;inset:0;display:flex;align-items:center;font-size:calc(14px * var(--fs,1) * var(--fsl,1));letter-spacing:0;white-space:pre;overflow:hidden;pointer-events:none;color:var(--subtle)}
 .sug i{flex:none;font-style:normal;visibility:hidden}
 .sug span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.sug-key{flex:none;min-height:22px;padding:0 7px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--border-strong);font-family:var(--f-mono);font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground);background:rgba(255,255,255,.04);transition:color .12s,border-color .12s}
-.sug-key:hover{color:var(--foreground);border-color:var(--primary)}
 @media (pointer:coarse){.sug-key{min-height:32px;padding:0 10px}}
 /* ================= trace: peek at an event, read and change its JSON ================= */
 .evs{display:flex;flex-direction:column}
@@ -809,9 +807,8 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .je-msg.bad{color:var(--attention)}.je-msg.ok{color:var(--primary)}
 
 /* ================= notifications: their own panel, outside the chat ================= */
-.top{position:relative;z-index:25}
+.top{position:relative;z-index:var(--layer-topbar)}
 .summary{margin-left:auto}
-.attn[aria-expanded="true"]{border-color:var(--attention);box-shadow:var(--shadow-raised),0 0 0 3px var(--attention-halo)}
 .notif{position:absolute;right:0;top:calc(100% + 8px);width:min(calc(380px * var(--fs,1)),100%);max-height:min(72vh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
   border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
   -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:var(--shadow-pop);animation:drop .18s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
@@ -954,7 +951,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .key dd{margin:0;color:var(--muted-foreground)}
 .key .kh{margin-top:5px;font-size:calc(11.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--subtle)}
 .key .kh:first-child{margin-top:0}
-.kd{width:8px;height:8px;border-radius:50%;background:var(--hue,var(--primary))}
 
 /* ================= the brief: deliver, at least, at most, measured by ================= */
 .hud-brief{display:flex;flex-direction:column;margin:-2px -6px;padding:3px 6px;border-radius:var(--radius);text-align:left;transition:background-color .12s}
@@ -1013,16 +1009,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 @media (max-width:1100px), (pointer:coarse){.stage.composing{aspect-ratio:auto;height:min(760px,86vh)}}
 
 /* ================= stop: yours alone, outside Psyche ================= */
-.stopb{display:inline-flex;align-items:center;gap:7px;min-height:28px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--muted-foreground);transition:color .15s,border-color .15s,background-color .15s}
-.stopb i{width:8px;height:8px;border-radius:1.5px;background:currentColor}
-.stopb:hover{color:var(--foreground);border-color:var(--border-strong)}
-.stopb.on{color:var(--background);background:var(--attention);border-color:var(--attention)}
-.stopb:disabled{opacity:.45}
-.stopb[aria-expanded="true"]{color:var(--foreground);border-color:var(--attention)}
-.stop-pop{width:min(calc(320px * var(--fs,1)),100%)}
-.stop-pop .pc-note{padding-top:12px}
 #plan.halted .glow{opacity:0}
-@media (pointer:coarse){.stopb{min-height:36px}}
 
 /* ================= needs you: two kinds of request, each row led by who asks and what, an open one becomes a single card ================= */
 .notif .needs-list{padding:0 0 8px}
@@ -1083,13 +1070,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .pj-meta dd.off{font-family:var(--f-body);color:var(--subtle)}
 
 /* ================= the side rail has two panels: the conversation in front, what needs you behind it ================= */
-.p-tabs{display:flex;align-items:flex-end;gap:2px;padding:6px 10px 0;background:rgba(0,0,0,.28);box-shadow:inset 0 -1px 0 var(--border-strong),inset 0 8px 9px -9px rgba(0,0,0,.9);position:relative;z-index:2}
-.p-tab{display:inline-flex;align-items:center;gap:7px;min-height:calc(32px * var(--fs,1));padding:0 12px;border:1px solid transparent;border-bottom:0;border-radius:var(--radius) var(--radius) 0 0;
-  font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--subtle);transition:color .15s,background-color .15s}
-.p-tab:hover{color:var(--foreground)}
-.p-tab[aria-selected="true"]{color:var(--foreground);border-color:var(--border-strong);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 70%),var(--surface-hi);box-shadow:0 1px 0 var(--surface-hi)}
-.p-tab b{min-width:17px;padding:0 5px;border-radius:9px;font:500 calc(10.5px * var(--fs,1) * var(--fsl,1))/17px var(--f-mono);text-align:center;color:var(--primary-foreground);background:var(--attention)}
-.p-tab b:empty{display:none}
 .psyche .notif{position:static;flex:1;min-height:0;width:auto;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;animation:fade .16s ease-out}
 .psyche .notif .needs-list{padding-top:0}
 .n-none{display:flex;flex-direction:column;align-items:center;gap:6px;margin:auto;padding:40px 24px;text-align:center;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
@@ -1097,7 +1077,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .n-none b{font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--foreground)}
 .psyche .notif:has(.n-none){display:flex}
 .psyche .notif[hidden]{display:none}
-.attn[aria-pressed="true"]{border-color:var(--attention);box-shadow:var(--shadow-raised),0 0 0 3px var(--attention-halo)}
 @media (prefers-reduced-motion:reduce){.psyche .notif{animation:none}}
 
 /* ================= rounds: one message, where it went, every reply; finished rounds fold to a line ================= */
@@ -1182,26 +1161,12 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .live-ctl .summary{margin:0;gap:0;padding:0 8px 0 6px;align-items:center;white-space:nowrap;border-left:1px solid var(--border);font-size:calc(12px * var(--fs,1) * var(--fsl,1))}
 .live-ctl .summary:empty{display:none}
 .live-ctl .summary b{font-weight:500;color:var(--foreground)}
-.need-ctl{border-color:var(--attention-soft)}
-.ctl .attn{min-height:0;padding:0 8px;gap:7px;border:0;background:none;box-shadow:none;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--attention)}
-.ctl .attn:hover{filter:none;color:var(--attention)}
-.ctl .attn[aria-pressed="true"]{border:0;box-shadow:inset 0 0 0 1px var(--attention-soft);background:var(--attention-halo);color:var(--attention)}
-.ctl .attn b{font-weight:500}
-.ctl .stopb{min-height:0;padding:0 8px;border:0;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1))}
-.ctl .stopb.on,.ctl .stopb.on:hover{color:var(--background);background:var(--attention)}
-.plan-head>.stop-pop{right:10px;top:calc(100% + 6px);z-index:9}
-.key-fs{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 @container left (max-width:1240px){.live-ctl .summary{display:none}}
-@container left (max-width:1120px){.ctl .attn .w,#traceKind{display:none}.plan-head,.plan-head .view{gap:4px}}
+@container left (max-width:1120px){#traceKind{display:none}.plan-head,.plan-head .view{gap:4px}}
 @container left (max-width:1010px){.pill>summary .nm{max-width:10ch}#misN,.vsw button span{display:none}}
 @container left (max-width:900px){.plan-head{flex-wrap:wrap}.plan-head .view{display:contents}}
 
 /* ================= inbox mark, color input ================= */
-.in-i{display:grid;place-items:center;width:14px;height:14px}
-.ctl .attn{gap:6px}
-.ctl .attn b{min-width:16px;padding:0 4px;border-radius:8px;font:500 calc(10.5px * var(--fs,1) * var(--fsl,1))/16px var(--f-mono);text-align:center;color:var(--primary-foreground);background:var(--attention)}
-.ctl .attn.none{color:var(--muted-foreground)}
-.need-ctl:has(.attn.none){border-color:var(--border-strong)}
 .fm-cx{display:flex;align-items:center;gap:6px}
 .fm-cx .field{flex:1;min-width:0;gap:8px;padding:0 10px}
 .fm-cx .field i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px var(--border-strong)}
@@ -1241,51 +1206,18 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .rd-end:hover{color:var(--foreground);border-color:var(--border-strong)}
 
 /* ================= the top row speaks in icons; the key is a dialog with a compartment per kind of meaning ================= */
-.ctl .attn .w{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 
-.ctl .attn,.ctl .stopb,.ctl .live-btn{padding:0 7px}
+.ctl .live-btn{padding:0 7px}
 .ctl .live-btn i{width:8px;height:8px}
 .ctl .live-btn[aria-pressed="false"] i{background:none;box-shadow:inset 0 0 0 1.5px var(--attention)}
-.ctl .attn b{margin-left:-2px}
-.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.modal{position:fixed;inset:0;z-index:var(--layer-modal);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .modal-bg{position:absolute;inset:0;background:rgba(6,6,9,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .16s ease-out}
 .modal-card{position:relative;display:flex;flex-direction:column;width:min(calc(980px * var(--fs,1)),100%);max-height:100%;overflow:hidden;border:1px solid transparent;border-radius:var(--radius);
   background:linear-gradient(#17171A,#17171A) padding-box,var(--hair) border-box;box-shadow:var(--shadow-pop);animation:drop .2s cubic-bezier(.2,.8,.2,1)}
 .modal-card>.hd{flex:none;padding-right:8px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02)),var(--card-raised);box-shadow:0 1px 0 var(--border-strong),0 12px 14px -12px rgba(0,0,0,.9);position:relative;z-index:1}
 .modal-card>.hd h2{margin:0;font:inherit;font-weight:500}
-.kz-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;background:rgba(0,0,0,.26)}
-.kz-col{display:flex;flex-direction:column;gap:12px;min-width:0}
-.kz-col .kz{margin:0}
-.kz{break-inside:avoid;margin:0 0 12px;padding:12px 14px 13px;border:1px solid var(--border);border-radius:var(--radius);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)),var(--card);box-shadow:var(--shadow-raised)}
-.kz h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid var(--border);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500}
-.kz h3 span{font-weight:400;font-size:calc(12px * var(--fs,1) * var(--fsl,1));color:var(--subtle)}
-.kz-t{align-self:center;width:3px;height:12px;border-radius:2px;background:var(--hue,var(--border-strong))}
-.kz-r{display:grid;grid-template-columns:calc(34px * var(--fs,1)) minmax(0,1fr);gap:10px;align-items:start;padding:3.5px 0}
-.kz-m{display:flex;align-items:center;justify-content:center;gap:3px;min-height:calc(18px * var(--fs,1));color:var(--muted-foreground)}
-.kz-m svg{height:14px;width:auto;overflow:visible}
-.kz-r b{display:block;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--foreground)}
-.kz-r p{margin:1px 0 0;font-size:calc(12px * var(--fs,1) * var(--fsl,1));line-height:1.4;color:var(--muted-foreground)}
-.kc{fill:none;stroke:var(--fam-astra);stroke-width:1.2;stroke-linejoin:round}
-.kc.on{fill:var(--fam-astra)}
-.kc.dash{stroke-dasharray:2 1.6;opacity:.7}
-.kl{fill:none;stroke:var(--primary);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.kl.dim{opacity:.35}
-.kg{fill:#1D1D20;stroke:var(--primary);stroke-opacity:.5;stroke-width:1}
-.kz-glow{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,rgba(179,170,235,.7),rgba(179,170,235,0) 70%)}
-.kz-beacon{width:7px;height:7px;border-radius:50%;background:var(--attention);box-shadow:0 0 0 3px var(--attention-halo);animation:breathe 1.4s ease-in-out infinite}
-.kz-breathe{animation:breathe 1.8s ease-in-out infinite}
-.kz-fams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
-.kz-f{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);box-shadow:inset 2px 0 0 var(--hue)}
-.kz-f .avatar{grid-row:1/3;width:22px;height:22px}
-.kz-f b{font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--hue)}
-.kz-f span{font-size:calc(11px * var(--fs,1) * var(--fsl,1));color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kz-k{display:flex;align-items:center;gap:4px;padding:4px 0;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
-.kz-k span{margin-left:auto;text-align:right}
 kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:calc(var(--radius) - 2px);background:var(--card-raised);font:500 calc(11px * var(--fs,1)) var(--f-mono);color:var(--foreground)}
-.kz .key-fs{padding:0;border:0}
-@media (max-width:860px){.kz-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kz-col:first-child{grid-row:1/3}}
-@media (max-width:620px){.kz-grid{grid-template-columns:minmax(0,1fr);padding:10px}.kz-col:first-child{grid-row:auto}}
-@media (prefers-reduced-motion:reduce){.modal-bg,.modal-card,.kz-beacon,.kz-breathe{animation:none}}
+@media (prefers-reduced-motion:reduce){.modal-bg,.modal-card{animation:none}}
 #wardN,#traceKind{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .ctl .pill>summary.btn .spark{margin-right:-2px}
 
@@ -1358,6 +1290,11 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 /* ================= graphite: neutral dark greys for every surface; lavender only where it means Psyche, the ward or an action ================= */
 :root{--background:#070708;--card:#101011;--card-raised:#161617;--popover:rgba(21,21,22,.94);--disc-hi:#1C1C1E;--disc-lo:#121213;--well:#09090A;--surface-hi:#161617;--surface-lo:#0E0E0F;
   --wall-face:rgba(255,255,255,.028);--wall-top:rgba(255,255,255,.07);--foreground:#EDEDEF;--muted-foreground:#A5A5AB;--subtle:#808087;--primary-soft:rgba(179,170,235,.1);--glow:rgba(179,170,235,.2)}
+/* More contrast. This rule stays after every :root block that sets one of its tokens (the one above included): they
+   are equally specific, so the last one wins, and placed before them it never applied. It covers the time before the
+   chrome loads and a page without it. With the chrome, body.atlas-enhanced sets these tokens again, nearer to every
+   element than :root, and the more-contrast rule in atlas.css is the one that applies. tests/contrast-preference.test.cjs. */
+@media (prefers-contrast:more){:root{--border:rgba(255,255,255,.22);--border-strong:rgba(255,255,255,.36);--muted-foreground:#C9C8D2;--subtle:#A6A5B1}}
 .tg[aria-pressed="true"]{background:rgba(255,255,255,.08)}
 
 /* ================= familiar editor: rows that show their value and open to change it ================= */
@@ -1398,23 +1335,18 @@ button.fm-r:hover svg{color:var(--hue,var(--primary))}
 .fm-w span{color:var(--subtle)}
 
 /* ================= composer: one field. The route is its top strip, the message its body, both on one left edge ================= */
-.comp{padding:10px 12px 12px;gap:8px}
-.comp .field{flex-wrap:wrap;gap:0 8px;padding:0;align-items:center;background:var(--well);border-color:var(--border-strong);box-shadow:inset 0 2px 5px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.04)}
 #comp #say{border-bottom:2px solid transparent}
 #comp #say:focus-visible{outline:none;border-bottom-color:var(--primary)}
 #comp button:focus-visible{outline-offset:-2px}
 @media (forced-colors:active){#comp #say:focus-visible{border-bottom-color:Highlight}}
-.comp .field>.route{flex:0 0 100%;box-sizing:border-box;min-height:calc(34px * var(--fs,1));padding:5px 6px 5px 13px;gap:5px 7px;flex-wrap:nowrap;border-bottom:1px solid var(--border);border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
+.comp .field>.route{min-height:calc(34px * var(--fs,1));gap:5px 7px;flex-wrap:nowrap}
 .comp .field>.route .rt-k{flex:none}
 .comp .field>.route .rt-c{flex:0 1 auto;min-width:0;min-height:calc(22px * var(--fs,1));overflow:hidden}
 .comp .field>.route .rt-w{flex:1 1 0}
 .comp .field>.route .rt-b{flex:none;min-height:calc(24px * var(--fs,1))}
 .rt-x{display:grid;place-items:center;width:16px;height:16px;margin:0 -3px 0 1px;border-radius:50%;font-size:13px;line-height:1;color:var(--subtle)}
 .rt-x:hover{color:var(--foreground);background:rgba(255,255,255,.12)}
-.comp .field>.say-w{margin-left:13px}
-.comp .field>.say-w input{height:calc(40px * var(--fs,1))}
-.comp .field>.sug-key{margin-right:0}
-.comp .field>#send{margin:4px 5px 4px 0}
+.comp .say-w input{height:calc(40px * var(--fs,1))}
 .plate.ask-note{z-index:1}
 .plate.ask-note:hover{z-index:5}
 .plate.ask-note.sel{z-index:4;border-color:var(--hue);box-shadow:var(--shadow-pop),0 0 0 4px color-mix(in srgb,var(--hue) 20%,transparent)}
@@ -1422,7 +1354,6 @@ button.fm-r:hover svg{color:var(--hue,var(--primary))}
 
 /* ================= project tab: the open project in one place ================= */
 .psyche .cast{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;animation:fade .16s ease-out}
-.p-tab{padding:0 10px}
 .cs-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:14px 14px 12px}
 .cs-mark{display:grid;place-items:center;width:calc(34px * var(--fs,1));height:calc(34px * var(--fs,1));border-radius:var(--radius);color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px rgba(179,170,235,.28)}
 .cs-mark svg{width:18px;height:18px}
@@ -1473,7 +1404,6 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .core.crown{fill:var(--primary);filter:none}
 .huborb{fill:var(--primary);stroke:none;filter:none;transition:fill .15s}
 .hubhit{fill:transparent}
-.p-mark{color:var(--primary)}
 
 /* ================= the mission seal ================= */
 :root{--warn:#F2836B;--pass:#CFCFD4;--revise:#E8C99A}
@@ -1485,14 +1415,12 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
 .cs-m .opt-seal{min-width:0}
 .hb.warn b{color:var(--warn)}
 .bfl.near .meter i,.bfl.over .meter i,.cf .meter i{background:var(--warn)}
-.kz-states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
-.kz-st{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 8px;padding:5px 7px;border:1px solid var(--border);border-radius:var(--radius)}
-.kz-st .seal2{grid-row:1}
-.kz-st b{font-size:calc(12px * var(--fs,1) * var(--fsl,1));font-weight:500}
-.kz-st span{font-size:calc(10.5px * var(--fs,1) * var(--fsl,1));line-height:1.25;color:var(--subtle)}
 
 /* Expanded mission brief. Only the field area scrolls, keeping both actions
    visible when the viewport shrinks or the brief grows. */
+/* The expanded mission editor is a shadcn Dialog (ui/src/islands/mission-editor.tsx), which draws the surface, its
+   border, corners, shadow and backdrop, and centres itself on this point. Its place and size are set here because
+   they follow the visual viewport. */
 #missionEditor {
   --editor-gutter: clamp(4px, 1vmin, 12px);
   --editor-height: calc(var(--app-height, 100dvh) - max(var(--editor-gutter), env(safe-area-inset-top, 0px)) - max(var(--editor-gutter), env(safe-area-inset-bottom, 0px)));
@@ -1500,7 +1428,6 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
   inset: auto;
   top: calc(var(--viewport-top, 0px) + max(var(--editor-gutter), env(safe-area-inset-top, 0px)) + var(--editor-height) / 2);
   left: calc(var(--viewport-left, 0px) + var(--viewport-width, 100vw) / 2);
-  transform: translate(-50%, -50%);
   margin: 0;
   width: min(1280px, calc(var(--viewport-width, 100vw) - 2 * max(var(--editor-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
   height: min(940px, var(--editor-height));
@@ -1508,14 +1435,13 @@ button.cs-tile:hover{border-color:var(--border-strong);background:rgba(255,255,2
   max-height: var(--editor-height);
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: var(--card);
   color: var(--foreground);
+  /* The form's text keeps the page's size (which follows the text-size setting) and line height, not the island's. */
+  font-size: calc(14px * var(--fs,1) * var(--fsl,1));
+  line-height: 1.45;
   container: mission-editor / inline-size;
 }
-#missionEditor::backdrop { background: rgb(8 8 12 / 74%); }
-body.atlas-enhanced #missionEditor > #empty {
+body.atlas-enhanced #missionEditor #empty {
   position: static;
   transform: none;
   animation: none;
@@ -1564,7 +1490,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="priority-approval.css">
 <link rel="stylesheet" href="project-evidence.css">
-<link rel="stylesheet" href="atlas.css?v=ui-polish-5">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-10">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1581,13 +1507,9 @@ body.atlas-enhanced #missionEditor > #empty {
     <section class="left">
       <div class="plan card">
         <div class="plan-head" id="workspaceBar">
-          <div class="workspace-urgent">
-            <div class="ctl need-ctl"><button class="attn" type="button" id="needBtn" aria-pressed="false" aria-controls="notif" hidden><span class="in-i" id="needIc"></span><span id="needTxt"></span></button></div>
-            <div class="ctl stop-ctl"><button class="stopb disclosure-control" type="button" id="stopBtn" aria-expanded="false" aria-controls="stopPop" hidden><i></i><span id="stopTxt">Stop</span></button></div>
-          </div>
-          <details class="workspace-tools" id="workspaceTools">
-            <summary title="Project tools" aria-label="Project tools">Tools</summary>
-            <div class="workspace-utilities">
+          <!-- workspace-header.js adds #atlasHeader here when the renderer boots; its contents are the workspace header island
+               (ui/src/islands/workspace-header.tsx). The Tools panel below is static, and moves into the island's #workspaceTools. -->
+            <div class="workspace-utilities" id="workspaceUtilities">
           <div class="ctl crumb">
           <details class="pill" id="proj">
             <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3v9h4V9h2v3h4V3h-2v2H8V3H6v2H4V3Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr">Project: </span><span class="nm" id="projName"></span></summary>
@@ -1653,18 +1575,14 @@ body.atlas-enhanced #missionEditor > #empty {
               <button type="button" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
               <button type="button" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8M7 3v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
             </div>
-            <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="keyModal" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
+            <div class="ctl"><button type="button" id="keyBtn" aria-haspopup="dialog" aria-controls="mapKey" aria-label="Key and help" title="Key and help"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.4v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="4.4" r=".9" fill="currentColor"/></svg></button></div>
             <div class="ctl"><button type="button" id="lock" aria-pressed="false" aria-label="Lock the view"></button></div>
             <div class="ctl"><button type="button" id="footBtn" class="disclosure-control" aria-expanded="true" aria-controls="timeline leads" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span>Timeline</span><span id="footClock" class="disclosure-preview" hidden></span></button></div>
           </div>
             </div>
-          </details>
-          <section class="notif stop-pop" id="stopPop" aria-label="Stop this project" hidden>
-      <div class="hd"><span class="hd-i q" id="stopIc"></span><span class="hd-t">Stop this project</span><span class="hd-m" id="stopName"></span></div>
-      <p class="pc-note">Every agent here stops at once and stays stopped until you resume. This does not go through Psyche.</p>
-      <div class="cf-f"><span></span><button class="btn sm" type="button" id="stopNo">Cancel</button><button class="btn pri sm" type="button" id="stopYes">Stop project</button></div>
-    </section>
         </div>
+        <!-- One status row: the approval alert and the Project status bar (project-evidence.css). -->
+        <div class="workspace-status" id="workspaceStatus">
         <!-- Contents rendered by the approval bar island (ui/src/islands/approval-bar.tsx). -->
         <button type="button" id="approvalPriority" aria-haspopup="dialog" aria-controls="approvalDialog" hidden></button>
         <section id="projectHealthSummary" aria-label="Project summary">
@@ -1673,6 +1591,7 @@ body.atlas-enhanced #missionEditor > #empty {
           <button id="viewProjectEvidence" class="btn sm" type="button" aria-haspopup="dialog" aria-controls="projectEvidence">View evidence</button>
           <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
         </section>
+        </div>
         <div class="plan-body">
           <div class="stage" id="stage" tabindex="0" aria-label="Project view. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom. Press zero to fit.">
             <svg id="plan" tabindex="-1" viewBox="-392 -392 784 784" role="group" aria-label="Coven map. Arrow keys move between items. Home and End go to the first and last."></svg>
@@ -1701,7 +1620,8 @@ body.atlas-enhanced #missionEditor > #empty {
               </div>
               <div class="em-act"><span class="nm-foot" id="czFoot"></span><button class="btn pri" id="czGo" type="submit">Create project</button></div>
             </form>
-            <dialog id="missionEditor" aria-labelledby="nmTitle"></dialog>
+            <!-- The expanded mission editor is an island (ui/src/islands/mission-editor.tsx); syncMissionEditor moves the form below into it. -->
+            <div id="missionEditorHost"></div>
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="nm-context"><span aria-hidden="true" id="nmContextIcon"></span><span class="hd-m" id="emptyName"></span></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close mission form" hidden>×</button></div>
               <div class="mobile-form-body">
@@ -1743,57 +1663,14 @@ body.atlas-enhanced #missionEditor > #empty {
       <div id="inspectGrip" role="separator" aria-label="Resize details" aria-controls="inspect" aria-orientation="vertical" tabindex="0" title="Drag to resize details · Double-click to reset"></div>
     </section>
 
-    <aside class="psyche card" id="psyche" aria-label="Psyche, the channel" hidden>
-      <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Resize Psyche. Arrow keys change its size." tabindex="0"></div>
-      <div class="grip-t" id="gripT" aria-hidden="true"></div>
-      <div class="grip-c" id="gripC" aria-hidden="true"></div>
-      <div class="p-h">
-        <span class="p-mark"><svg viewBox="-16 -16 32 32" aria-hidden="true"><use href="#crown" x="-11.4" y="-10.9" width="22.8" height="21" fill="currentColor"/></svg></span>
-        <div class="ttl"><h1>Psyche</h1></div>
-        <button class="btn icon ghost" type="button" id="dockBtn"></button>
-        <button class="btn icon ghost" type="button" id="minBtn" title="Minimize to corner" aria-label="Minimize to corner"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 6 6m0-4v4H6m3 3h4V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-        <button class="btn icon ghost" type="button" id="railBtn" title="Collapse to rail" aria-label="Collapse to rail"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 4 4 4-4 4m7-9v10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="p-tabs" role="tablist" aria-label="Psyche panel">
-        <button class="p-tab" type="button" role="tab" id="tabChat" aria-controls="stream" aria-selected="true">Conversation</button>
-        <button class="p-tab" type="button" role="tab" id="tabNeeds" aria-controls="notif" aria-selected="false">Inbox<b id="tabNeedsN"></b></button>
-        <button class="p-tab" type="button" role="tab" id="tabProject" aria-controls="castPane" aria-selected="false">Project</button>
-        <button class="p-tab" type="button" role="tab" id="tabFams" aria-controls="fams" aria-selected="false">Familiars</button>
-      </div>
-      <div class="stream" id="stream" role="tabpanel" aria-labelledby="tabChat" aria-live="polite"></div>
-      <section class="notif" id="notif" role="tabpanel" aria-labelledby="tabNeeds" hidden></section>
-      <section class="cast" id="castPane" role="tabpanel" aria-labelledby="tabProject" hidden></section>
-      <section class="fams" id="fams" role="tabpanel" aria-labelledby="tabFams" hidden></section>
-      <form class="comp" id="comp" autocomplete="off">
-        <div class="comp-note" id="compNote" hidden></div>
-        <fieldset id="replyChoices" class="reply-choices" hidden><legend>Reply options</legend><div></div></fieldset>
-        <span class="ctx" id="ctx" hidden></span>
-        <div class="route" id="route" hidden></div>
-        <div class="field">
-          <div class="say-w"><span class="sug" id="sug" aria-hidden="true"><i id="sugTyped"></i><span id="sugRest"></span></span><input id="say" type="text" maxlength="500" aria-label="Message to Psyche" aria-describedby="sugSr" placeholder="Tell Psyche what you need"></div>
-          <button class="sug-key" type="button" id="sugKey" tabindex="-1" aria-label="Use the suggested message" hidden>Tab</button>
-          <span class="sr" id="sugSr"></span>
-          <button class="btn pri icon" type="submit" id="send" aria-label="Send to Psyche" disabled><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.2V3M3.6 6.3 7 2.9l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </div>
-      </form>
-    </aside>
+    <!-- psyche-rail.js renders the Psyche rail island (ui/src/islands/psyche-rail.tsx) into this host: the tab row that is its
+         header, the four tab panels this page fills, and the composer. -->
+    <aside class="psyche card" id="psyche" aria-label="Psyche, the channel" hidden></aside>
   </main>
 </div>
 
-<dialog id="projectEvidence" aria-labelledby="projectEvidenceTitle">
-  <header><h2 id="projectEvidenceTitle"></h2><button type="button" class="btn sm" id="closeProjectEvidence">Close</button></header>
-  <div class="project-evidence-body">
-    <dl id="projectEvidenceCounts"><div><dt>Missions</dt><dd id="projectEvidenceMissions"></dd></div><div><dt>Delegated agents</dt><dd id="projectEvidenceAgents"></dd></div></dl>
-    <p id="projectEvidenceSource"></p>
-    <section class="evidence-blockers"><div class="evidence-section-head"><h3>Awaiting approval</h3><span id="projectEvidencePending"></span></div><ul id="projectEvidenceBlockers"></ul></section>
-    <section class="evidence-agents">
-      <details id="projectEvidenceBrowser"><summary>Browse agents <span id="projectEvidenceBrowseCount"></span></summary><span id="projectEvidenceResult" role="status"></span>
-      <label class="evidence-search"><span class="sr">Find agents</span><input type="search" id="projectEvidenceSearch" placeholder="Find agents" autocomplete="off"></label>
-      <p id="projectEvidenceNoMarks">No agent marks in the available records.</p>
-      <div id="projectEvidenceMarks"></div></details>
-    </section>
-  </div>
-</dialog>
+<!-- Project evidence is an island (ui/src/islands/project-evidence.tsx); dist/project-evidence.js opens it. -->
+<div id="projectEvidenceHost"></div>
 
 <dialog id="missionHistory" aria-labelledby="historyLabel historyTitle" aria-describedby="historySource">
   <header class="history-heading">
@@ -1835,70 +1712,13 @@ body.atlas-enhanced #missionEditor > #empty {
   <div class="history-actions"><button class="btn" id="leaveRecording" type="button">Cancel</button><button class="btn pri" id="chooseRecording" type="button" autofocus>Choose recording</button></div>
   <input id="bookmarkFile" type="file" accept=".jsonl,.ndjson,.json,.txt" hidden>
 </dialog>
-<dialog id="approvalDialog" aria-labelledby="approvalHeading" aria-describedby="approvalSource">
-  <header class="queue-head"><span class="approval-label"><svg class="approval-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2"/><rect x="4" y="8" width="12" height="9.5" rx="2"/><path d="M10 12v2"/></svg>Awaiting approval</span><h2 id="approvalHeading" tabindex="-1"></h2><button type="button" class="btn x" id="approvalClose" aria-label="Close approval">×</button></header>
-  <div class="approval-body"><p id="approvalSource"></p><div id="approvalDecision"></div><dl class="queue-facts" id="approvalFacts"></dl></div>
-  <footer><button type="button" id="approvalInbox" class="btn">Open inbox</button></footer>
-</dialog>
-<dialog id="reviewQueue" aria-labelledby="queueHeading">
-  <header class="queue-head">
-    <div class="queue-context"><span class="queue-scope"><i data-i="inbox" aria-hidden="true"></i><span id="queueScope">Coven inbox</span></span><span id="queueSource" hidden></span></div>
-    <h2 id="queueHeading" tabindex="-1">Needs review</h2>
-    <button type="button" id="queueClose" class="btn x" aria-label="Close queue">×</button>
-  </header>
-  <div id="queueTools"><label for="queueFilter" class="sr-only">Filter requests</label><input type="search" id="queueFilter" placeholder="Filter requests" autocomplete="off"></div>
-  <p id="queueStatus" role="status"></p>
-  <div id="queueOutcome" hidden><span id="queueOutcomeText" role="status"></span><button id="queueViewDecision" class="btn sm" type="button">View decision</button></div>
-  <div id="queueList"></div>
-  <div id="queueDetail" hidden></div>
-</dialog>
+<!-- The approval dialog is an island (ui/src/islands/approval-dialog.tsx); dist/priority-approval.js opens it. -->
+<div id="approvalDialogHost"></div>
+<!-- The review queue is an island (ui/src/islands/review-queue.tsx); dist/review-queue-ui.js opens it. -->
+<div id="reviewQueueHost"></div>
 
-<div class="modal" id="keyModal" hidden>
-  <div class="modal-bg" id="keyBg"></div>
-  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
-    <header class="hd"><span class="hd-i" id="keyIc"></span><h2 class="hd-t" id="keyTitle">Map key</h2><button class="btn x" type="button" id="keyX" aria-label="Close">×</button></header>
-    <div class="key-tabs" role="tablist" aria-label="Map key topics">
-      <button type="button" role="tab" id="key-tab-map" aria-controls="key-panel-map" aria-selected="true" tabindex="0">Map</button>
-      <button type="button" role="tab" id="key-tab-teams" aria-controls="key-panel-teams" aria-selected="false" tabindex="-1">Teams</button>
-      <button type="button" role="tab" id="key-tab-seals" aria-controls="key-panel-seals" aria-selected="false" tabindex="-1">Seals</button>
-      <button type="button" role="tab" id="key-tab-signals" aria-controls="key-panel-signals" aria-selected="false" tabindex="-1">Signals</button>
-      <button type="button" role="tab" id="key-tab-controls" aria-controls="key-panel-controls" aria-selected="false" tabindex="-1">Controls</button>
-    </div>
-    <div class="key-reader">
-      <section class="key-panel" role="tabpanel" id="key-panel-map" aria-labelledby="key-tab-map" tabindex="0">
-        <h3>Map symbols</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="kl" d="M5 3h10l2 2v10l-2 2H5l-2-2V5Z"/><path d="m10 7 3 3-3 3-3-3z" fill="currentColor"/></svg></span><div><b>Project</b><p>Open the outline to explore a project. At small scales, a diamond marks its position. Choose View evidence for mission and agent counts.</p></div></div>
-<div class="kz-r"><span class="kz-m"><svg viewBox="-9 -9 18 18" aria-hidden="true" style="color:var(--primary)"><circle r="8" fill="none" stroke="currentColor" stroke-opacity=".45"/><circle r="6.5" fill="none" stroke="currentColor" stroke-dasharray="26 15"/><use href="#crown" x="-5.4" y="-5.1" width="10.8" height="10.2" fill="currentColor"/></svg></span><div><b>Psyche</b><p>Open the crown to chat. The inner band tracks working agents. The outer band tracks missions waiting for you.</p></div></div>
-<div class="kz-r"><span class="kz-m" id="kzSealMark"></span><div><b>Mission</b><p>Select a seal to see its team. The cog button shows the task count and opens the list.</p></div></div>
-<div class="kz-r"><span class="kz-m"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1" fill="none" stroke="var(--attention)"/><path d="M9 6v6" stroke="var(--attention)"/></svg></span><div><b>Decision</b><p>Open the numbered gate to review requests waiting for you.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-teams" aria-labelledby="key-tab-teams" tabindex="0" hidden>
-        <h3>Familiars and agents</h3>
-        <div class="key-entries"><div id="kzFams" class="kz-fams"></div><div class="kz-r"><span class="kz-m" id="kzDots"></span><div><b>Familiar color</b><p>The inner arc shows target progress. The outer rim is solid while working, dotted when idle, dashed coral when blocked, and paired pale marks when a request needs you. Select its tinted group to center its agents. Area shows each task’s share of the agents. When its name will not fit, × and a number show its agent count.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><circle r=".96" fill="var(--fam-astra)"/><rect x="-.28" y="-.28" width=".56" height=".56" fill="var(--card)"/></svg></span><div><b>Agent and assignment</b><p>Each dot is an agent. A square center marks a task assignment. Working agents are filled. Idle agents are hollow.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="kc on" cx="7" cy="7" r="4.5"/><circle cx="7" cy="7" r="2" fill="var(--fam-cody)"/></svg></span><div><b>Shared task</b><p>A second hub color identifies a co-leading familiar. A dashed spot reserves a waiting agent’s place.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-seals" aria-labelledby="key-tab-seals" tabindex="0" hidden>
-        <h3>Mission seals</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8" fill="var(--fam-cody)" opacity=".55"/><path d="M0 -8a8 8 0 0 1 8 8" fill="none" stroke="var(--fam-cody)" stroke-width="3"/></svg></span><div><b>Council slices</b><p>Each slice shows a familiar’s share of the agents. Its bright outer arc shows progress on that familiar’s targets.</p></div></div>
-<div class="kz-r"><span class="kz-m"><svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" fill="none" stroke="var(--primary)" stroke-dasharray="2 2"/></svg></span><div><b>Mission state</b><p>The name sits beside the seal. Its outline shows the mission state.</p></div></div>
-<div class="kz-states" id="kzStates"></div><div class="kz-r"><span class="kz-m"><svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" fill="none" stroke="var(--border-strong)"/><path d="M0,-9A9,9 0 1 1 -8.6,2.8" fill="none" stroke="var(--warn)" stroke-width="2"/></svg></span><div><b>Resource limit</b><p>A coral arc marks a limit at or above 85% of time, tokens or budget.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-signals" aria-labelledby="key-tab-signals" tabindex="0" hidden>
-        <h3>Connections and messages</h3>
-        <div class="key-entries"><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M2 7h22" stroke="var(--muted-foreground)" stroke-width="1.3"/></svg></span><div><b>Project connection</b><p>Psyche coordinates this Project. Filter by familiar to highlight its missions.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M2 7h22" stroke="var(--muted-foreground)" stroke-width="1.3" stroke-dasharray="2 4"/></svg></span><div><b>Dormant connection</b><p>No agents are assigned to this Project.</p></div></div><div class="kz-r"><span class="kz-m"><svg viewBox="0 0 26 14" aria-hidden="true"><path class="kl dim" d="M2 7h14" stroke-dasharray="1.5 3"/><circle cx="20" cy="7" r="2.6" fill="var(--primary)"/></svg></span><div><b>Message in transit</b><p>Lavender goes out from Psyche. Familiar colors come back. White marks a request for you.</p></div></div></div>
-      </section>
-      <section class="key-panel" role="tabpanel" id="key-panel-controls" aria-labelledby="key-tab-controls" tabindex="0" hidden>
-        <h3>Keyboard and text size</h3>
-        <div class="key-entries"><div class="kz-k"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><span>Move between map items</span></div>
-        <div class="kz-k"><kbd>Enter</kbd><span>Open the focused item</span></div>
-        <div class="kz-k"><kbd>+</kbd><kbd>−</kbd><span>Zoom</span></div>
-        <div class="kz-k"><kbd>0</kbd><span>Reset the view</span></div>
-        <div class="kz-k"><kbd>Tab</kbd><span>Take Psyche’s suggested message</span></div>
-        <div class="kz-k"><kbd>Esc</kbd><span>Close, or step back out</span></div><div class="key-fs"><span>Text size</span><div class="seg fsz" role="group" aria-label="Text size"><button type="button" id="fsDown" aria-label="Smaller text"><span class="sm">A</span></button><button type="button" id="fsUp" aria-label="Larger text"><span class="lg">A</span></button></div></div></div>
-      </section>
-    </div>
-    <p class="key-context">Local simulation · Chat and decisions affect sample data only.</p>
-  </section>
-</div>
+<!-- The Map key is an island (ui/src/islands/map-key.tsx); openKey() draws it. -->
+<div id="mapKeyHost"></div>
 
 <div class="modal" id="cpModal" hidden>
   <div class="modal-bg" id="cpBg"></div>
@@ -1925,10 +1745,12 @@ body.atlas-enhanced #missionEditor > #empty {
 </div>
 
 <script src="ui/islands.js"></script>
+<script src="workspace-header.js"></script>
+<script src="psyche-rail.js"></script>
 <script src="modal-dismiss.js"></script>
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
-<script src="mobile-ui.js?v=mission-editor-1"></script>
+<script src="mobile-ui.js?v=mission-editor-2"></script>
 <script src="team-templates.js"></script>
 <script src="atlas-ui.js"></script>
 <script src="seal-lab.js"></script>
@@ -2037,6 +1859,7 @@ if (requestedSource === 'retained') {
   }
   return;
 }
+window.CovenWorkspaceHeader.mount();          // the header's controls exist before the code below binds them
 const {detailVisible, primaryRequest, placeAnnotation, placeMissionCaption} = window.CovenAtlasPresentation;
 const NS = 'http://www.w3.org/2000/svg', RAD = Math.PI / 180;
 const FAMILIAR_RADIUS = 19, MAX_FAMILIAR_RADIUS = 31;
@@ -2092,7 +1915,6 @@ const ICON = {
   pause: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 3v8M9.5 3v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   lock: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="6.2" width="8" height="5.8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 6.2V4.6a2.2 2.2 0 0 1 4.4 0v1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
   unlock: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="6.2" width="8" height="5.8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 6.2V4.6a2.2 2.2 0 0 1 4.2-.9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
-  dock: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8.6 2.5v9" stroke="currentColor" stroke-width="1.3"/></svg>',
   check: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.5l2.6 2.6L11 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   write: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.8 11.2l.6-2.6 5.7-5.7a1.3 1.3 0 0 1 1.8 0l.2.2a1.3 1.3 0 0 1 0 1.8l-5.7 5.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
   send: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M12 2 6.3 7.7M12 2 8.4 12 6.3 7.7 2 5.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>',
@@ -2100,8 +1922,6 @@ const ICON = {
   ward: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2l4 1.5v3.2c0 2.4-1.6 4.3-4 5.3-2.4-1-4-2.9-4-5.3V3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
   gate: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="7" r="1.8" fill="currentColor"/></svg>',
   folder: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4.3c0-.7.5-1.2 1.2-1.2h2.2l1.2 1.4h4.2c.7 0 1.2.5 1.2 1.2v4.1c0 .7-.5 1.2-1.2 1.2H3.2c-.7 0-1.2-.5-1.2-1.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
-  card: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="3.5" width="8" height="5.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 9v2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
-  float: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="7" y="7" width="3.6" height="3" rx=".6" fill="currentColor"/></svg>',
 };
 
 Object.assign(ICON, {
@@ -3924,7 +3744,7 @@ function drawCrumb() {
   setMissionName($('misName'), M ? M.name : 'All'); $('mis').firstElementChild.title = M ? M.name : 'All missions'; $('ward').firstElementChild.title = need ? `Ward · ${need} waiting on you` : 'Ward'; $('traceBox').firstElementChild.title = 'Trace'; $('misN').textContent = M ? '' : String(w.missions.size);
   const seats = M ? M.seats : [...new Set([...w.missions.values()].flatMap(m => m.seats))], sig = seats.join('+');   // who is in scope
   if (sig !== dotSig) { dotSig = sig; const box = $('misDots'); box.textContent = ''; seats.forEach(k => { const d = html('i'); d.style.setProperty('--hue', fam(k).hue); box.appendChild(d); }); }
-  $('wardN').textContent = need ? String(need) : ''; $('ward').firstElementChild.classList.toggle('q', need > 0); $('wardCtl').classList.toggle('q', need > 0);
+  { const count = need ? String(need) : ''; if ($('wardN').textContent !== count) $('wardN').textContent = count; } $('ward').firstElementChild.classList.toggle('q', need > 0); $('wardCtl').classList.toggle('q', need > 0);
 }
 const optRow = (cls, cur2) => { const b = html('button', 'opt' + (cls ? ' ' + cls : '')); b.type = 'button'; if (cur2) b.setAttribute('aria-current', 'true'); return b; };
 const optEnd = (b, meta, need, cur2) => { if (need) b.appendChild(html('span', 'opt-q', String(need))); if (meta) b.appendChild(html('span', 'opt-m', meta)); const ck = html('span', 'opt-c'); if (cur2) ck.innerHTML = ICON.check; b.appendChild(ck); };
@@ -4510,6 +4330,14 @@ const missionHistory = window.CovenHistoryView({
     $('inspect').querySelector('[data-focus="mission-history"]')?.focus();
   },
 });
+// The inspector's header island: one host and one renderer, made on first use and kept across redraws.
+function missionHeaderIsland() {
+  if (!missionHeaderIsland.island) {
+    const host = html('header', 'mission-header');
+    missionHeaderIsland.island = {host, render: window.CompassUI.missionHeader(host)};
+  }
+  return missionHeaderIsland.island;
+}
 let panelView = store.get('coven-compass-panel');
 if (!['brief', 'council', 'tasks', 'agents'].includes(panelView)) panelView = 'brief';
 function syncInspect(force) {
@@ -4535,21 +4363,18 @@ function syncInspect(force) {
     const previousScroll = sameView ? box.scrollTop : 0;
     const previousFocus = sameView && box.contains(document.activeElement) ? document.activeElement.dataset.focus || document.activeElement.id : null;
     box.dataset.selection = identity;
-    insp.sig = sig; box.textContent = ''; insp.dots = new Map(); insp.taskSummaries = []; box.style.setProperty('--hue', c.fam ? fam(c.fam).hue : 'var(--primary)');
+    // The header is an island that stays in the page across redraws, so a press on one of its tabs or buttons
+    // is not lost with the element under it. Everything after it is rebuilt.
+    const header = missionHeaderIsland();
+    if (header.host.parentNode === box) while (box.lastChild !== header.host) box.lastChild.remove();
+    else box.replaceChildren(header.host);
+    insp.sig = sig; insp.dots = new Map(); insp.taskSummaries = []; box.style.setProperty('--hue', c.fam ? fam(c.fam).hue : 'var(--primary)');
     box.hidden = false;
     box.setAttribute('aria-label', c.fam ? fam(c.fam).name + ' on ' + M.name : M.name + ' mission details');
     box.setAttribute('aria-labelledby', 'missionDetailTitle'); box.tabIndex = -1;
-    const header = html('header', 'mission-header');
-    const head = html('div', 'mission-identity');
     const context = setMissionName(html('span', 'mission-context'), active + (c.fam ? ' / ' + M.name : ''));
     context.prepend(html('span', 'sr-only', 'Coven / '));
-    const back = html('button', 'btn x', '←'); back.type = 'button'; back.dataset.focus = 'mission-back';
-    back.title = c.fam ? 'Back to mission' : review?.directory ? 'Back to search results' : c.directMapDetail ? 'Back to map' : 'All missions';
-    if (review?.directory && !c.fam) {
-      head.classList.add('search-return');
-      back.textContent = '← Results';
-    }
-    back.setAttribute('aria-label', back.title);
+    const back = {label: c.fam ? 'Back to mission' : review?.directory ? 'Back to search results' : c.directMapDetail ? 'Back to map' : 'All missions', results: !!review?.directory && !c.fam};
     const title = setMissionName(html('h2', 'mission-title'), c.fam ? fam(c.fam).name : M.name);
     title.id = 'missionDetailTitle'; title.tabIndex = -1;
     const role = c.fam ? fam(c.fam).role : 'Mission details';
@@ -4557,69 +4382,37 @@ function syncInspect(force) {
     const path = html('div', 'mission-path');
     path.title = context.textContent + ' / ' + title.textContent + ' · ' + role;
     path.append(context, title);
-    back.addEventListener('click', () => {
-      if (c.fam) select(M.id, null, 'side');
-      else if (c.missionBrowserOrigin || c.directMapDetail) closeMissionDetails();
-      else if (window.CovenAtlas) window.CovenAtlas.openMissions(true);
-    });
-    const toCard = html('button', 'btn x'); toCard.type = 'button'; toCard.innerHTML = ICON.card; toCard.setAttribute('aria-label', 'Show card');
-    toCard.title = 'Show card'; toCard.dataset.focus = 'show-card';
-    toCard.addEventListener('click', () => select(c.sel, c.fam, 'card', {review: c.missionBrowserOrigin}));
-    const close = xBtn('Close details', closeMissionDetails); close.dataset.focus = 'close-details';
-    close.title = 'Close details';
-    head.append(back, path, toCard, close);
     const position = missionOrder.findIndex(m => m.id === M.id && (!review || m.project === active));
-    const stepper = html('div', 'mission-stepper');
-    const previous = html('button', 'btn sm', '‹'), next = html('button', 'btn sm', '›');
-    previous.type = next.type = 'button'; previous.disabled = position <= 0; next.disabled = position >= missionOrder.length - 1;
-    previous.dataset.focus = 'previous-mission'; next.dataset.focus = 'next-mission';
-    previous.setAttribute('aria-label', 'Previous mission'); next.setAttribute('aria-label', 'Next mission');
-    if (!previous.disabled) previous.setAttribute('aria-description', missionOrder[position - 1].name);
-    if (!next.disabled) next.setAttribute('aria-description', missionOrder[position + 1].name);
-    previous.title = previous.disabled ? 'Previous mission' : 'Previous mission · ' + missionOrder[position - 1].name;
-    next.title = next.disabled ? 'Next mission' : 'Next mission · ' + missionOrder[position + 1].name;
     const stepTo = target => {
       if (review) atlasOpenMission(target.project, target.id, 'side', review);
       else select(target.id, null, 'side');
     };
-    previous.addEventListener('click', () => stepTo(missionOrder[position - 1]));
-    next.addEventListener('click', () => stepTo(missionOrder[position + 1]));
-    const positionLabel = html('span', '', (position + 1) + ' / ' + missionOrder.length);
-    stepper.setAttribute('role', 'group');
     const reviewPosition = 'Mission ' + (position + 1) + ' of ' + missionOrder.length;
-    stepper.setAttribute('aria-label', reviewPosition);
     if (review) title.setAttribute('aria-description', role + '. ' + reviewPosition);
-    positionLabel.setAttribute('aria-hidden', 'true');
-    stepper.append(previous, positionLabel, next);
     const counts = html('dl', 'i-counts'); insp.nums = {};
     ['gate', 'work', 'idle'].forEach(st => { const d = html('div', st), dd = html('dd'); insp.nums[st] = dd; d.append(html('dt', null, STATE[st]), dd); counts.appendChild(d); });
-    const seg = html('div', 'seg i-view'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Mission sections');
-    [['brief', 'Brief'], ['council', c.fam ? 'Councils' : 'Council'], ['tasks', 'Tasks'], ['agents', 'Agents']].forEach(([v, label]) => {
-      const b = html('button', null, label); b.type = 'button'; b.id = 'mission-tab-' + v; b.dataset.focus = b.id;
-      if (v === 'council' && !c.ownerMission) {
-        const n = c.fam ? seats.length : M.seats.length;
-        b.appendChild(html('span', 'council-count', String(n)));
-        b.title = c.fam ? fam(c.fam).role + ' · ' + plural(n, 'council') : 'Council of ' + n;
-      }
-      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(panelView === v)); b.setAttribute('aria-pressed', String(panelView === v));
-      b.setAttribute('aria-controls', 'mission-section'); b.tabIndex = panelView === v ? 0 : -1;
-      b.addEventListener('click', () => { panelView = v; store.set('coven-compass-panel', v); syncInspect(true); atlasWriteRoute(true); const nb = $('inspect').querySelector('.i-view [aria-selected="true"]'); if (nb) nb.focus({preventScroll: true}); });
-      seg.appendChild(b);
-    });
-    seg.addEventListener('keydown', ev => {
-      const tabs = [...seg.querySelectorAll('[role="tab"]')], at = tabs.indexOf(document.activeElement);
-      if (at < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
-      ev.preventDefault(); ev.stopPropagation();
-      const target = ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : (at + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-      tabs[target].click();
-    });
+    const councils = c.fam ? seats.length : M.seats.length;
     insp.slot = html('div', 'i-agent'); insp.slot.hidden = true;
-    const activity = html('div', 'mission-activity');
-    if (!c.fam) activity.appendChild(html('span', 'mission-header-state'));
-    activity.appendChild(counts);
-    if (missionOrder.length > 1) activity.appendChild(stepper);
-    header.append(head, activity, seg);
-    box.appendChild(header);
+    // The island draws the controls (shadcn Buttons and Tabs); the title, the state and the counts stay the page's.
+    header.render({
+      back, path, counts, state: c.fam ? null : html('span', 'mission-header-state'), view: panelView,
+      stepper: missionOrder.length > 1 ? {label: reviewPosition, position: (position + 1) + ' / ' + missionOrder.length, previous: missionOrder[position - 1]?.name ?? null, next: missionOrder[position + 1]?.name ?? null} : null,
+      tabs: [['brief', 'Brief'], ['council', c.fam ? 'Councils' : 'Council'], ['tasks', 'Tasks'], ['agents', 'Agents']].map(([value, label]) => value === 'council' && !c.ownerMission
+        ? {value, label, count: String(councils), title: c.fam ? fam(c.fam).role + ' · ' + plural(councils, 'council') : 'Council of ' + councils}
+        : {value, label}),
+      onBack() {
+        if (c.fam) select(M.id, null, 'side');
+        else if (c.missionBrowserOrigin || c.directMapDetail) closeMissionDetails();
+        else if (window.CovenAtlas) window.CovenAtlas.openMissions(true);
+      },
+      onCard: () => select(c.sel, c.fam, 'card', {review: c.missionBrowserOrigin}),
+      onClose: closeMissionDetails,
+      onStep: by => stepTo(missionOrder[position + by]),
+      onView(view) {
+        if (view === panelView) return;
+        panelView = view; store.set('coven-compass-panel', view); syncInspect(true); atlasWriteRoute(true);
+      },
+    });
     if (c.ownerMission?.missionId === M.id && !c.fam) {
       const attempts = html('section', 'retained-attempts');
       attempts.setAttribute('aria-label', 'Retained mission attempts');
@@ -4951,22 +4744,21 @@ $('lcard').addEventListener('click', ev => ev.stopPropagation());
 $('notes').addEventListener('click', ev => ev.stopPropagation());
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  if (ev.defaultPrevented || composingInput(ev) || $('missionEditor').open) return;
+  // A tooltip that closes on this key marks it handled (Radix) and says it was only a tooltip (ui tooltip.tsx): go on.
+  if ((ev.defaultPrevented && !ev.compassTooltipOnly) || composingInput(ev) || missionEditorIsland().model.open) return;
   if (!$('cpModal').hidden) return closeWheel();
-  if (!$('keyModal').hidden) return closeKey();
+  if (keyModel.open) return closeKey();
   const open = document.querySelector('details.pill[open]');
-  if (!$('stopPop').hidden) { $('stopPop').hidden = true; drawStop(); return $('stopBtn').focus(); }
   if (needsOpen && cur().expanded.size) { cur().expanded.clear(); return drawNeeds(); }
   if (needsOpen && psy.mode !== 'closed' && !cur().pick && !open) return setNeeds(false, true);
   if ((railTab === 'fams' || railTab === 'project') && psy.mode !== 'closed' && !cur().pick && !open && !cz.open) return setTab('chat', true, true);
-  if (psy.mode !== 'closed' && $('psyche').contains(ev.target) && !open && !cz.open && $('empty').hidden) return setMode('closed', true);
+  if (psy.mode !== 'closed' && $('psyche').contains(ev.target) && !open && !cz.open && $('empty').hidden) return setMode('closed', 'opener');
   if (cz.open && !open) return closeProjectForm();
   if (!$('empty').hidden && !open && !cur().pick) return closeNew();
   if (cur().pick) clearPick(); else if (open) { open.open = false; open.firstElementChild.focus(); } else if (cur().sel && cur().fam) select(cur().sel, null, cur().detail); else if (cur().sel && cur().detail === 'side') closeMissionDetails(); else if (cur().sel) select(null); else if (psy.mode === 'float') setMode('closed', true);
 });
 document.addEventListener('click', ev => {
   if (!ev.target.isConnected) return;               // the thing clicked redrew itself; nothing was clicked away from
-  if (!$('stopPop').hidden && !ev.target.closest('#stopBtn')) { $('stopPop').hidden = true; drawStop(); }
   document.querySelectorAll('details.pill[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false; });
 });
 
@@ -5071,9 +4863,11 @@ function drawTrace() {
   if (sig === traceSig) return; traceSig = sig;
   const den = $('traceDensity'); den.textContent = '';
   const count = types => tr.filter(e => types.includes(e.type)).length, asks = count(['gate.requested']);
-  { const sp = $('traceSpark'), n = 12, bs = Array.from({length: n}, () => ({n: 0, q: false})); sp.textContent = '';
+  // The spark's bars are made once and updated in place, so a press on the Trace button is never on a removed node.
+  { const sp = $('traceSpark'), n = 12, bs = Array.from({length: n}, () => ({n: 0, q: false}));
+    while (sp.children.length < n) sp.appendChild(html('i'));
     tr.forEach(e => { const b2 = bs[clamp(Math.floor((e.t - t0) / span * n), 0, n - 1)]; b2.n++; if (e.type === 'gate.requested') b2.q = true; });
-    const mx = Math.max(1, ...bs.map(b2 => b2.n)); bs.forEach(b2 => { const i = html('i', b2.q ? 'q' : null); i.style.height = (b2.n ? 3 + 10 * Math.sqrt(b2.n / mx) : 2) + 'px'; sp.appendChild(i); }); }
+    const mx = Math.max(1, ...bs.map(b2 => b2.n)); bs.forEach((b2, k) => { const i = sp.children[k]; i.classList.toggle('q', b2.q); i.style.height = (b2.n ? 3 + 10 * Math.sqrt(b2.n / mx) : 2) + 'px'; }); }
   const skipped = $('traceSkipped');
   skipped.hidden = !c.skippedEvents;
   if (c.skippedEvents) skipped.textContent = plural(c.skippedEvents, 'unrecognized line') + ' skipped during import.';
@@ -5345,7 +5139,13 @@ function requestConfirmation(c, q, fromQueue = false) {
     const toggle = html('summary', null, 'Request evidence');
     toggle.append(html('small', 'disclosure-preview', [cap(GATE_NAME[q.gate]), hm(q.t)].join(' · ')));
     evidence.append(toggle, refs);
-    pop.append(lead, foot, evidence);
+    pop.append(lead, evidence);
+    // The approval dialog draws the decision in its own footer (ui/src/islands/approval-dialog.tsx). A link
+    // beside it leaves the dialog for its Project first, as the reference links in the card do.
+    const leave = (label, run) => ({label, onOpen: () => { priorityApproval.close(); atlasOpenProject(c.key); run(); }});
+    pop.decision = {hold: no.textContent, allow: yes.textContent, enabled: ok, note: !ok && c.recorded ? 'Recorded. Decisions are closed.' : '',
+      link: !ok ? c.recorded ? null : leave('Go live to decide', goLive) : q.limit ? leave('Edit the brief', () => { setNeeds(false); openNew(q.mission); }) : null,
+      onHold: () => decide('held'), onAllow: () => decide('allowed_once')};
   } else pop.append(lead, refs, foot);
   if (ok) {
     const other = html('div', 'request-other');
@@ -5398,8 +5198,7 @@ function drawNeeds() {
   $('stream').hidden = $('comp').hidden = railTab !== 'chat';            // one panel at a time: the conversation, what is waiting on you, or the familiars
   $('fams').hidden = railTab !== 'fams'; $('castPane').hidden = railTab !== 'project';
 
-  [['chat', 'tabChat'], ['needs', 'tabNeeds'], ['project', 'tabProject'], ['fams', 'tabFams']].forEach(([t, id]) => { $(id).setAttribute('aria-selected', String(railTab === t)); $(id).tabIndex = railTab === t ? 0 : -1; });
-  $('tabNeedsN').textContent = open.length ? String(open.length) : ''; $('tabNeeds').classList.toggle('q', open.length > 0);
+  window.CovenPsycheRail.draw({tab: railTab, inbox: open.length});          // the island draws the tab row
   placeCard();
   if (!needsOpen) return;
   if (!open.length) { const none = html('div', 'n-none'); none.innerHTML = ICON.check; none.append(html('b', null, 'Inbox clear'), html('span', null, `Requests from the gates of ${active} appear here.`)); box.appendChild(none); return; }
@@ -5430,7 +5229,7 @@ function drawNeeds() {
   box.appendChild(list);
 }
 // Needs you is a tab of the side rail, behind the conversation. Opening it docks the rail so it has the full height.
-const TABS = ['chat', 'needs', 'project', 'fams'], TAB_ID = {chat: 'tabChat', needs: 'tabNeeds', project: 'tabProject', fams: 'tabFams'};
+const TAB_ID = {chat: 'tabChat', needs: 'tabNeeds', project: 'tabProject', fams: 'tabFams'};
 function setTab(tab, focus, stay) {
   railTab = tab; needsOpen = tab === 'needs'; if (!needsOpen) cur().expanded.clear();
   if (tab !== 'chat' && (psy.mode === 'closed' || (!stay && psy.mode !== 'dock'))) setMode('dock');          // on a narrow screen this becomes the chat window
@@ -5443,17 +5242,13 @@ function syncReviewEntry(coven, count) {
   const btn = $('needBtn');
   const label = 'Inbox', target = coven ? 'reviewQueue' : 'notif';
   const name = label + ', ' + plural(count, 'pending request');
-  if (btn.getAttribute('aria-label') !== name) {
-    btn.setAttribute('aria-label', name); btn.title = name;
-    $('needIc').innerHTML = ICON.inbox;
-    $('needTxt').replaceChildren(html('span', 'w', label));
-    if (count || coven) $('needTxt').appendChild(html('b', null, String(count)));
-  }
-  btn.classList.toggle('none', !count);
+  if (btn.getAttribute('aria-label') !== name) { btn.setAttribute('aria-label', name); btn.title = name; }
+  window.CovenWorkspaceHeader.inbox(count, coven);          // the island draws the count
   btn.hidden = count > 0;
   priorityApproval.sync(coven, count);
+  projectEvidence?.update();                                // the status bar drops what the alert now says
   btn.setAttribute('aria-controls', target);
-  btn.setAttribute('aria-pressed', String(coven ? $('reviewQueue').open : needsOpen));
+  btn.setAttribute('aria-pressed', String(coven ? !!$('reviewQueue') : needsOpen));
 }
 const reviewQueue = window.mountReviewQueue({
   html, plural, icons: ICON,
@@ -5508,12 +5303,22 @@ const reviewQueue = window.mountReviewQueue({
   }
 });
 const priorityApproval = window.mountPriorityApproval({
-  html,
   next: coven => window.CovenReviewQueue.priority(projects, coven ? null : active),
   current: key => projects[key],
   confirmation: (project, request) => requestConfirmation(project, request, 'priority'),
   decisionState: (project, request) => [canAct(project), requestCap(project.world, request)],
-  familiarName: key => fam(key).name,
+  // What the dialog's Mission and Requesting familiar links say, and their hover cards.
+  subjects: (project, request) => {
+    const w = project.world, M = w.missions.get(request.mission), k = request.fam, f = k && fam(k), lead = M?.seats[0];
+    const seats = k ? [...w.missions.values()].filter(m => m.seats.includes(k)).length : 0;
+    return {
+      mission: {name: M?.name || request.mission, card: M ? {kind: 'mission', name: M.name, state: M.ownerState ?? SEAL_STATE[sealOf(w, M).state][0],
+        lead: lead ? fam(lead).name : '', leadAvatar: lead ? avatar(lead) : '', agents: countOf(w, a => a.mission === M.id),
+        requests: openAsks(w).filter(q => q.mission === M.id).length} : undefined},
+      familiar: {name: f ? f.name : '', card: f ? {kind: 'familiar', name: f.name, avatar: avatar(k), roles: (f.roles || [f.role]).join(' · '),
+        seats: seats ? plural(seats, 'council') + ' · ' + plural(countOf(w, a => a.fam === k), 'agent') : 'Not seated here'} : undefined}
+    };
+  },
   openSubject: (key, mission, familiar) => { priorityApproval.close(); atlasOpenProject(key); select(mission, familiar); },
   openInbox: () => $('needBtn').click()
 });
@@ -5521,8 +5326,7 @@ $('needBtn').addEventListener('click', () => {
   if (atlasScope === 'coven') reviewQueue.open();
   else setNeeds(!needsOpen || psy.mode === 'closed');
 });
-TABS.forEach(t => $(TAB_ID[t]).addEventListener('click', () => setTab(t, false, true)));        // a floating window stays floating
-document.querySelector('.p-tabs').addEventListener('keydown', ev => { const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return; ev.preventDefault(); setTab(TABS[(TABS.indexOf(railTab) + d + TABS.length) % TABS.length], true, true); });
+window.CovenPsycheRail.onTab(tab => setTab(tab, false, true));        // a press or an arrow key on the tab row; a floating window stays floating
 // ------------------------------------------------------------ familiars: who Psyche coordinates, what each is for, how each is drawn
 const famsOpen = new Set(), famSec = {}; let famTry = '';
 const saveFams = () => { const o = {}; Object.keys(FAM_DEF).forEach(k => { o[k] = {roles: FAM[k].roles, sym: FAM[k].sym, color: FAM[k].color}; }); store.set('coven-compass-fams', o); };
@@ -5887,7 +5691,6 @@ $('comp').addEventListener('submit', ev => {
 // who a message is for. Named agents, then everyone if it says so, then named familiars, then what is selected or named;
 // with no one named, whoever's role the words match; failing that, the lead of every council.
 const cast = {on: false};
-$('comp').querySelector('.field').prepend($('route'));         // the route is the top strip of the composer's one field
 function routeOf(c, text, force) {
   const w = c.world, l = String(text).toLowerCase(), ms = [...w.missions.values()], T = [];
   const add = (m, k, agent) => { if (!T.some(x => x.mission === m && x.familiar === k && x.agent === agent)) T.push(agent ? {mission: m, familiar: k, agent} : {mission: m, familiar: k}); };
@@ -6265,18 +6068,23 @@ function closeNew() {
   const trigger = (returnToBrief && $('inspect').querySelector('[data-focus="edit-brief"]')) || $('emptyNew');
   if (trigger && !trigger.closest('[hidden],[inert]') && !trigger.disabled) trigger.focus({preventScroll: true});
 }
+// The expanded editor is an island (ui/src/islands/mission-editor.tsx): a shadcn Dialog around this page's form.
+// Its state hangs off this function, so a draw that runs before this line still finds it.
+function missionEditorIsland() {
+  return missionEditorIsland.island ||= {
+    model: {open: false, form: null, onDismiss: () => dismissMissionEditor()},
+    render: window.CompassUI.missionEditor($('missionEditorHost')),
+  };
+}
 // Reparent the existing form so the summary and the modal share a single draft.
 function syncMissionEditor() {
-  const dialog = $('missionEditor'), form = $('empty');
+  const editor = missionEditorIsland(), form = $('empty');
   const expanded = !form.hidden && !$('nmBrief').hidden;
-  if (expanded === dialog.open) return;
-  if (expanded) {
-    dialog.appendChild(form);
-    dialog.showModal();
-  } else {
-    dialog.close();
-    dialog.after(form);
-  }
+  if (expanded === editor.model.open) return;
+  // The dialog takes the form in as it opens. The form goes back to the map before the dialog leaves the page.
+  if (!expanded) $('missionEditorHost').after(form);
+  editor.model.open = expanded; editor.model.form = expanded ? form : null;
+  editor.render(editor.model);
   window.CovenMobileUI?.sync();
   if (!form.hidden) {
     const target = expanded && !nm.edit && !$('nmName').value.trim() ? $('nmName') : $('nmCustomize');
@@ -6284,12 +6092,11 @@ function syncMissionEditor() {
     if (expanded) target.scrollIntoView({block: 'nearest'});
   }
 }
-$('missionEditor').addEventListener('cancel', ev => {
-  ev.preventDefault();
+// Escape or a press on the editor's backdrop.
+function dismissMissionEditor() {
   if (composingText.has(document.activeElement)) return;
   if (nm.edit) closeNew(); else setBriefExpanded(false);
-});
-$('missionEditor').addEventListener('click', ev => ev.stopPropagation());
+}
 function setBriefExpanded(expanded) {
   $('nmBrief').hidden = !expanded;
   $('nmPreview').hidden = expanded;
@@ -6526,43 +6333,29 @@ function closeWheel() { if ($('cpModal').hidden) return; $('cpModal').hidden = t
     if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); } else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); } });
 }
 // ------------------------------------------------------------ the key: one dialog, a compartment for each kind of meaning
-const keyTabs = [...$('keyModal').querySelectorAll('[role="tab"]')];
-function showKeyTopic(tab) {
-  for (const item of keyTabs) {
-    const active = item === tab;
-    item.setAttribute('aria-selected', String(active));
-    item.tabIndex = active ? 0 : -1;
-    $(item.getAttribute('aria-controls')).hidden = !active;
-  }
-  $('keyModal').querySelector('.key-reader').scrollTop = 0;
-}
-keyTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => showKeyTopic(tab));
-  tab.addEventListener('keydown', ev => {
-    const dest = {Home: 0, End: keyTabs.length - 1, ArrowLeft: (index + keyTabs.length - 1) % keyTabs.length, ArrowRight: (index + 1) % keyTabs.length}[ev.key];
-    if (dest === undefined) return;
-    ev.preventDefault(); ev.stopPropagation();
-    showKeyTopic(keyTabs[dest]); keyTabs[dest].focus();
-  });
-});
+// The dialog is an island (ui/src/islands/map-key.tsx). This keeps when it opens, its topic, where focus goes and
+// the drawings that come from the simulation: the sample seals and the familiars.
+const keyModel = {open: false, topic: 'map', icon: '', seal: '', familiars: [], states: [],
+  smaller: {label: 'Smaller text', disabled: false}, larger: {label: 'Larger text', disabled: false},
+  onTopic: topic => { keyModel.topic = topic; drawKey(); }, onSmaller: () => setFs(fsz - .05), onLarger: () => setFs(fsz + .05), onClose: () => closeKey()};
+const renderKey = window.CompassUI.mapKey($('mapKeyHost'));
+function drawKey() { renderKey(keyModel); }
 function openKey() {
   document.querySelectorAll('details.pill[open]').forEach(d => d.open = false);
-  const dots = $('kzDots'), fams = $('kzFams'); dots.textContent = fams.textContent = '';
-  Object.keys(FAM).forEach(k => { const f = FAM[k], d = html('i', 'kd'), r = html('span', 'kz-f'); d.style.setProperty('--hue', f.hue); dots.appendChild(d);
-    r.style.setProperty('--hue', f.hue); r.innerHTML = avatar(k); r.append(html('b', null, f.name), html('span', null, (f.roles || [f.role]).join(', '))); fams.appendChild(r); });
-  { const demo = (state, o) => { const ks = Object.keys(FAM).slice(0, 3), sh = [.45, .33, .22]; let a = -90; return Object.assign({state, burn: .4, warn: false, wedges: ks.map((k, i) => { const x = {k, share: sh[i], progress: state === 'sealed' ? 1 : state === 'planned' ? 0 : [0.7, 0.45, 0.2][i], a0: a, a1: a + sh[i] * 360, live: state === 'active' ? 1 : 0, blocked: state === 'stalled' && i === 1, asking: state === 'needsYou' && i === 1, lead: !i}; a = x.a1; return x; })}, o || {}); };
-    $('kzSealMark').innerHTML = sealSvg(demo('active'), 34); const box = $('kzStates'); box.textContent = '';
-    Object.keys(SEAL_STATE).forEach(st => { const r = html('div', 'kz-st'); r.innerHTML = sealSvg(demo(st, {warn: st === 'broken'}), 26); r.append(html('b', null, SEAL_STATE[st][0]), html('span', null, SEAL_STATE[st][1])); box.appendChild(r); }); }
-  $('keyIc').innerHTML = $('keyBtn').innerHTML; $('keyModal').hidden = false; $('keyBtn').setAttribute('aria-expanded', 'true'); showKeyTopic(keyTabs[0]); keyTabs[0].focus();
+  const demo = (state, o) => { const ks = Object.keys(FAM).slice(0, 3), sh = [.45, .33, .22]; let a = -90; return Object.assign({state, burn: .4, warn: false, wedges: ks.map((k, i) => { const x = {k, share: sh[i], progress: state === 'sealed' ? 1 : state === 'planned' ? 0 : [0.7, 0.45, 0.2][i], a0: a, a1: a + sh[i] * 360, live: state === 'active' ? 1 : 0, blocked: state === 'stalled' && i === 1, asking: state === 'needsYou' && i === 1, lead: !i}; a = x.a1; return x; })}, o || {}); };
+  keyModel.familiars = Object.keys(FAM).map(k => ({name: FAM[k].name, roles: (FAM[k].roles || [FAM[k].role]).join(', '), hue: FAM[k].hue, avatar: avatar(k)}));
+  keyModel.seal = sealSvg(demo('active'), 34);
+  keyModel.states = Object.keys(SEAL_STATE).map(st => ({seal: sealSvg(demo(st, {warn: st === 'broken'}), 26), name: SEAL_STATE[st][0], note: SEAL_STATE[st][1]}));
+  keyModel.icon = $('keyBtn').innerHTML; keyModel.topic = 'map'; keyModel.open = true;
+  drawKey(); window.CovenMobileUI?.sync();
+  $('keyBtn').setAttribute('aria-expanded', 'true'); $('key-tab-map').focus();
 }
-function closeKey() { $('keyModal').hidden = true; $('keyBtn').setAttribute('aria-expanded', 'false'); (document.body.dataset.atlasScope === 'coven' ? $('atlasBrowse') : $('workspaceTools').open ? $('keyBtn') : $('workspaceTools').firstElementChild).focus(); }
+function closeKey() {
+  if (!keyModel.open) return;
+  keyModel.open = false; drawKey(); window.CovenMobileUI?.sync();
+  $('keyBtn').setAttribute('aria-expanded', 'false'); (document.body.dataset.atlasScope === 'coven' ? $('atlasBrowse') : $('workspaceTools').open ? $('keyBtn') : $('workspaceTools').firstElementChild).focus();
+}
 $('keyBtn').addEventListener('click', ev => { ev.stopPropagation(); openKey(); });
-$('keyX').addEventListener('click', closeKey); $('keyBg').addEventListener('click', closeKey);
-$('keyModal').addEventListener('click', ev => ev.stopPropagation());
-$('keyModal').addEventListener('keydown', ev => {      // focus stays inside the dialog while it is open
-  if (ev.defaultPrevented || ev.key !== 'Tab') return; const f = [...$('keyModal').querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(el => el.tabIndex >= 0 && el.getClientRects().length), i = f.indexOf(document.activeElement);
-  if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); } else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
-});
 // ------------------------------------------------------------ projects: a project is a name, a repository and a folder on this machine
 // The daemon starts every session from a project root: a real folder, made canonical, that the work has to stay inside.
 // So a project is that folder, the repository checked out in it, and a name to call it by. Only their shape can be checked here.
@@ -6928,23 +6721,26 @@ mountInspectorResize();
 // ------------------------------------------------------------ Psyche window: bubble, floating chat (resizable), docked panel (resizable)
 const psy = {mode: 'closed', openMode: 'dock', launcher: 'rail', w: 400, fw: 400, fh: 640};
 const savePsy = () => store.set('coven-compass-psyche', {...psy});
+let psycheOpener = null;                                      // the header's rail toggle, while Psyche is open from it
 function setMode(mode, focus) {
   psy.mode = mode;
   if (mode === 'closed' && railTab !== 'chat') { railTab = 'chat'; needsOpen = false; cur().expanded.clear(); needsSig = ''; drawNeeds(); drawSummary(); }
-  const dock = $('dockBtn');
   $('app').classList.toggle('docked', mode === 'dock' && !narrow.matches);
   $('launcher').dataset.placement = psy.launcher;
   $('launcher').setAttribute('aria-expanded', String(mode !== 'closed'));
   $('psyche').hidden = mode === 'closed'; $('launcher').hidden = mode !== 'closed';
   if (window.CovenMobileUI) window.CovenMobileUI.sync();
-  dock.innerHTML = mode === 'dock' ? ICON.float : ICON.dock;
-  dock.setAttribute('aria-label', mode === 'dock' ? 'Float Psyche as a chat window' : 'Dock Psyche as a side panel');
-  dock.title = dock.getAttribute('aria-label');
+  window.CovenPsycheRail.draw({docked: (mode === 'closed' ? psy.openMode : mode) !== 'float'});          // the island draws the dock button
+  window.CovenWorkspaceHeader.psyche(mode !== 'closed');
   savePsy();
   if (focus) {
-    const target = mode === 'closed' ? $('launcher') : $('railBtn');
+    // Escape goes back to the header's rail toggle when that opened Psyche. The rail's own buttons collapse it
+    // to the launcher, which then has the keyboard.
+    const opener = focus === 'opener' && psycheOpener && psycheOpener.getClientRects().length ? psycheOpener : $('launcher');
+    const target = mode === 'closed' ? opener : $('railBtn');
     if (!target.closest('[inert]')) target.focus({preventScroll: true});
   }
+  if (mode === 'closed') psycheOpener = null;
   if (mode !== 'closed') { streamSig = ''; drawStream(); }
   kick();
 }
@@ -6964,6 +6760,12 @@ function closePsyche(placement) {
   setMode('closed', true);
 }
 $('railBtn').addEventListener('click', () => closePsyche('rail'));
+// The header's rail toggle: it opens Psyche as the launcher does, and closes it without moving the launcher.
+window.CovenWorkspaceHeader.onPsyche(() => {
+  if (psy.mode === 'closed') { $('launcher').click(); psycheOpener = $('atlasPsyche'); return; }
+  setMode('closed');
+  $('atlasPsyche').focus({preventScroll: true});
+});
 $('minBtn').addEventListener('click', () => closePsyche('corner'));
 $('dockBtn').addEventListener('click', () => {
   psy.openMode = psy.mode === 'dock' ? 'float' : 'dock';
@@ -7048,7 +6850,8 @@ function timelineUI() {
     }
     marks.replaceChildren(fragment);
   }
-  $('traceKind').textContent = !has ? 'empty' : c.recorded ? 'loaded' : live ? 'live' : 'replay'; plan.classList.toggle('live', live && has); plan.classList.toggle('map-running', has && (live || playing));
+  // Written only when it changes: WebKit drops a click whose pressed node is replaced before the release.
+  { const kind = !has ? 'empty' : c.recorded ? 'loaded' : live ? 'live' : 'replay'; if ($('traceKind').textContent !== kind) $('traceKind').textContent = kind; } plan.classList.toggle('live', live && has); plan.classList.toggle('map-running', has && (live || playing));
   { const sp = $('traceSpark'), cut = Math.ceil(p * sp.children.length); sp.classList.toggle('live', live && has); for (let i = 0; i < sp.children.length; i++) sp.children[i].classList.toggle('off', !has || (!live && i >= cut)); }
   const minutes = has ? Math.round((c.trace[c.trace.length - 1].t - c.trace[0].t) / 60000) : 0;
   $('traceInfo').textContent = has ? plural(c.trace.length, 'event') + ' · ' + (minutes ? minutes + ' min' : 'under 1 min') : '';
@@ -7080,22 +6883,24 @@ $('traceFile').addEventListener('change', ev => { const f = ev.target.files && e
 $('traceReset').addEventListener('click', () => { if (cur().ownerMission) return; const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; readerPin = null; enter(); atlasQueueFit(); atlasWriteRoute(true, true); });
 
 // ------------------------------------------------------------ wiring
-ICON.stop = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3" fill="currentColor"/></svg>'; $('stopIc').innerHTML = ICON.stop;
+// Stop and its confirmation are drawn by the workspace header island; what they do stays here.
+let stopOpen = false;
 function drawStop() {
-  const w = cur().world, b = $('stopBtn'), on = !!w.stopped, pop = $('stopPop');
-  b.hidden = !w.agents.size && !on; b.classList.toggle('on', on); b.disabled = !canAct(); $('stopTxt').textContent = on ? 'Stopped · Resume' : 'Stop';
-  b.setAttribute('aria-label', on ? `Stopped. Resume ${active}` : `Stop every agent in ${active}`); b.title = b.getAttribute('aria-label'); if (on || !canAct() || b.hidden) pop.hidden = true;
-  if (on) b.removeAttribute('aria-expanded'); else b.setAttribute('aria-expanded', String(!pop.hidden));
+  const w = cur().world, on = !!w.stopped, hidden = !w.agents.size && !on, disabled = !canAct();
+  if (on || disabled || hidden) stopOpen = false;
+  window.CovenWorkspaceHeader.stop({hidden, stopped: on, disabled, project: active, open: stopOpen});
   plan.classList.toggle('halted', on);
 }
-$('stopBtn').addEventListener('click', () => {
-  const c = cur(); if (!canAct()) return;
-  if (c.world.stopped) return emit(c, {type: 'project.resumed'});
-  const pop = $('stopPop'); pop.hidden = !pop.hidden; $('stopName').textContent = active; drawStop(); if (!pop.hidden) $('stopYes').focus();
+window.CovenWorkspaceHeader.onStop({
+  press() {
+    const c = cur(); if (!canAct()) return;
+    if (c.world.stopped) return emit(c, {type: 'project.resumed'});
+    stopOpen = !stopOpen; drawStop();
+  },
+  cancel() { stopOpen = false; drawStop(); $('stopBtn').focus(); },
+  confirm() { const c = cur(); stopOpen = false; if (canAct()) emit(c, {type: 'project.stopped'}); drawStop(); $('stopBtn').focus(); },
+  dismiss() { if (stopOpen) { stopOpen = false; drawStop(); } }         // Escape or a press outside
 });
-$('stopNo').addEventListener('click', () => { $('stopPop').hidden = true; drawStop(); $('stopBtn').focus(); });
-$('stopYes').addEventListener('click', () => { const c = cur(); $('stopPop').hidden = true; if (canAct()) emit(c, {type: 'project.stopped'}); drawStop(); $('stopBtn').focus(); });
-$('stopPop').addEventListener('click', ev => ev.stopPropagation());
 function refresh() {
   const focused = document.activeElement;
   const c = cur(), review = c.missionBrowserOrigin;
@@ -7110,7 +6915,7 @@ function refresh() {
     }
   }
   sync(); drawProject(); drawSummary(); drawCrumb(); drawStop(); syncLeads(); drawNeeds(); drawStream(); syncInspect(); drawLeadCard(); drawComposer(); drawWard(); timelineUI(); if (cur().pick) showPick(); kick(); if (window.CovenAtlas) window.CovenAtlas.update();
-  if ($('reviewQueue').open) reviewQueue.sync();
+  if ($('reviewQueue')) reviewQueue.sync();
   reader?.update();
   if (atlasNavigationReady && cur().navigationNotice) {
     if (window.CovenAtlas) window.CovenAtlas.announce(cur().navigationNotice);
@@ -7147,12 +6952,12 @@ let fsz = +store.get('coven-compass-fs') || 1;
 function setFs(v) {
   fsz = clamp(Math.round(v * 20) / 20, .85, 1.35);
   document.documentElement.style.setProperty('--fs', fsz);
-  $('fsDown').disabled = fsz <= .85; $('fsUp').disabled = fsz >= 1.35;
-  $('fsDown').setAttribute('aria-label', `Smaller text (now ${Math.round(fsz * 100)}%)`); $('fsUp').setAttribute('aria-label', `Larger text (now ${Math.round(fsz * 100)}%)`);
+  // The two steps are in the Map key (an island); it shows them from keyModel.
+  keyModel.smaller = {label: `Smaller text (now ${Math.round(fsz * 100)}%)`, disabled: fsz <= .85};
+  keyModel.larger = {label: `Larger text (now ${Math.round(fsz * 100)}%)`, disabled: fsz >= 1.35};
+  if (keyModel.open) drawKey();
   store.set('coven-compass-fs', fsz); atlasQueueFit(); kick();
 }
-$('fsDown').addEventListener('click', () => setFs(fsz - .05));
-$('fsUp').addEventListener('click', () => setFs(fsz + .05));
 setFs(fsz);
 // the timeline and the mission strip fold away together; missions stay reachable from the toolbar
 function setLean(v) {
@@ -8101,7 +7906,7 @@ if (window.CovenMobileUI) window.CovenMobileUI.mount({
     inspect: () => { if (cur().pick) clearPick(); else if (cur().fam) select(cur().sel, null, 'side'); else closeMissionDetails(); },
     psyche: () => setMode('closed'), empty: closeNew, projectForm: closeProjectForm,
     atlasMissionBrowser: () => window.CovenAtlas.closeMissions(true), atlasSidebar: () => window.CovenAtlas.dismissBrowse(),
-    keyModal: closeKey, cpModal: closeWheel,
+    cpModal: closeWheel,
   },
   fallbackFocus: () => atlasFocusSelection(true),
   onViewport: (next, previous) => {

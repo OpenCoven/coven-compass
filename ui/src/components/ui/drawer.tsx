@@ -9,6 +9,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
+import { usePortalContainer } from "@/lib/portal"
 
 function Drawer({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="drawer" {...props} />
@@ -19,7 +20,8 @@ function DrawerTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive
 }
 
 function DrawerPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="drawer-portal" {...props} />
+  const container = usePortalContainer()
+  return <DialogPrimitive.Portal data-slot="drawer-portal" container={container} {...props} />
 }
 
 function DrawerClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
@@ -70,8 +72,12 @@ function DrawerContent({
     const offset = Math.max(0, event.clientY - start.y)
     const velocity = offset / Math.max(1, event.timeStamp - start.t)
     if (panel.current) panel.current.style.transition = ""
-    if (offset > dismissDistance || (offset > 16 && velocity > dismissVelocity)) close.current?.click()
-    else move(0)
+    if (offset > dismissDistance || (offset > 16 && velocity > dismissVelocity)) {
+      close.current?.click()
+      // Closing can mean a step back inside the dialog (the review queue's open request). The panel then stays,
+      // so it returns to its place; a drawer that is closing keeps its offset and slides on from there.
+      requestAnimationFrame(() => { if (panel.current?.dataset.state === "open") move(0) })
+    } else move(0)
   }
 
   return (

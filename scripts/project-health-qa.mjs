@@ -45,7 +45,10 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       await trigger.focus();
       await trigger.press('Enter');
       await dialog.waitFor();
-      assert.ok(await dialog.evaluate(d => d.matches(':modal') && d.contains(document.activeElement)));
+      // The sheet is a shadcn Sheet (a Radix dialog), not a native <dialog>, so :modal no longer applies. Modal here
+      // means the same thing: focus is inside, and the page behind is hidden from assistive technology and takes no pointer.
+      assert.ok(await dialog.evaluate(d => d.getAttribute('role') === 'dialog' && d.contains(document.activeElement)
+        && !!document.getElementById('viewProjectEvidence').closest('[aria-hidden="true"]') && document.body.style.pointerEvents === 'none'));
       assert.ok(await dialog.evaluate(d => {
         const box=d.getBoundingClientRect();
         return d.scrollWidth<=d.clientWidth+1 && box.left>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1;

@@ -15,8 +15,10 @@
     return window.matchMedia ? window.matchMedia('(max-width: 1100px), (pointer: coarse)').matches : window.innerWidth <= 1100;
   }
 
+  // A native modal dialog, or an island dialog (a shadcn Dialog or Drawer in #compassPortals): both own focus and
+  // Escape while they are open, and neither may be made inert under a sheet.
   function openNativeDialog() {
-    return Array.from(document.querySelectorAll('dialog[open]')).find(function (el) { return el.isConnected && !el.hidden; }) || null;
+    return Array.from(document.querySelectorAll('dialog[open], #compassPortals [role="dialog"][data-state="open"]')).find(function (el) { return el.isConnected && !el.hidden; }) || null;
   }
 
   function visible(el) {
@@ -44,6 +46,12 @@
       return visible(el) && el.tabIndex >= 0 && el.getAttribute('aria-disabled') !== 'true' &&
         !(el.tagName === 'INPUT' && el.type === 'hidden') && el.getAttribute('contenteditable') !== 'false';
     });
+  }
+
+  // Whether nothing comes before controls[at] but controls around it (a tab row that is a Tab stop for its tabs).
+  function firstStop(controls, at) {
+    while (at > 0 && controls[at - 1].contains(controls[at])) at--;
+    return at === 0;
   }
 
   function focusInside(rec) {
@@ -243,8 +251,9 @@
       nativeOpen = !!openNativeDialog();
       syncAdaptiveChrome();
       records.forEach(function (rec) {
-        // A native modal owns its form until the editor returns it to the map.
-        if (!rec.el.closest('dialog[open]')) {
+        // A modal owns its form until the editor returns it to the map: a native dialog, or an island Dialog
+        // (the mission editor, ui/src/islands/mission-editor.tsx).
+        if (!rec.el.closest('dialog[open], [data-slot="dialog-content"]')) {
           if (mobile) portal(rec); else restorePortal(rec);
         }
         var open = rec.el.isConnected && !rec.el.hidden;
@@ -378,7 +387,7 @@
       var controls = focusable(rec), current = document.activeElement, at = controls.indexOf(current);
       if (!controls.length) {
         ev.preventDefault(); focus(surface(rec));
-      } else if (at < 0 || (ev.shiftKey && at === 0) || (!ev.shiftKey && at === controls.length - 1)) {
+      } else if (at < 0 || (ev.shiftKey && firstStop(controls, at)) || (!ev.shiftKey && at === controls.length - 1)) {
         ev.preventDefault(); focus(ev.shiftKey ? controls[controls.length - 1] : controls[0]);
       }
     }

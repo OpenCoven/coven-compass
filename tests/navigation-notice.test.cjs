@@ -82,13 +82,36 @@ function mountAtlas() {
   };
   document.body = new Element(document, 'body');
   const bar = new Element(document, 'div'); bar.id = 'workspaceBar'; document.body.append(bar);
-  const tools = new Element(document, 'details'); tools.id = 'workspaceTools'; bar.append(tools);
+  // The workspace header island draws these controls before atlas-ui.js binds them, in this order.
+  const header = new Element(document, 'header'); header.id = 'atlasHeader'; bar.append(header);
+  for (const [tag, id] of [['button', 'atlasBrowse'], ['button', 'atlasOverview'], ['button', 'atlasProject'], ['div', 'atlasViewSlot'], ['button', 'atlasMissions'], ['button', 'atlasLab']]) {
+    const control = new Element(document, tag); control.id = id; header.append(control);
+  }
+  const tools = new Element(document, 'details'); tools.id = 'workspaceTools'; header.append(tools);
   tools.append(new Element(document, 'summary'));
   const stage = new Element(document, 'div'); stage.id = 'stage'; document.body.append(stage);
   const window = new EventTarget();
   Object.assign(window, {matchMedia: () => ({matches: false})});
+  // The left rail islands draw these parts inside the two hosts before atlas-ui.js binds them.
+  const rail = parts => host => {
+    for (const [tag, id, role] of parts) {
+      const part = new Element(document, tag); part.id = id; if (role) part.setAttribute('role', role); host.append(part);
+    }
+    return () => {};
+  };
+  window.CompassUI = {
+    projectsRail: rail([['button', 'atlasLayoutBack'], ['h2', 'atlasProjectsTitle'], ['span', 'atlasProjectBadge'], ['button', 'atlasBrowseClose'],
+      ['p', 'atlasProjectCount', 'status'], ['div', 'atlasProjectDirectory'], ['input', 'atlasProjectSearch'], ['button', 'atlasProjectClear'],
+      ['p', 'atlasProjectEmpty'], ['ul', 'atlasProjects'], ['button', 'atlasNewProject'], ['section', 'atlasLayoutPage'], ['strong', 'atlasLayoutSize'],
+      ['span', 'atlasSampleCount'], ['div', 'atlasLayoutPresets', 'group'], ['form', 'atlasLayoutCustom'], ['input', 'atlasCustomCount'],
+      ['small', 'atlasCountMinimum'], ['button', 'atlasResetLayout'], ['p', 'atlasLayoutStatus', 'status'], ['div', 'atlasProjectTools'],
+      ['button', 'atlasOpenCapture'], ['button', 'atlasOpenLayout'], ['button', 'atlasLegend']]),
+    missionsRail: rail([['h2', 'atlasMissionsTitle'], ['button', 'atlasMissionCreate'], ['button', 'atlasMissionClose'], ['input', 'atlasMissionSearch'],
+      ['select', 'atlasMissionProject'], ['select', 'atlasMissionState'], ['p', 'atlasMissionCreateHint', 'status'], ['p', 'atlasMissionCount', 'status'],
+      ['button', 'atlasMissionReset'], ['p', 'atlasMissionEmpty'], ['ul', 'atlasMissionList', 'group']]),
+  };
   const context = vm.createContext({
-    window, document, history: {state: null},
+    window, document, history: {state: null}, navigator: {platform: ''},
     setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, {fn, ms}); return id; },
     clearTimeout: id => { timers.delete(id); },
   });

@@ -1,6 +1,8 @@
 (function () {
   'use strict';
-  var api, lastSignature = '', projectNodes = new Map(), searchMissionNodes = new Map(), familiarNodes = new Map(), missionNodes = new Map();
+  var api, lastSignature = '', familiarNodes = new Map();
+  // The left rail's two lists are drawn by islands (ui/src/islands/left-rail.tsx) from these rows.
+  var drawProjects, drawMissions, projectRows = [], projectsDrawn = '', missionsDrawn = '';
   var browseOrigin;
   var missionBrowserUsed = false, missionQuery = '', missionProject = '', missionState = '', missionScroll = 0, sheetScroll = 0, projectQuery = '';
   var $ = function (id) { return document.getElementById(id); };
@@ -15,9 +17,35 @@
     b.type = 'button'; if (id) b.id = id;
     b.addEventListener('click', fn); return b;
   }
+  var SHIELDED = ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchend', 'keydown'];
   function shield(el) {
-    ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchend', 'keydown'].forEach(function (type) {
+    SHIELDED.forEach(function (type) {
       el.addEventListener(type, function (ev) { ev.stopPropagation(); });
+    });
+  }
+  // The same shield for some controls of a React island. It listens on the island's host, where React
+  // listens too, so the island still sees the event and nothing above the host does.
+  function shieldWithin(host, parts) {
+    SHIELDED.forEach(function (type) {
+      host.addEventListener(type, function (ev) {
+        if (parts.some(function (part) { return part.contains(ev.target); })) ev.stopPropagation();
+      });
+    });
+  }
+  // Draw an island's list and keep the keyboard's place in it: a focused row that the new list drops
+  // hands focus to the search field, and one that only moved keeps it.
+  function drawList(draw, model, drawn, list, search, open) {
+    var next = JSON.stringify(model);
+    if (next === drawn) return drawn;
+    var focused = list.contains(document.activeElement) && document.activeElement;
+    draw(model);
+    if (focused && !focused.isConnected) { if (open) search.focus({ preventScroll: true }); }
+    else if (focused && focused !== document.activeElement) focused.focus({ preventScroll: true });
+    return next;
+  }
+  function listedRow(list, kind, project, id) {
+    return Array.prototype.find.call($(list).querySelectorAll(kind), function (row) {
+      return row.dataset.project === project && row.dataset.mission === String(id);
     });
   }
   function bindResultKeys(drawer, search, list, close) {
@@ -76,12 +104,10 @@
     }
     window.addEventListener('popstate', sync);
     if (history.state && history.state.projectCapture) requestAnimationFrame(sync);
-    var opener = button('atlasOpenCapture', 'Open Project capture', function () {
+    $('atlasOpenCapture').addEventListener('click', function () {
       history.pushState(Object.assign({}, history.state, {projectCapture: true}), '');
       sync();
     });
-    opener.setAttribute('aria-haspopup', 'dialog');
-    return opener;
   }
   function closeBrowse(restoreFocus) {
     var drawer = $('atlasSidebar');
@@ -145,7 +171,9 @@
     var hadFocus = notice.contains(document.activeElement);
     notice.hidden = true;
     if (hadFocus) {
-      var next = Array.prototype.find.call(document.querySelectorAll('#atlasHeader button'), function (b) { return b.getClientRects().length; });
+      // The scope switch when it is showing, else the first header control that is.
+      var next = [$('atlasOverview'), $('atlasProject')].concat(Array.prototype.slice.call(document.querySelectorAll('#atlasHeader button')))
+        .find(function (b) { return b && b.getClientRects().length; });
       if (next) next.focus({ preventScroll: true });
     }
   }
@@ -201,7 +229,7 @@
     $('atlasMissionList').scrollTop = missionScroll;
     drawer.scrollTop = sheetScroll;
     var selected = restoreSelection && drawer.querySelector('.atlas-mission-row[aria-current="true"]:not([hidden])');
-    var returnRow = returnMission && missionNodes.get(JSON.stringify([returnMission.project, returnMission.id]));
+    var returnRow = returnMission && listedRow('atlasMissionList', '.atlas-mission-row', returnMission.project, returnMission.id);
     (returnRow && drawer.contains(returnRow) && !returnRow.hidden ? returnRow : selected || $('atlasMissionSearch')).focus({ preventScroll: true });
   }
   function currentFilters() {
@@ -222,14 +250,20 @@
   function updateMissions(s) {
     var filter = $('atlasMissionProject'), items = s.missionItems || [];
     if (!filter) return;
-    var keys = JSON.stringify(s.projects.map(function (p) { return p.key; }));
-    if (filter.dataset.keys !== keys) {
-      filter.dataset.keys = keys;
-      filter.textContent = '';
-      var all = node('option', '', 'All Projects'); all.value = ''; filter.append(all);
-      s.projects.forEach(function (p) { var option = node('option', '', p.key); option.value = p.key; filter.append(option); });
-      if (missionProject && !s.projects.some(function (p) { return p.key === missionProject; })) missionProject = '';
-    }
+    if (missionProject && !s.projects.some(function (p) { return p.key === missionProject; })) missionProject = '';
+    var matches = missionMatcher(currentFilters()), shown = 0, scoped = 0;
+    var rows = items.map(function (m) {
+      if (!missionProject || missionProject === m.project) scoped++;
+      var match = matches(m); if (match) shown++;
+      var requests = m.needs ? m.needs + (m.needs === 1 ? ' pending request' : ' pending requests') : '';
+      var agentLabel = m.agents == null ? '' : m.agents + (m.agents === 1 ? ' agent' : ' agents');
+      return {project: m.project, id: String(m.id), name: m.name, hidden: !match, state: m.state, stateLabel: m.stateLabel,
+        stateHidden: m.state === 'needsYou' && m.needs > 0, current: s.active === m.project && s.missionId === m.id,
+        label: m.name + ', ' + m.project + ', ' + m.stateLabel + (agentLabel ? ', ' + agentLabel : '') + (requests ? ', ' + requests : '') + (m.requestPreview ? '. ' + m.requestPreview : '') + '. Open mission details',
+        projectHidden: !!missionProject, stats: [agentLabel, m.council].filter(Boolean).join(' · '), pending: requests, preview: m.requestPreview || '', seal: m.seal};
+    });
+    missionsDrawn = drawList(drawMissions, {missions: rows, projects: s.projects.map(function (p) { return p.key; })}, missionsDrawn,
+      $('atlasMissionList'), $('atlasMissionSearch'), !$('atlasMissionBrowser').hidden);
     filter.value = missionProject;
     var add = $('atlasMissionCreate'), hint = $('atlasMissionCreateHint');
     var reason = missionProject && api.missionCreationHint(missionProject);
@@ -240,64 +274,6 @@
       hint.hidden = !reason;
     }
     $('atlasMissionState').value = missionState;
-    var matches = missionMatcher(currentFilters()), shown = 0, scoped = 0, present = new Set();
-    var list = $('atlasMissionList');
-    items.forEach(function (m, index) {
-      var key = JSON.stringify([m.project, m.id]), row = missionNodes.get(key);
-      present.add(key);
-      if (!row) {
-        row = button('', '', function () {
-          closeMissions(false);
-          var filters = currentFilters();
-          var order = matchingMissions(api.snapshot('review').missionItems, filters);
-          if (!api.openMission(m.project, m.id, 'side', {filters: filters, order: order})) {
-            announce('That mission is no longer available. Choose another mission.');
-            openMissions(false);
-          }
-        }, 'atlas-mission-row');
-        row.dataset.project = m.project; row.dataset.mission = m.id;
-        var emblem = node('span', 'atlas-mission-seal'); emblem.setAttribute('aria-hidden', 'true');
-        var copy = node('span', 'atlas-mission-copy');
-        var heading = node('span', 'atlas-mission-heading');
-        heading.append(node('b', 'atlas-mission-title'), node('span', 'atlas-mission-meta'), node('span', 'atlas-pending'));
-        copy.append(heading, node('span', 'atlas-mission-project'), node('span', 'atlas-mission-stats'), node('span', 'atlas-request-preview'));
-        row.append(emblem, copy);
-        $('atlasMissionList').append(row); missionNodes.set(key, row);
-      }
-      if (list.children[index] !== row) list.insertBefore(row, list.children[index] || null);
-      if (!missionProject || missionProject === m.project) scoped++;
-      var match = matches(m);
-      row.hidden = !match; if (match) shown++;
-      row.dataset.state = m.state;
-      row.setAttribute('aria-current', String(s.active === m.project && s.missionId === m.id));
-      var requests = m.needs ? m.needs + (m.needs === 1 ? ' pending request' : ' pending requests') : '';
-      var preview = row.querySelector('.atlas-request-preview');
-      preview.textContent = m.requestPreview || '';
-      preview.hidden = !m.requestPreview;
-      var agentLabel = m.agents == null ? '' : m.agents + (m.agents === 1 ? ' agent' : ' agents');
-      row.setAttribute('aria-label', m.name + ', ' + m.project + ', ' + m.stateLabel + (agentLabel ? ', ' + agentLabel : '') + (requests ? ', ' + requests : '') + (m.requestPreview ? '. ' + m.requestPreview : '') + '. Open mission details');
-      api.setMissionName(row.querySelector('.atlas-mission-title'), m.name);
-      var projectName = row.querySelector('.atlas-mission-project');
-      projectName.textContent = m.project; projectName.hidden = !!missionProject;
-      var state = row.querySelector('.atlas-mission-meta');
-      state.textContent = m.stateLabel;
-      state.hidden = m.state === 'needsYou' && m.needs > 0;
-      var stats = row.querySelector('.atlas-mission-stats');
-      stats.textContent = [agentLabel, m.council].filter(Boolean).join(' · ');
-      stats.hidden = !stats.textContent;
-      var pending = row.querySelector('.atlas-pending');
-      pending.hidden = !m.needs;
-      pending.textContent = requests;
-      var emblem = row.querySelector('.atlas-mission-seal');
-      if (emblem.dataset.seal !== m.seal) { emblem.dataset.seal = m.seal; emblem.innerHTML = m.seal; }
-    });
-    missionNodes.forEach(function (row, key) {
-      if (!present.has(key)) {
-        var focused = row.contains(document.activeElement);
-        row.remove(); missionNodes.delete(key);
-        if (focused && !$('atlasMissionBrowser').hidden) $('atlasMissionSearch').focus({ preventScroll: true });
-      }
-    });
     var count = (missionQuery.trim() || missionState ? shown + ' of ' + scoped : scoped) + (scoped === 1 ? ' mission' : ' missions') + (missionProject ? ' in ' + missionProject : ' across all Projects');
     if ($('atlasMissionCount').textContent !== count) $('atlasMissionCount').textContent = count;
     var empty = $('atlasMissionEmpty');
@@ -317,43 +293,16 @@
   }
   function filterProjects() {
     var needle = projectQuery.trim().toLocaleLowerCase(), count = 0;
-    projectNodes.forEach(function (row, key) {
-      row.hidden = !key.toLocaleLowerCase().includes(needle);
-      if (!row.hidden) count++;
-      var preview = row.querySelector('.atlas-project-preview-names');
-      preview.hidden = !preview.dataset.summary;
-      api.setMissionName(preview, preview.dataset.summary || '');
+    var rows = projectRows.map(function (row) {
+      var hidden = !row.key.toLocaleLowerCase().includes(needle);
+      if (!hidden) count++;
+      return Object.assign({}, row, {hidden: hidden});
     });
-    var list = $('atlasProjects');
     var matches = needle && !$('atlasSidebar').hidden ? api.directoryMissions(projectQuery) : [];
-    var ordered = new Map();
-    for (var mission of matches) {
-      var key = JSON.stringify([mission.project, mission.id]);
-      var row = searchMissionNodes.get(key);
-      if (!row) {
-        row = button('', '', openDirectoryMission, 'atlas-project atlas-search-mission');
-        row.dataset.project = mission.project; row.dataset.mission = mission.id;
-        row.append(node('b', 'atlas-search-title'), node('span', 'atlas-search-parent'));
-        searchMissionNodes.set(key, row); list.append(row);
-      }
-      ordered.set(key, row);
-      api.setMissionName(row.firstChild, mission.name);
-      var parent = 'Mission · ' + mission.project;
-      if (row.lastChild.textContent !== parent) row.lastChild.textContent = parent;
-    }
-    searchMissionNodes.forEach(function (row, key) {
-      if (ordered.has(key)) return;
-      if (row === document.activeElement) $('atlasProjectSearch').focus();
-      row.remove(); searchMissionNodes.delete(key);
-    });
-    // Narrowing and then broadening the query must restore model order even when rows were retained.
-    var focusedRow = list.contains(document.activeElement) && document.activeElement;
-    var nextRow = null;
-    for (var resultRow of Array.from(ordered.values()).reverse()) {
-      if (resultRow.nextElementSibling !== nextRow) list.insertBefore(resultRow, nextRow);
-      nextRow = resultRow;
-    }
-    if (focusedRow && focusedRow !== document.activeElement) focusedRow.focus({preventScroll: true});
+    // Projects keep model order and matching missions follow them, however the query narrowed or broadened.
+    projectsDrawn = drawList(drawProjects, {projects: rows, results: matches.map(function (mission) {
+      return {project: mission.project, id: String(mission.id), name: mission.name};
+    })}, projectsDrawn, $('atlasProjects'), $('atlasProjectSearch'), true);
     if ($('atlasLayoutPage').hidden) $('atlasProjectsTitle').textContent = needle ? 'Search results' : 'Projects';
     var total = count + matches.length;
     var result = needle ? count + (count === 1 ? ' Project' : ' Projects') + ' · ' + matches.length + (matches.length === 1 ? ' mission' : ' missions') : count + (count === 1 ? ' Project' : ' Projects');
@@ -362,16 +311,10 @@
     $('atlasProjectClear').hidden = !projectQuery;
     $('atlasProjectEmpty').hidden = total > 0;
   }
-  var projectIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5v15h6v-5a3 3 0 0 1 6 0v5h6V5h-4v4h-3V5h-4v4H7V5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-  function headerAction(control, label, drawing) {
-    control.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + drawing + '</svg>';
-    control.append(node('span', '', label));
-    return control;
-  }
-  function openDirectoryMission(ev) {
-    var row = ev.currentTarget;
+  function directoryResults() { return $('atlasProjects').closest('.atlas-directory-results'); }
+  function openDirectoryMission(row) {
     var origin = {query: projectQuery, project: row.dataset.project, id: row.dataset.mission,
-      scroll: $('atlasProjects').parentElement.scrollTop, sheetScroll: $('atlasSidebar').scrollTop};
+      scroll: directoryResults().scrollTop, sheetScroll: $('atlasSidebar').scrollTop};
     closeBrowse(false);
     var order = api.directoryMissions(origin.query);
     if (!api.openMission(origin.project, origin.id, 'side', {directory: origin, order: order})) {
@@ -383,9 +326,9 @@
     projectQuery = origin.query; $('atlasProjectSearch').value = projectQuery;
     openBrowse();
     var target = mission || origin;
-    var row = searchMissionNodes.get(JSON.stringify([target.project, target.id]));
+    var row = listedRow('atlasProjects', '.atlas-search-mission', target.project, target.id);
     (row || $('atlasProjectSearch')).focus({preventScroll: true});
-    $('atlasProjects').parentElement.scrollTop = origin.scroll;
+    directoryResults().scrollTop = origin.scroll;
     $('atlasSidebar').scrollTop = origin.sheetScroll;
     return !!row;
   }
@@ -395,91 +338,70 @@
     // The native picker owns the first Escape, including inside a mobile sheet.
     if (window.CSS && CSS.supports('selector(select:open)')) {
       window.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && event.target.closest?.('.compass-select:open')) event.stopPropagation();
+        if (event.key === 'Escape' && event.target.closest?.('.compass-select:open, [data-slot="native-select"]:open')) event.stopPropagation();
       }, true);
     }
     document.body.classList.add('atlas-enhanced');
     document.body.dataset.atlasScope = 'coven';
     document.body.classList.remove('atlas-browse-open');
     var stage = $('stage');
-    var head = node('header', 'atlas-header'); head.id = 'atlasHeader';
-    var brand = node('div', 'atlas-brand');
-    var logo = node('img');
-    logo.src = 'icons/compass.png'; logo.alt = 'Compass'; logo.width = logo.height = 28;
-    brand.append(logo); brand.title = 'Compass';
-    var nav = node('nav', 'atlas-nav'); nav.setAttribute('aria-label', 'Workspace scope');
-    nav.append(
-      button('atlasOverview', 'Coven', function () { closeBrowse(false); closeMissions(false); api.overview(); }),
-      button('atlasProject', 'Project', function () { closeBrowse(false); closeMissions(false); api.openProject(api.snapshot().active); })
-    );
-    var browse = headerAction(button('atlasBrowse', '', function (event) {
+    // The header's controls are drawn by the workspace header island (ui/src/islands/workspace-header.tsx,
+    // mounted by workspace-header.js). This module keeps their events and state.
+    var head = $('atlasHeader');
+    $('atlasOverview').addEventListener('click', function () { closeBrowse(false); closeMissions(false); api.overview(); });
+    $('atlasProject').addEventListener('click', function () { closeBrowse(false); closeMissions(false); api.openProject(api.snapshot().active); });
+    var browse = $('atlasBrowse');
+    browse.addEventListener('click', function (event) {
       if ($('atlasSidebar').hidden) openBrowse(event.detail === 0); else closeBrowse(false);
-    }), 'Projects', '<path d="M3 4v13h5v-4a2 2 0 0 1 4 0v4h5V4h-3v3h-3V4H9v3H6V4Z"/>');
-    browse.setAttribute('aria-expanded', 'false'); browse.setAttribute('aria-controls', 'atlasSidebar');
+    });
     browse.addEventListener('pointerdown', function () { browseOrigin = document.activeElement; });
     browse.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') browseOrigin = browse;
     });
-    browse.title = 'Browse Projects'; browse.setAttribute('aria-label', 'Browse Projects');
-    var missions = headerAction(button('atlasMissions', '', function () {
+    var missions = $('atlasMissions');
+    missions.addEventListener('click', function () {
       if ($('atlasMissionBrowser').hidden) openMissions(false); else closeMissions(false);
-    }), 'Missions', '<circle cx="10" cy="6" r="3"/><circle cx="6" cy="13.5" r="3"/><circle cx="14" cy="13.5" r="3"/>');
-    missions.setAttribute('aria-expanded', 'false'); missions.setAttribute('aria-controls', 'atlasMissionBrowser');
-    missions.title = 'Find a mission and explore its details';
-    var lab = headerAction(button('atlasLab', '', function () {
+    });
+    var lab = $('atlasLab');
+    lab.addEventListener('click', function () {
       closeBrowse(false); closeMissions(false);
       if (window.CovenSealLab) window.CovenSealLab.open(lab);
-    }), 'Seal lab', '<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2" fill="currentColor" stroke="none"/><path d="M10 3v5 M12 11l4 2.5 M8 11l-4 2.5"/>');
-    lab.title = 'Explore the mission seals'; lab.setAttribute('aria-label', 'Open the seal lab');
-    lab.setAttribute('aria-haspopup', 'dialog');
-    var actions = node('div', 'atlas-actions'); actions.append(browse, missions, lab);
-    head.append(brand, nav, actions); shield(head);
+    });
+    // Place and view controls keep their presses and keys from the page, as before. Inbox, Stop and Tools
+    // do not: the page closes their panels on an outside press.
+    shieldWithin(head, [browse, $('atlasOverview'), $('atlasProject'), $('atlasViewSlot'), missions, lab]);
 
+    // The left rail's two panels. The hosts, their place, focus, keys and events stay here; the left rail
+    // islands (ui/src/islands/left-rail.tsx) draw what is inside them.
     var aside = node('aside', 'atlas-sidebar'); aside.id = 'atlasSidebar'; aside.hidden = true;
     // WebKit can focus a button’s ancestor on mouse-down. Keep that focus inside the open drawer.
     aside.tabIndex = -1;
     aside.setAttribute('aria-labelledby', 'atlasProjectsTitle');
-    var heading = node('div', 'atlas-drawer-heading');
-    var title = node('h2', '', 'Projects'); title.id = 'atlasProjectsTitle';
-    var close = button('atlasBrowseClose', '×', function () { closeBrowse(true); });
-    close.setAttribute('aria-label', 'Close the Project browser');
-    var projectSearchLabel = node('div', 'atlas-project-search'), projectSearch = node('input');
-    var searchIcon = node('span', 'atlas-search-mark');
-    searchIcon.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="m12 12 4 4"/></svg>';
-    projectSearch.setAttribute('aria-label', 'Search projects or missions');
-    projectSearch.id = 'atlasProjectSearch'; projectSearch.type = 'search'; projectSearch.placeholder = 'Search projects or missions'; projectSearch.autocomplete = 'off';
-    projectSearchLabel.append(searchIcon, projectSearch);
+    var missionBrowser = node('aside', 'atlas-mission-browser'); missionBrowser.id = 'atlasMissionBrowser'; missionBrowser.hidden = true;
+    missionBrowser.tabIndex = -1;
+    missionBrowser.setAttribute('aria-labelledby', 'atlasMissionsTitle');
+    stage.append(aside, missionBrowser);
+    drawProjects = window.CompassUI.projectsRail(aside);
+    drawMissions = window.CompassUI.missionsRail(missionBrowser);
+
+    $('atlasProjectCount').className = 'sr-only';
+    $('atlasBrowseClose').addEventListener('click', function () { closeBrowse(true); });
+    var projectSearch = $('atlasProjectSearch');
     projectSearch.addEventListener('input', function () { projectQuery = projectSearch.value; filterProjects(); });
-    var projectCount = node('p', 'sr-only'); projectCount.id = 'atlasProjectCount'; projectCount.setAttribute('role', 'status');
-    var projectClear = button('atlasProjectClear', '×', function () {
+    $('atlasProjectClear').addEventListener('click', function () {
       projectSearch.value = projectQuery = ''; filterProjects(); projectSearch.focus();
     });
-    projectClear.hidden = true;
-    projectClear.setAttribute('aria-label', 'Clear search');
-    projectSearchLabel.append(projectClear);
-    var projectBadge = node('span', 'atlas-project-count-badge'); projectBadge.id = 'atlasProjectBadge'; projectBadge.setAttribute('aria-hidden', 'true');
-    var projectEmpty = node('p', 'atlas-empty-result', 'No matching Projects or missions. Try another name.');
-    projectEmpty.id = 'atlasProjectEmpty'; projectEmpty.hidden = true;
-    var projects = node('div'); projects.id = 'atlasProjects';
-    var newProject = button('atlasNewProject', 'New project', function () { closeBrowse(false); api.newProject(); });
-    var simulation = node('section', 'atlas-layout-simulation'); simulation.id = 'atlasLayoutPage'; simulation.hidden = true;
-    var layoutBack = headerAction(button('atlasLayoutBack', '', function () { setProjectPage(false, true); }), '', '<path d="m12 5-5 5 5 5"/>');
-    layoutBack.hidden = true; layoutBack.setAttribute('aria-label', 'Back to projects');
-    var layoutFacts = node('div', 'atlas-layout-facts'); layoutFacts.id = 'atlasLayoutFacts';
-    var layoutSize = node('strong'); layoutSize.id = 'atlasLayoutSize';
-    var sampleCount = node('span'); sampleCount.id = 'atlasSampleCount';
-    layoutFacts.append(layoutSize, sampleCount);
-    var presetLabel = node('h3', '', 'Preview size'); presetLabel.id = 'atlasPresetLabel';
-    var presets = node('div', 'atlas-layout-presets'); presets.id = 'atlasLayoutPresets';
-    presets.setAttribute('role', 'group'); presets.setAttribute('aria-labelledby', presetLabel.id);
-    var custom = node('form', 'atlas-layout-custom'), label = node('label', '', 'Custom total');
-    var total = node('input'), apply = node('button', 'atlas-button', 'Set total');
-    total.setAttribute('aria-describedby', 'atlasCountMinimum');
-    total.id = 'atlasCustomCount'; total.type = 'number'; total.min = '1'; total.step = '1'; total.required = true;
+    $('atlasNewProject').addEventListener('click', function () { closeBrowse(false); api.newProject(); });
+    $('atlasProjects').addEventListener('click', function (ev) {
+      var row = ev.target.closest('.atlas-project');
+      if (!row) return;
+      if (row.dataset.mission) { openDirectoryMission(row); return; }
+      closeBrowse(false); api.openProject(row.dataset.project);
+      $('atlasProject').focus({ preventScroll: true });
+    });
+    var simulation = $('atlasLayoutPage'), total = $('atlasCustomCount'), reset = $('atlasResetLayout'), progress = $('atlasLayoutStatus');
+    $('atlasLayoutBack').addEventListener('click', function () { setProjectPage(false, true); });
     total.addEventListener('input', function () { total.setCustomValidity(''); });
-    var minimum = node('small'); minimum.id = 'atlasCountMinimum';
-    label.htmlFor = total.id; apply.type = 'submit'; custom.append(label, total, apply, minimum);
-    var progress = node('p'); progress.id = 'atlasLayoutStatus'; progress.setAttribute('role', 'status');
     var layoutRequest = 0;
     async function populate(count) {
       var request = ++layoutRequest;
@@ -497,42 +419,36 @@
         }
       }
     }
-    custom.addEventListener('submit', function (event) {
+    $('atlasLayoutCustom').addEventListener('submit', function (event) {
       event.preventDefault();
       var count = total.valueAsNumber;
       if (!Number.isSafeInteger(count) || count < 1) { total.setCustomValidity('Enter a positive whole number within the safe integer range.'); total.reportValidity(); return; }
       populate(count);
     });
-    [8, 16, 32, 64, 128].forEach(function (count) {
-      var preset = button('', String(count), function () { populate(count); });
-      preset.dataset.total = String(count); preset.setAttribute('aria-label', 'Simulate a Coven with ' + count + ' Projects'); presets.append(preset);
+    $('atlasLayoutPresets').addEventListener('click', function (ev) {
+      var preset = ev.target.closest('button[data-total]');
+      if (preset) populate(Number(preset.dataset.total));
     });
-    var reset = button('atlasResetLayout', 'Remove extra samples', function () { populate(0); });
-    var description = node('p', 'atlas-layout-help', 'Preview a larger Coven with temporary sample projects.');
-    simulation.append(layoutFacts, description, presetLabel, presets, custom, reset, progress);
-    var tools = node('div', 'atlas-project-tools'); tools.id = 'atlasProjectTools';
-    var openLayout = headerAction(button('atlasOpenLayout', '', function () { setProjectPage(true, true); }), 'Sample layout', '<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/>');
-    openLayout.setAttribute('aria-controls', simulation.id);
-    var legend = headerAction(button('atlasLegend', '', function () { closeBrowse(true); api.legend(); }), 'Map key', '<circle cx="10" cy="10" r="7"/><path d="M10 9v5m0-8v1"/>');
-    var directory = node('div', 'atlas-directory'); directory.id = 'atlasProjectDirectory';
-    var results = node('div', 'atlas-directory-results');
-    results.append(projectEmpty, projects); directory.append(projectSearchLabel, results);
-    var identity = node('div', 'atlas-directory-title'); identity.append(title, projectBadge);
-    heading.append(layoutBack, identity, newProject, close);
-    tools.append(bindProjectCapture(), openLayout, legend);
-    aside.append(heading, projectCount, directory, simulation, tools);
-    bindResultKeys(aside, projectSearch, projects, dismissBrowse);
+    reset.addEventListener('click', function () { populate(0); });
+    $('atlasOpenLayout').addEventListener('click', function () { setProjectPage(true, true); });
+    $('atlasLegend').addEventListener('click', function () { closeBrowse(true); api.legend(); });
+    bindProjectCapture();
+    bindResultKeys(aside, projectSearch, $('atlasProjects'), dismissBrowse);
     shield(aside);
+    // ⌘B (Ctrl+B off Apple platforms) opens and closes the Project rail, as in the kit. It listens in the
+    // capture phase because the rail keeps its own keys from the page.
+    var apple = /Mac|iPhone|iPad/.test(navigator.platform);
+    window.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'b' || ev.altKey || ev.shiftKey || ev.repeat || (apple ? !ev.metaKey || ev.ctrlKey : !ev.ctrlKey || ev.metaKey)) return;
+      if (aside.hidden && (document.querySelector('dialog[open], .modal:not([hidden]), #compassPortals [role="dialog"]') || browse.closest('[inert]') || !browse.getClientRects().length)) return;
+      ev.preventDefault();
+      if (aside.hidden) { browseOrigin = document.activeElement; openBrowse(true); } else closeBrowse(true);
+    }, true);
 
-    var missionBrowser = node('aside', 'atlas-mission-browser'); missionBrowser.id = 'atlasMissionBrowser'; missionBrowser.hidden = true;
-    missionBrowser.tabIndex = -1;
-    missionBrowser.setAttribute('aria-labelledby', 'atlasMissionsTitle');
-    var missionHeading = node('div', 'atlas-drawer-heading'), missionTitle = node('h2', '', 'Missions'); missionTitle.id = 'atlasMissionsTitle';
-    var missionClose = button('atlasMissionClose', '×', function () { closeMissions(true); });
-    missionClose.setAttribute('aria-label', 'Close the mission browser');
-    var createHint = node('p', 'atlas-mission-create-hint'); createHint.id = 'atlasMissionCreateHint'; createHint.hidden = true;
-    createHint.setAttribute('role', 'status');
-    var createMission = button('atlasMissionCreate', 'New mission', function () {
+    $('atlasMissionClose').addEventListener('click', function () { closeMissions(true); });
+    var createHint = $('atlasMissionCreateHint'), createMission = $('atlasMissionCreate');
+    var search = $('atlasMissionSearch'), projectSelect = $('atlasMissionProject'), stateSelect = $('atlasMissionState');
+    createMission.addEventListener('click', function () {
       if (!missionProject) {
         createHint.textContent = 'Choose a Project, then select New mission.';
         createHint.hidden = false;
@@ -546,33 +462,26 @@
         createMission.focus({preventScroll: true});
       });
     });
-    createMission.setAttribute('aria-describedby', createHint.id);
-    missionHeading.append(missionTitle, createMission, missionClose);
-    var missionTools = node('div', 'atlas-mission-tools');
-    var searchLabel = node('label', 'atlas-mission-search'), search = node('input');
-    searchLabel.append(node('span', 'sr-only', 'Find a mission')); search.id = 'atlasMissionSearch';
-    search.type = 'search'; search.placeholder = 'Search missions'; search.title = 'Search by mission, Project, familiar, state or request'; search.autocomplete = 'off';
-    searchLabel.append(search);
     search.addEventListener('input', function () { missionQuery = search.value; missionScroll = sheetScroll = 0; updateMissions(api.snapshot()); $('atlasMissionList').scrollTop = 0; });
-    var projectSelectLabel = node('label', '', 'Project'), projectSelect = node('select', 'compass-select'); projectSelect.id = 'atlasMissionProject'; projectSelectLabel.append(projectSelect);
-    var stateLabel = node('label', '', 'State'), stateSelect = node('select', 'compass-select'); stateSelect.id = 'atlasMissionState'; stateLabel.append(stateSelect);
-    [['', 'All states'], ['requests', 'Pending requests'], ['needsYou', 'Needs you'], ['active', 'Active'], ['planned', 'Planned'], ['stalled', 'Stalled'], ['sealed', 'Sealed'], ['broken', 'Broken']].forEach(function (entry) {
-      var option = node('option', '', entry[1]); option.value = entry[0]; stateSelect.append(option);
-    });
     projectSelect.addEventListener('change', function () { createHint.hidden = true; createHint.textContent = ''; missionProject = projectSelect.value; missionScroll = sheetScroll = 0; updateMissions(api.snapshot()); $('atlasMissionList').scrollTop = 0; });
     stateSelect.addEventListener('change', function () { missionState = stateSelect.value; missionScroll = sheetScroll = 0; updateMissions(api.snapshot()); $('atlasMissionList').scrollTop = 0; });
-    missionTools.append(searchLabel, projectSelectLabel, stateLabel);
-    var missionCount = node('p'); missionCount.id = 'atlasMissionCount'; missionCount.setAttribute('role', 'status'); missionCount.setAttribute('aria-live', 'polite');
-    var missionList = node('div'); missionList.id = 'atlasMissionList'; missionList.setAttribute('role', 'group'); missionList.setAttribute('aria-label', 'Matching missions');
-    var missionEmpty = node('p', 'atlas-mission-empty'); missionEmpty.id = 'atlasMissionEmpty'; missionEmpty.hidden = true;
-    var missionReset = button('atlasMissionReset', 'Clear filters', function () {
+    $('atlasMissionReset').addEventListener('click', function () {
       missionQuery = missionProject = missionState = ''; search.value = ''; missionScroll = sheetScroll = 0;
       createHint.hidden = true; createHint.textContent = '';
       updateMissions(api.snapshot()); $('atlasMissionList').scrollTop = 0; search.focus({ preventScroll: true });
     });
-    var missionSummary = node('div', 'atlas-result-summary'); missionSummary.append(missionCount, missionReset);
-    missionBrowser.append(missionHeading, missionTools, createHint, missionSummary, missionEmpty, missionList);
-    bindResultKeys(missionBrowser, search, missionList, closeMissions);
+    $('atlasMissionList').addEventListener('click', function (ev) {
+      var row = ev.target.closest('.atlas-mission-row');
+      if (!row) return;
+      closeMissions(false);
+      var filters = currentFilters();
+      var order = matchingMissions(api.snapshot('review').missionItems, filters);
+      if (!api.openMission(row.dataset.project, row.dataset.mission, 'side', {filters: filters, order: order})) {
+        announce('That mission is no longer available. Choose another mission.');
+        openMissions(false);
+      }
+    });
+    bindResultKeys(missionBrowser, search, $('atlasMissionList'), closeMissions);
     shield(missionBrowser);
     var navigationStatus = node('span', 'sr-only'); navigationStatus.id = 'atlasNavigationStatus';
     navigationStatus.setAttribute('role', 'status'); navigationStatus.setAttribute('aria-live', 'polite');
@@ -604,8 +513,7 @@
       control.setAttribute('aria-label', item[2]); control.title = item[2]; cameraDock.append(control);
     });
     shield(cameraDock);
-    var bar = $('workspaceBar'), tools = $('workspaceTools'), toolsButton = tools.firstElementChild;
-    bar.insertBefore(head, bar.firstChild);
+    var tools = $('workspaceTools'), toolsButton = tools.firstElementChild;
     tools.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape' || !tools.open) return;
       var pill = tools.querySelector('.pill[open]');
@@ -672,39 +580,18 @@
     var signature = JSON.stringify([s.projects, s.familiars, s.highlight, s.active]);
     if (force || signature !== lastSignature) {
       lastSignature = signature;
-      var currentKeys = new Set();
-      s.projects.forEach(function (p) {
-        currentKeys.add(p.key);
-        var b = projectNodes.get(p.key);
-        if (!b) {
-          b = button('', '', function () {
-            closeBrowse(false); api.openProject(p.key);
-            $('atlasProject').focus({ preventScroll: true });
-          }, 'atlas-project');
-          b.dataset.project = p.key;
-          var icon = node('span', 'atlas-project-icon'); icon.innerHTML = projectIcon;
-          var copy = node('span', 'atlas-project-copy'); copy.append(node('b'), node('span'));
-          b.append(icon, copy, node('span', 'atlas-project-state'), node('span', 'atlas-project-preview-names'));
-          $('atlasProjects').append(b); projectNodes.set(p.key, b);
-        }
-        b.querySelector('b').textContent = p.key;
+      projectRows = s.projects.map(function (p) {
         var missionLabel = p.missions + (p.missions === 1 ? ' mission' : ' missions');
         var agentLabel = p.agents == null ? '' : p.agents + (p.agents === 1 ? ' agent' : ' agents');
-        b.querySelector('.atlas-project-copy > span').textContent = p.missions || p.agents ? [missionLabel, agentLabel].filter(Boolean).join(' · ') : 'No missions yet';
-        var state = b.querySelector('.atlas-project-state');
-        state.textContent = p.needs ? p.needs + (p.needs === 1 ? ' request' : ' requests') : p.agents || p.missions ? '' : 'Dormant';
-        state.hidden = !state.textContent;
-        state.dataset.state = p.needs ? 'attention' : p.agents || p.missions ? 'active' : 'dormant';
-        b.dataset.active = String(p.key === s.active);
-        b.setAttribute('aria-current', p.key === s.active ? 'true' : 'false');
         var projectLabel = [p.key, missionLabel, agentLabel].filter(Boolean).join(', ') + (p.needs ? ', ' + p.needs + (p.needs === 1 ? ' request needs you' : ' requests need you') : '');
         var names = p.previewNames || [], remaining = p.missions - names.length;
-        var preview = b.querySelector('.atlas-project-preview-names');
-        preview.dataset.summary = names.join(' · ') + (names.length && remaining > 0 ? ' · +' + remaining : '');
         if (names.length) projectLabel += '. Missions: ' + names.join(', ') + (remaining ? ', and ' + remaining + ' more' : '');
-        b.setAttribute('aria-label', projectLabel); b.title = projectLabel;
+        return {key: p.key, hidden: false, active: p.key === s.active,
+          meta: p.missions || p.agents ? [missionLabel, agentLabel].filter(Boolean).join(' · ') : 'No missions yet',
+          state: p.needs ? p.needs + (p.needs === 1 ? ' request' : ' requests') : p.agents || p.missions ? '' : 'Dormant',
+          stateKind: p.needs ? 'attention' : p.agents || p.missions ? 'active' : 'dormant',
+          summary: names.join(' · ') + (names.length && remaining > 0 ? ' · +' + remaining : ''), label: projectLabel};
       });
-      projectNodes.forEach(function (b, k) { if (!currentKeys.has(k)) { b.remove(); projectNodes.delete(k); } });
       var extra = s.projects.filter(function (p) { return p.layoutDemo; }).length;
       var fixed = s.projects.length - extra, layout = $('atlasLayoutPage');
       layout.dataset.samples = String(extra);

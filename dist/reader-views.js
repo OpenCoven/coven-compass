@@ -4,16 +4,9 @@
 
   const pageSize = 40, tablePageSize = 25;
   const filterKeys = ['projectFilter', 'stateFilter', 'leadFilter'];
-  const views = {map: 'Map', table: 'Table', timeline: 'Timeline', compare: 'Compare'};
   const measures = ['usd', 'tokens', 'minutes'];
   const primary = new Set(['name', 'state', 'needs']);
   const {time: clock} = window.CovenEventPresentation;
-  const viewIcons = {
-    map: 'M3 4l5-2 6 2 5-2v14l-5 2-6-2-5 2zM8 2v14m6-12v14',
-    table: 'M3 4h14v12H3zm0 4h14M3 12h14M8 4v12',
-    timeline: 'M6 3v14M4 5h4M4 10h4M4 15h4M11 5h6m-6 5h4m-4 5h6',
-    compare: 'M4 16h12M5 12h3V7H5zm7 0h3V3h-3z'
-  };
   const decisionSignals = {
     'gate.requested': ['Approval requested', 'M5 9h10v8H5zm2 0V6a3 3 0 1 1 6 0v3'],
     'gate.resolved': ['Request resolved', 'M3 10l4 4L17 4'],
@@ -117,7 +110,7 @@
 
   function mount(api) {
     const model = window.CovenReaderModel, fields = model.fields, columns = ['name', 'needs', 'project', 'lead', 'state', 'nearest'];
-    const headerNav = document.querySelector('#atlasHeader .atlas-nav');
+    const headerSlot = document.getElementById('atlasViewSlot');      // in the workspace header island
     const stage = document.getElementById('stage'), svg = document.getElementById('plan');
     const mapTabIndex = stage.tabIndex;
     const launcher = document.getElementById('launcher');
@@ -127,25 +120,20 @@
     display.id = 'readerDisplay';
     display.setAttribute('role', 'tablist');
     display.setAttribute('aria-label', 'Workspace view');
-    const tabs = Object.entries(views).map(([key, label]) => {
-      const tab = button('reader-view-tab', '', () => {
+    // The tabs are drawn by the view switcher island (ui/src/islands/view-switcher.tsx). This module keeps
+    // the tablist, where it sits, selection and keys.
+    window.CompassUI.viewSwitcher(display);
+    const tabs = Array.from(display.querySelectorAll('[role="tab"]'));
+    for (const tab of tabs) {
+      const key = tab.dataset.view;
+      tab.addEventListener('click', () => {
         if (lastView === key) return;
         const origin = capture();
         if (lastView && lastView !== 'map') api.remember(origin.key, origin.scroll);
         api.change({display: key});
         tab.focus({preventScroll: true});
       });
-      tab.dataset.view = key;
-      tab.id = 'reader-view-' + key;
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-label', label);
-      tab.setAttribute('aria-controls', key === 'map' ? 'stage' : 'readerWorkspace');
-      // Geometry is fixed UI artwork and contains no recording data.
-      tab.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + viewIcons[key] + '"/></svg>';
-      tab.append(node('span', 'reader-view-label', label));
-      display.append(tab);
-      return tab;
-    });
+    }
     display.addEventListener('keydown', event => {
       const index = tabs.indexOf(event.target);
       if (index < 0) return;
@@ -272,19 +260,25 @@
     const mobileQuery = matchMedia('(max-width: 759px)');
     function placeControl() {
       const mobileScope = document.getElementById('atlasMobileMap');
-      if (mobileScope && mobileScope.textContent !== 'Coven') {
-        mobileScope.textContent = 'Coven';
+      // Every dock item is an icon and a label (reader-views.css). The icons are the ones the islands use for the
+      // same things: Castle for a project (left rail), Target for missions (header).
+      const dockItem = (control, name, icon) => {
+        const glyph = node('span', 'reader-mobile-tool-icon');
+        glyph.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
+        control.replaceChildren(glyph, node('span', 'reader-mobile-tool-label', name));
+      };
+      const projectIcon = '<path d="M10 5V3"/><path d="M14 5V3"/><path d="M15 21v-3a3 3 0 0 0-6 0v3"/><path d="M18 3v8"/><path d="M18 5H6"/><path d="M22 11H2"/><path d="M22 9v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9"/><path d="M6 3v8"/>';
+      if (mobileScope && !mobileScope.querySelector('.reader-mobile-tool-icon')) {
+        dockItem(mobileScope, 'Coven', '<path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/>');
         mobileScope.setAttribute('aria-label', 'Show Coven scope');
         const tools = [
-          ['atlasMobileMissions', 'Missions', 'M4 4h12v12H4zm3 4h6m-6 4h6'],
-          ['atlasMobileActivity', 'Activity', 'M2 10h4l2-6 3 12 2-6h5'],
-          ['atlasMobileView', 'Camera', 'M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4']
+          ['atlasMobileMissions', 'Missions', '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'],
+          ['atlasMobileActivity', 'Activity', '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>'],
+          ['atlasMobileView', 'Camera', '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>']
         ];
-        for (const [id, name, path] of tools) {
+        for (const [id, name, icon] of tools) {
           const control = document.getElementById(id);
-          const glyph = node('span', 'reader-mobile-tool-icon');
-          glyph.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + path + '"/></svg>';
-          control.replaceChildren(glyph, node('span', 'reader-mobile-tool-label', name));
+          dockItem(control, name, icon);
           control.title = name;
         }
       }
@@ -293,15 +287,20 @@
         if (!project) {
           project = button('', 'Project', () => document.getElementById('atlasProject').click());
           project.id = 'readerMobileProject';
+          dockItem(project, 'Project', projectIcon);
           mobileScope.after(project);
         }
         const isCoven = api.state().scope === 'coven';
         project.setAttribute('aria-pressed', String(!isCoven));
         mobileScope.setAttribute('aria-pressed', String(isCoven));
         if (innerWidth < 600 && project.nextElementSibling !== display) project.after(display);
+      } else if (mobileScope) {
+        // Wider than that the dock has no Project button: Coven is a plain action there, not one of a pair, and a
+        // pressed state left over from a narrower window would show it as selected whatever the scope is.
+        mobileScope.removeAttribute('aria-pressed');
       }
-      if ((!mobileQuery.matches || innerWidth >= 600) && headerNav.nextElementSibling !== display) {
-        headerNav.after(display);
+      if ((!mobileQuery.matches || innerWidth >= 600) && display.parentElement !== headerSlot) {
+        headerSlot.append(display);
       }
     }
     mobileQuery.addEventListener('change', placeControl);
