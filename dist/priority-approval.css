@@ -37,7 +37,4 @@
   #approvalDialog[open] { display: block; overflow-y: auto; }
   .approval-body { overflow: visible; }
 }
-body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden])) #approvalPriority {
-  margin-inline-start: var(--inspect-width, 350px); width: calc(100% - var(--inspect-width, 350px));
-}
 

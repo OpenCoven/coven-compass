@@ -85,10 +85,6 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .brand i{width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 12px var(--glow);transform:translateY(-3px)}
 .summary{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--muted-foreground);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-variant-numeric:tabular-nums}
 .summary b{font-weight:500;color:var(--foreground)}
-.attn{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:0 11px;border-radius:var(--radius);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500;
-  color:var(--attention);border:1px solid var(--attention-soft);background:var(--sheen),var(--card-raised);box-shadow:var(--shadow-raised)}
-.attn i{width:6px;height:6px;border-radius:50%;background:var(--attention);box-shadow:0 0 0 3px var(--attention-halo)}
-.attn:hover{filter:brightness(1.14)}
 
 /* main */
 .main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0}
@@ -317,7 +313,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .field input::placeholder{color:var(--subtle)}
 
 @media (pointer:coarse){
-  .btn{min-height:40px}.btn.icon{width:40px}.project-tab{min-height:36px}.attn{min-height:36px}.seg button{min-height:34px}
+  .btn{min-height:40px}.btn.icon{width:40px}.project-tab{min-height:36px}.seg button{min-height:34px}
   .dot{width:30px;height:30px}.x{width:40px;height:40px}.field input{height:40px}
 }
 @media (max-width:1100px), (pointer:coarse){
@@ -658,7 +654,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .dr-b .code{margin:0}
 .dr-acts{display:flex;flex-wrap:wrap;gap:6px}
 .pc-foot{padding:10px 14px 12px;border-top:1px solid var(--border)}
-.pc-note{padding:0 14px 13px;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 /* a row that selects */
 .opts{display:flex;flex-direction:column;padding:4px}
 .opt{display:flex;align-items:center;gap:9px;min-height:calc(34px * var(--fs,1));padding:0 10px;border-radius:calc(var(--radius) - 1px);text-align:left;font-size:calc(13px * var(--fs,1) * var(--fsl,1));transition:background-color .12s}
@@ -811,7 +806,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 /* ================= notifications: their own panel, outside the chat ================= */
 .top{position:relative;z-index:25}
 .summary{margin-left:auto}
-.attn[aria-expanded="true"]{border-color:var(--attention);box-shadow:var(--shadow-raised),0 0 0 3px var(--attention-halo)}
 .notif{position:absolute;right:0;top:calc(100% + 8px);width:min(calc(380px * var(--fs,1)),100%);max-height:min(72vh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
   border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
   -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:var(--shadow-pop);animation:drop .18s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
@@ -1013,16 +1007,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 @media (max-width:1100px), (pointer:coarse){.stage.composing{aspect-ratio:auto;height:min(760px,86vh)}}
 
 /* ================= stop: yours alone, outside Psyche ================= */
-.stopb{display:inline-flex;align-items:center;gap:7px;min-height:28px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--muted-foreground);transition:color .15s,border-color .15s,background-color .15s}
-.stopb i{width:8px;height:8px;border-radius:1.5px;background:currentColor}
-.stopb:hover{color:var(--foreground);border-color:var(--border-strong)}
-.stopb.on{color:var(--background);background:var(--attention);border-color:var(--attention)}
-.stopb:disabled{opacity:.45}
-.stopb[aria-expanded="true"]{color:var(--foreground);border-color:var(--attention)}
-.stop-pop{width:min(calc(320px * var(--fs,1)),100%)}
-.stop-pop .pc-note{padding-top:12px}
 #plan.halted .glow{opacity:0}
-@media (pointer:coarse){.stopb{min-height:36px}}
 
 /* ================= needs you: two kinds of request, each row led by who asks and what, an open one becomes a single card ================= */
 .notif .needs-list{padding:0 0 8px}
@@ -1097,7 +1082,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .n-none b{font-size:calc(13.5px * var(--fs,1) * var(--fsl,1));font-weight:500;color:var(--foreground)}
 .psyche .notif:has(.n-none){display:flex}
 .psyche .notif[hidden]{display:none}
-.attn[aria-pressed="true"]{border-color:var(--attention);box-shadow:var(--shadow-raised),0 0 0 3px var(--attention-halo)}
 @media (prefers-reduced-motion:reduce){.psyche .notif{animation:none}}
 
 /* ================= rounds: one message, where it went, every reply; finished rounds fold to a line ================= */
@@ -1182,26 +1166,13 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .live-ctl .summary{margin:0;gap:0;padding:0 8px 0 6px;align-items:center;white-space:nowrap;border-left:1px solid var(--border);font-size:calc(12px * var(--fs,1) * var(--fsl,1))}
 .live-ctl .summary:empty{display:none}
 .live-ctl .summary b{font-weight:500;color:var(--foreground)}
-.need-ctl{border-color:var(--attention-soft)}
-.ctl .attn{min-height:0;padding:0 8px;gap:7px;border:0;background:none;box-shadow:none;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--attention)}
-.ctl .attn:hover{filter:none;color:var(--attention)}
-.ctl .attn[aria-pressed="true"]{border:0;box-shadow:inset 0 0 0 1px var(--attention-soft);background:var(--attention-halo);color:var(--attention)}
-.ctl .attn b{font-weight:500}
-.ctl .stopb{min-height:0;padding:0 8px;border:0;font-size:calc(12.5px * var(--fs,1) * var(--fsl,1))}
-.ctl .stopb.on,.ctl .stopb.on:hover{color:var(--background);background:var(--attention)}
-.plan-head>.stop-pop{right:10px;top:calc(100% + 6px);z-index:9}
 .key-fs{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--muted-foreground)}
 @container left (max-width:1240px){.live-ctl .summary{display:none}}
-@container left (max-width:1120px){.ctl .attn .w,#traceKind{display:none}.plan-head,.plan-head .view{gap:4px}}
+@container left (max-width:1120px){#traceKind{display:none}.plan-head,.plan-head .view{gap:4px}}
 @container left (max-width:1010px){.pill>summary .nm{max-width:10ch}#misN,.vsw button span{display:none}}
 @container left (max-width:900px){.plan-head{flex-wrap:wrap}.plan-head .view{display:contents}}
 
 /* ================= inbox mark, color input ================= */
-.in-i{display:grid;place-items:center;width:14px;height:14px}
-.ctl .attn{gap:6px}
-.ctl .attn b{min-width:16px;padding:0 4px;border-radius:8px;font:500 calc(10.5px * var(--fs,1) * var(--fsl,1))/16px var(--f-mono);text-align:center;color:var(--primary-foreground);background:var(--attention)}
-.ctl .attn.none{color:var(--muted-foreground)}
-.need-ctl:has(.attn.none){border-color:var(--border-strong)}
 .fm-cx{display:flex;align-items:center;gap:6px}
 .fm-cx .field{flex:1;min-width:0;gap:8px;padding:0 10px}
 .fm-cx .field i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px var(--border-strong)}
@@ -1241,12 +1212,10 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .rd-end:hover{color:var(--foreground);border-color:var(--border-strong)}
 
 /* ================= the top row speaks in icons; the key is a dialog with a compartment per kind of meaning ================= */
-.ctl .attn .w{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 
-.ctl .attn,.ctl .stopb,.ctl .live-btn{padding:0 7px}
+.ctl .live-btn{padding:0 7px}
 .ctl .live-btn i{width:8px;height:8px}
 .ctl .live-btn[aria-pressed="false"] i{background:none;box-shadow:inset 0 0 0 1.5px var(--attention)}
-.ctl .attn b{margin-left:-2px}
 .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .modal-bg{position:absolute;inset:0;background:rgba(6,6,9,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .16s ease-out}
 .modal-card{position:relative;display:flex;flex-direction:column;width:min(calc(980px * var(--fs,1)),100%);max-height:100%;overflow:hidden;border:1px solid transparent;border-radius:var(--radius);
@@ -1564,7 +1533,7 @@ body.atlas-enhanced #missionEditor > #empty {
 <link rel="stylesheet" href="reader-views.css">
 <link rel="stylesheet" href="priority-approval.css">
 <link rel="stylesheet" href="project-evidence.css">
-<link rel="stylesheet" href="atlas.css?v=ui-polish-5">
+<link rel="stylesheet" href="atlas.css?v=ui-polish-6">
 <link rel="stylesheet" href="seal-lab.css">
 <link rel="stylesheet" href="semantic-map.css">
 <link rel="stylesheet" href="brief-policy.css">
@@ -1581,13 +1550,9 @@ body.atlas-enhanced #missionEditor > #empty {
     <section class="left">
       <div class="plan card">
         <div class="plan-head" id="workspaceBar">
-          <div class="workspace-urgent">
-            <div class="ctl need-ctl"><button class="attn" type="button" id="needBtn" aria-pressed="false" aria-controls="notif" hidden><span class="in-i" id="needIc"></span><span id="needTxt"></span></button></div>
-            <div class="ctl stop-ctl"><button class="stopb disclosure-control" type="button" id="stopBtn" aria-expanded="false" aria-controls="stopPop" hidden><i></i><span id="stopTxt">Stop</span></button></div>
-          </div>
-          <details class="workspace-tools" id="workspaceTools">
-            <summary title="Project tools" aria-label="Project tools">Tools</summary>
-            <div class="workspace-utilities">
+          <!-- workspace-header.js adds #atlasHeader here when the renderer boots; its contents are the workspace header island
+               (ui/src/islands/workspace-header.tsx). The Tools panel below is static, and moves into the island's #workspaceTools. -->
+            <div class="workspace-utilities" id="workspaceUtilities">
           <div class="ctl crumb">
           <details class="pill" id="proj">
             <summary class="btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3v9h4V9h2v3h4V3h-2v2H8V3H6v2H4V3Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr">Project: </span><span class="nm" id="projName"></span></summary>
@@ -1658,13 +1623,9 @@ body.atlas-enhanced #missionEditor > #empty {
             <div class="ctl"><button type="button" id="footBtn" class="disclosure-control" aria-expanded="true" aria-controls="timeline leads" aria-label="Hide the timeline and missions"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2.5" width="10" height="9" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8.4h10" stroke="currentColor" stroke-width="1.3"/></svg><span>Timeline</span><span id="footClock" class="disclosure-preview" hidden></span></button></div>
           </div>
             </div>
-          </details>
-          <section class="notif stop-pop" id="stopPop" aria-label="Stop this project" hidden>
-      <div class="hd"><span class="hd-i q" id="stopIc"></span><span class="hd-t">Stop this project</span><span class="hd-m" id="stopName"></span></div>
-      <p class="pc-note">Every agent here stops at once and stays stopped until you resume. This does not go through Psyche.</p>
-      <div class="cf-f"><span></span><button class="btn sm" type="button" id="stopNo">Cancel</button><button class="btn pri sm" type="button" id="stopYes">Stop project</button></div>
-    </section>
         </div>
+        <!-- One status row: the approval alert and the Project status bar (project-evidence.css). -->
+        <div class="workspace-status" id="workspaceStatus">
         <!-- Contents rendered by the approval bar island (ui/src/islands/approval-bar.tsx). -->
         <button type="button" id="approvalPriority" aria-haspopup="dialog" aria-controls="approvalDialog" hidden></button>
         <section id="projectHealthSummary" aria-label="Project summary">
@@ -1673,6 +1634,7 @@ body.atlas-enhanced #missionEditor > #empty {
           <button id="viewProjectEvidence" class="btn sm" type="button" aria-haspopup="dialog" aria-controls="projectEvidence">View evidence</button>
           <div id="overviewProjectCaption" hidden><strong></strong><button type="button" tabindex="-1" aria-haspopup="dialog"><span></span><kbd aria-hidden="true">R</kbd></button></div>
         </section>
+        </div>
         <div class="plan-body">
           <div class="stage" id="stage" tabindex="0" aria-label="Project view. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom. Press zero to fit.">
             <svg id="plan" tabindex="-1" viewBox="-392 -392 784 784" role="group" aria-label="Coven map. Arrow keys move between items. Home and End go to the first and last."></svg>
@@ -1925,6 +1887,7 @@ body.atlas-enhanced #missionEditor > #empty {
 </div>
 
 <script src="ui/islands.js"></script>
+<script src="workspace-header.js"></script>
 <script src="modal-dismiss.js"></script>
 <script src="mission-navigation.js"></script>
 <script src="mobile-interactions.js"></script>
@@ -2037,6 +2000,7 @@ if (requestedSource === 'retained') {
   }
   return;
 }
+window.CovenWorkspaceHeader.mount();          // the header's controls exist before the code below binds them
 const {detailVisible, primaryRequest, placeAnnotation, placeMissionCaption} = window.CovenAtlasPresentation;
 const NS = 'http://www.w3.org/2000/svg', RAD = Math.PI / 180;
 const FAMILIAR_RADIUS = 19, MAX_FAMILIAR_RADIUS = 31;
@@ -3902,7 +3866,7 @@ function drawCrumb() {
   setMissionName($('misName'), M ? M.name : 'All'); $('mis').firstElementChild.title = M ? M.name : 'All missions'; $('ward').firstElementChild.title = need ? `Ward · ${need} waiting on you` : 'Ward'; $('traceBox').firstElementChild.title = 'Trace'; $('misN').textContent = M ? '' : String(w.missions.size);
   const seats = M ? M.seats : [...new Set([...w.missions.values()].flatMap(m => m.seats))], sig = seats.join('+');   // who is in scope
   if (sig !== dotSig) { dotSig = sig; const box = $('misDots'); box.textContent = ''; seats.forEach(k => { const d = html('i'); d.style.setProperty('--hue', fam(k).hue); box.appendChild(d); }); }
-  $('wardN').textContent = need ? String(need) : ''; $('ward').firstElementChild.classList.toggle('q', need > 0); $('wardCtl').classList.toggle('q', need > 0);
+  { const count = need ? String(need) : ''; if ($('wardN').textContent !== count) $('wardN').textContent = count; } $('ward').firstElementChild.classList.toggle('q', need > 0); $('wardCtl').classList.toggle('q', need > 0);
 }
 const optRow = (cls, cur2) => { const b = html('button', 'opt' + (cls ? ' ' + cls : '')); b.type = 'button'; if (cur2) b.setAttribute('aria-current', 'true'); return b; };
 const optEnd = (b, meta, need, cur2) => { if (need) b.appendChild(html('span', 'opt-q', String(need))); if (meta) b.appendChild(html('span', 'opt-m', meta)); const ck = html('span', 'opt-c'); if (cur2) ck.innerHTML = ICON.check; b.appendChild(ck); };
@@ -4929,11 +4893,11 @@ $('lcard').addEventListener('click', ev => ev.stopPropagation());
 $('notes').addEventListener('click', ev => ev.stopPropagation());
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  if (ev.defaultPrevented || composingInput(ev) || $('missionEditor').open) return;
+  // A tooltip that closes on this key marks it handled (Radix) and says it was only a tooltip (ui tooltip.tsx): go on.
+  if ((ev.defaultPrevented && !ev.compassTooltipOnly) || composingInput(ev) || $('missionEditor').open) return;
   if (!$('cpModal').hidden) return closeWheel();
   if (!$('keyModal').hidden) return closeKey();
   const open = document.querySelector('details.pill[open]');
-  if (!$('stopPop').hidden) { $('stopPop').hidden = true; drawStop(); return $('stopBtn').focus(); }
   if (needsOpen && cur().expanded.size) { cur().expanded.clear(); return drawNeeds(); }
   if (needsOpen && psy.mode !== 'closed' && !cur().pick && !open) return setNeeds(false, true);
   if ((railTab === 'fams' || railTab === 'project') && psy.mode !== 'closed' && !cur().pick && !open && !cz.open) return setTab('chat', true, true);
@@ -4944,7 +4908,6 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('click', ev => {
   if (!ev.target.isConnected) return;               // the thing clicked redrew itself; nothing was clicked away from
-  if (!$('stopPop').hidden && !ev.target.closest('#stopBtn')) { $('stopPop').hidden = true; drawStop(); }
   document.querySelectorAll('details.pill[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false; });
 });
 
@@ -5049,9 +5012,11 @@ function drawTrace() {
   if (sig === traceSig) return; traceSig = sig;
   const den = $('traceDensity'); den.textContent = '';
   const count = types => tr.filter(e => types.includes(e.type)).length, asks = count(['gate.requested']);
-  { const sp = $('traceSpark'), n = 12, bs = Array.from({length: n}, () => ({n: 0, q: false})); sp.textContent = '';
+  // The spark's bars are made once and updated in place, so a press on the Trace button is never on a removed node.
+  { const sp = $('traceSpark'), n = 12, bs = Array.from({length: n}, () => ({n: 0, q: false}));
+    while (sp.children.length < n) sp.appendChild(html('i'));
     tr.forEach(e => { const b2 = bs[clamp(Math.floor((e.t - t0) / span * n), 0, n - 1)]; b2.n++; if (e.type === 'gate.requested') b2.q = true; });
-    const mx = Math.max(1, ...bs.map(b2 => b2.n)); bs.forEach(b2 => { const i = html('i', b2.q ? 'q' : null); i.style.height = (b2.n ? 3 + 10 * Math.sqrt(b2.n / mx) : 2) + 'px'; sp.appendChild(i); }); }
+    const mx = Math.max(1, ...bs.map(b2 => b2.n)); bs.forEach((b2, k) => { const i = sp.children[k]; i.classList.toggle('q', b2.q); i.style.height = (b2.n ? 3 + 10 * Math.sqrt(b2.n / mx) : 2) + 'px'; }); }
   const skipped = $('traceSkipped');
   skipped.hidden = !c.skippedEvents;
   if (c.skippedEvents) skipped.textContent = plural(c.skippedEvents, 'unrecognized line') + ' skipped during import.';
@@ -5421,15 +5386,11 @@ function syncReviewEntry(coven, count) {
   const btn = $('needBtn');
   const label = 'Inbox', target = coven ? 'reviewQueue' : 'notif';
   const name = label + ', ' + plural(count, 'pending request');
-  if (btn.getAttribute('aria-label') !== name) {
-    btn.setAttribute('aria-label', name); btn.title = name;
-    $('needIc').innerHTML = ICON.inbox;
-    $('needTxt').replaceChildren(html('span', 'w', label));
-    if (count || coven) $('needTxt').appendChild(html('b', null, String(count)));
-  }
-  btn.classList.toggle('none', !count);
+  if (btn.getAttribute('aria-label') !== name) { btn.setAttribute('aria-label', name); btn.title = name; }
+  window.CovenWorkspaceHeader.inbox(count, coven);          // the island draws the count
   btn.hidden = count > 0;
   priorityApproval.sync(coven, count);
+  projectEvidence?.update();                                // the status bar drops what the alert now says
   btn.setAttribute('aria-controls', target);
   btn.setAttribute('aria-pressed', String(coven ? $('reviewQueue').open : needsOpen));
 }
@@ -7026,7 +6987,8 @@ function timelineUI() {
     }
     marks.replaceChildren(fragment);
   }
-  $('traceKind').textContent = !has ? 'empty' : c.recorded ? 'loaded' : live ? 'live' : 'replay'; plan.classList.toggle('live', live && has); plan.classList.toggle('map-running', has && (live || playing));
+  // Written only when it changes: WebKit drops a click whose pressed node is replaced before the release.
+  { const kind = !has ? 'empty' : c.recorded ? 'loaded' : live ? 'live' : 'replay'; if ($('traceKind').textContent !== kind) $('traceKind').textContent = kind; } plan.classList.toggle('live', live && has); plan.classList.toggle('map-running', has && (live || playing));
   { const sp = $('traceSpark'), cut = Math.ceil(p * sp.children.length); sp.classList.toggle('live', live && has); for (let i = 0; i < sp.children.length; i++) sp.children[i].classList.toggle('off', !has || (!live && i >= cut)); }
   const minutes = has ? Math.round((c.trace[c.trace.length - 1].t - c.trace[0].t) / 60000) : 0;
   $('traceInfo').textContent = has ? plural(c.trace.length, 'event') + ' · ' + (minutes ? minutes + ' min' : 'under 1 min') : '';
@@ -7058,22 +7020,24 @@ $('traceFile').addEventListener('change', ev => { const f = ev.target.files && e
 $('traceReset').addEventListener('click', () => { if (cur().ownerMission) return; const wasDemo = cur().layoutDemo; projects[active] = makeProject(active, sampleTrace(SAMPLES[active] ? active : 'ui', Date.now()), false); projects[active].sample = true; projects[active].layoutDemo = wasDemo; $('traceErr').hidden = true; readerPin = null; enter(); atlasQueueFit(); atlasWriteRoute(true, true); });
 
 // ------------------------------------------------------------ wiring
-ICON.stop = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3" fill="currentColor"/></svg>'; $('stopIc').innerHTML = ICON.stop;
+// Stop and its confirmation are drawn by the workspace header island; what they do stays here.
+let stopOpen = false;
 function drawStop() {
-  const w = cur().world, b = $('stopBtn'), on = !!w.stopped, pop = $('stopPop');
-  b.hidden = !w.agents.size && !on; b.classList.toggle('on', on); b.disabled = !canAct(); $('stopTxt').textContent = on ? 'Stopped · Resume' : 'Stop';
-  b.setAttribute('aria-label', on ? `Stopped. Resume ${active}` : `Stop every agent in ${active}`); b.title = b.getAttribute('aria-label'); if (on || !canAct() || b.hidden) pop.hidden = true;
-  if (on) b.removeAttribute('aria-expanded'); else b.setAttribute('aria-expanded', String(!pop.hidden));
+  const w = cur().world, on = !!w.stopped, hidden = !w.agents.size && !on, disabled = !canAct();
+  if (on || disabled || hidden) stopOpen = false;
+  window.CovenWorkspaceHeader.stop({hidden, stopped: on, disabled, project: active, open: stopOpen});
   plan.classList.toggle('halted', on);
 }
-$('stopBtn').addEventListener('click', () => {
-  const c = cur(); if (!canAct()) return;
-  if (c.world.stopped) return emit(c, {type: 'project.resumed'});
-  const pop = $('stopPop'); pop.hidden = !pop.hidden; $('stopName').textContent = active; drawStop(); if (!pop.hidden) $('stopYes').focus();
+window.CovenWorkspaceHeader.onStop({
+  press() {
+    const c = cur(); if (!canAct()) return;
+    if (c.world.stopped) return emit(c, {type: 'project.resumed'});
+    stopOpen = !stopOpen; drawStop();
+  },
+  cancel() { stopOpen = false; drawStop(); $('stopBtn').focus(); },
+  confirm() { const c = cur(); stopOpen = false; if (canAct()) emit(c, {type: 'project.stopped'}); drawStop(); $('stopBtn').focus(); },
+  dismiss() { if (stopOpen) { stopOpen = false; drawStop(); } }         // Escape or a press outside
 });
-$('stopNo').addEventListener('click', () => { $('stopPop').hidden = true; drawStop(); $('stopBtn').focus(); });
-$('stopYes').addEventListener('click', () => { const c = cur(); $('stopPop').hidden = true; if (canAct()) emit(c, {type: 'project.stopped'}); drawStop(); $('stopBtn').focus(); });
-$('stopPop').addEventListener('click', ev => ev.stopPropagation());
 function refresh() {
   const focused = document.activeElement;
   const c = cur(), review = c.missionBrowserOrigin;

@@ -70,64 +70,6 @@ body.atlas-enhanced .lead-card[aria-pressed="true"] { border-color: var(--primar
 body.atlas-enhanced .lead-card .who { font-size: 13px; }
 body.atlas-enhanced .lead-card .n { font-size: 12px; }
 
-/* All map chrome is overlaid: opening the browser never changes scene width. */
-body.atlas-enhanced .atlas-header {
-  --atlas-header-target: 36px;
-  position: absolute;
-  z-index: 10;
-  top: 14px;
-  inset-inline: 16px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "brand scope actions";
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 5px 7px 5px 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: 11px;
-  background: #19181e;
-  box-shadow: none;
-}
-body.atlas-enhanced .atlas-brand {
-  grid-area: brand; display: grid; place-items: center; flex: none;
-  inline-size: var(--atlas-header-target); block-size: var(--atlas-header-target);
-}
-body.atlas-enhanced .atlas-brand > img { display: block; width: 28px; height: 28px; }
-body.atlas-enhanced .atlas-nav {
-  grid-area: scope; justify-self: start; display: flex; flex: none; align-items: stretch;
-  height: var(--atlas-header-target); border-radius: 8px; background: var(--background);
-  box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 3px rgb(0 0 0 / 20%);
-}
-body.atlas-enhanced .atlas-actions { grid-area: actions; display: flex; justify-content: flex-end; gap: 4px; }
-body.atlas-enhanced .atlas-header :is(button, a) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: var(--atlas-header-target);
-  min-height: var(--atlas-header-target);
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #222128;
-  color: #d0cdd9;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1;
-  white-space: nowrap;
-  text-decoration: none;
-  touch-action: manipulation;
-}
-
-body.atlas-enhanced .atlas-header .atlas-actions svg { width: 16px; height: 16px; flex: none; color: #b8b0cd; }
-body.atlas-enhanced .atlas-header :is(button, a):hover { border-color: var(--border-strong); background: #2b2933; color: var(--foreground); }
-body.atlas-enhanced .atlas-header :is(button, a):active { border-color: rgba(179, 170, 235, .38); background: #342e42; color: #f4edff; box-shadow: none; }
-body.atlas-enhanced .atlas-header :is(button, a):focus-visible { outline: 2px solid var(--primary-hi); outline-offset: 2px; }
-body.atlas-enhanced .atlas-header button:is([aria-pressed="true"], [aria-expanded="true"]),
-body.atlas-enhanced:has(#covenSealLab[open]) #atlasLab { border-color: rgba(179, 170, 235, .32); background: #322a43; color: #eee5ff; }
-body.atlas-enhanced .atlas-header button:is([aria-pressed="true"], [aria-expanded="true"]):hover { border-color: rgba(179, 170, 235, .48); background: #3b3250; }
-body.atlas-enhanced .atlas-header button[aria-expanded="true"] svg { color: var(--primary-hi); }
 
 body.atlas-enhanced .atlas-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 11px; border: 1px solid var(--border); border-radius: 7px; background: rgba(21, 21, 26, .9); color: var(--muted-foreground); font-size: 11px; font-weight: 500; white-space: nowrap; text-decoration: none; }
 body.atlas-enhanced .atlas-button:hover { border-color: rgba(179, 170, 235, .3); background: rgba(31, 28, 39, .94); color: var(--foreground); }
@@ -440,16 +382,10 @@ body.atlas-enhanced .inspect [role="tabpanel"]:focus-visible { outline-offset: 5
 body.atlas-enhanced .empty { top: 76px; max-height: calc(100% - 152px); }
 body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset: 3px; }
 
-/* Narrow desktop stages make room for the scope controls on a second row. */
-@container atlas-stage (max-width: 960px) {
-  body.atlas-enhanced .atlas-header { gap: 8px; }
-  body.atlas-enhanced .atlas-header :is(button, a) { padding-inline: 8px; }
-}
 @container atlas-body (max-width: 760px) {
   body.atlas-enhanced .inspect { top: 116px; }
 }
 @container atlas-stage (max-width: 760px) {
-  body.atlas-enhanced .atlas-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand actions" "scope actions"; gap: 6px 8px; top: 12px; inset-inline: 12px; }
   body.atlas-enhanced .atlas-sidebar { top: 116px; left: 12px; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 184px); }
   body.atlas-enhanced .atlas-mission-browser { top: 116px; left: 12px; width: min(360px, calc(100% - 24px)); max-height: calc(100% - 130px); }
   body.atlas-enhanced .hud,
@@ -457,15 +393,12 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .empty { top: 116px; }
 }
 @container atlas-stage (max-width: 480px) {
-  body.atlas-enhanced:not(.atlas-adaptive-mobile) .atlas-actions .atlas-button { width: var(--atlas-header-target); padding: 0; }
-  body.atlas-enhanced:not(.atlas-adaptive-mobile) .atlas-actions .atlas-button > span { display: none; }
   body.atlas-enhanced .atlas-familiar { padding-inline: 5px; font-size: 10px; gap: 5px; }
   body.atlas-enhanced #atlasFamiliars { left: 12px; transform: none; max-width: calc(100% - 88px); flex-wrap: wrap; gap: 2px; overflow-x: visible; }
 }
 
 /* Touch traversal keeps the same map modes within reach on tablets and phones. */
 @media (max-width: 1100px), (pointer: coarse) {
-  body.atlas-enhanced .atlas-header { --atlas-header-target: 44px; }
   body.atlas-enhanced .atlas-button,
   body.atlas-enhanced .atlas-familiar,
   body.atlas-enhanced .btn,
@@ -685,28 +618,10 @@ body.atlas-enhanced.atlas-adaptive-mobile .app {
 }
 body.atlas-enhanced.atlas-adaptive-mobile .main { flex: 0 0 auto; }
 body.atlas-enhanced.atlas-adaptive-mobile #wardCtl summary { min-width: 44px; }
-/* The dock owns overview and mission entry points; the map header keeps Project
-   browsing and the lab in one reachable row. */
-body.atlas-enhanced.atlas-adaptive-mobile .atlas-header {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "brand actions";
-  gap: 8px;
-  top: 8px;
-  inset-inline: 10px;
-  padding-inline: 8px 6px;
-}
+/* The dock owns overview and mission entry points; the workspace header keeps Project
+   browsing and the lab. From tablet width the scope switch returns (min-width: 760px, below). */
 body.atlas-enhanced.atlas-adaptive-mobile .atlas-header .atlas-nav,
 body.atlas-enhanced.atlas-adaptive-mobile #atlasMissions { display: none; }
-@container atlas-stage (max-width: 480px) {
-  body.atlas-enhanced.atlas-adaptive-mobile #atlasLab { width: var(--atlas-header-target); padding: 0; }
-  body.atlas-enhanced.atlas-adaptive-mobile #atlasLab > span { display: none; }
-}
-@container atlas-stage (max-width: 360px) {
-  body.atlas-enhanced.atlas-adaptive-mobile .atlas-header { gap: 6px; padding-inline: 6px 5px; }
-  body.atlas-enhanced.atlas-adaptive-mobile .atlas-brand > img { width: 26px; height: 26px; }
-  body.atlas-enhanced.atlas-adaptive-mobile #atlasBrowse { width: var(--atlas-header-target); padding: 0; }
-  body.atlas-enhanced.atlas-adaptive-mobile #atlasBrowse > span { display: none; }
-}
 body.atlas-enhanced.atlas-adaptive-mobile .atlas-notice { top: 70px; width: auto; max-width: none; inset-inline: 10px; transform: none; }
 body.atlas-enhanced.atlas-adaptive-mobile #atlasNavigationNoticeDismiss { min-width: 44px; min-height: 44px; }
 body.atlas-enhanced.atlas-adaptive-mobile .hud,
@@ -1140,22 +1055,6 @@ body.atlas-enhanced .mission-header .i-view button[aria-selected="true"] {
   color: var(--foreground); background: #35323e; border-color: #56505f; box-shadow: inset 0 1px rgba(255,255,255,.07);
 }
 body.atlas-enhanced .mission-header .i-view button:hover { color: var(--foreground); }
-body.atlas-enhanced .atlas-header .atlas-nav button {
-  position: relative; isolation: isolate; inline-size: 5.25em; min-height: var(--atlas-header-target);
-  padding: 0; border: 0; background: transparent; color: var(--muted-foreground);
-}
-body.atlas-enhanced .atlas-header .atlas-nav button:is(:hover, :active, [aria-pressed="true"]) { background: transparent; box-shadow: none; }
-body.atlas-enhanced .atlas-header .atlas-nav button::before {
-  content: ''; position: absolute; inset: 3px; z-index: -1; border-radius: 5px;
-}
-body.atlas-enhanced .atlas-header .atlas-nav button:hover { color: var(--foreground); }
-body.atlas-enhanced .atlas-header .atlas-nav button:hover::before { background: var(--card-raised); }
-body.atlas-enhanced .atlas-header .atlas-nav button[aria-pressed="true"] { color: var(--foreground); font-weight: 650; }
-body.atlas-enhanced .atlas-header .atlas-nav button[aria-pressed="true"]::before {
-  background: color-mix(in srgb, var(--primary) 15%, var(--card-raised));
-  box-shadow: inset 0 1px rgb(255 255 255 / 12%), 0 1px 2px rgb(0 0 0 / 24%);
-}
-body.atlas-enhanced .atlas-header .atlas-nav button:focus-visible { outline-offset: -3px; }
 body.atlas-enhanced .mission-path .mission-context { font-size: calc(11px * var(--fs,1)); }
 @media (max-width: 359px) {
   .mission-path { display: grid; grid-template-columns: minmax(max-content, 1fr); align-content: center; gap: 0; }
@@ -1189,26 +1088,17 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .atlas-camera-dock #atlasFit { b
 
 /* One workspace bar outside the map, shared by the Coven and Project scopes. */
 body.atlas-enhanced .plan .plan-head {
-  display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
-  min-height: 48px; padding: 4px 10px; z-index: 16; background: var(--card);
+  display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0;
+  min-height: 48px; padding: 0; z-index: 16; background: var(--card);
 }
-body.atlas-enhanced .plan-head #atlasHeader {
-  position: static; display: flex; flex: 1; align-items: center; gap: 4px;
-  width: auto; min-width: 0; padding: 0; border: 0; background: transparent;
-}
-body.atlas-enhanced .plan-head .atlas-actions { margin-inline-start: auto; }
-body.atlas-enhanced .plan-head .atlas-actions :is(button,a) { background: transparent; border-color: transparent; }
-body.atlas-enhanced .plan-head .atlas-actions :is(button,a):is(:hover,[aria-expanded="true"]) { background: var(--card-raised); color: var(--foreground); }
-.workspace-urgent { display: flex; align-items: center; gap: 4px; }
-.workspace-tools { flex: none; }
-.workspace-tools > summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: var(--muted-foreground); }
-.workspace-tools[open] > summary, .workspace-tools > summary:hover { color: var(--foreground); background: var(--card-raised); }
+/* The host of the workspace header island (ui/src/islands/workspace-header.tsx), which lays out and styles
+   every control in the bar. This sheet keeps only which controls each layout shows. */
+body.atlas-enhanced .plan-head #atlasHeader { display: flex; flex: 1; min-width: 0; }
 .workspace-utilities {
   position: absolute; right: 4px; top: calc(100% + 3px); width: min(600px, calc(100% - 8px));
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px;
   background: var(--card); border: 1px solid var(--border-strong); border-radius: 8px;
 }
-body.atlas-enhanced[data-atlas-scope="coven"] .plan-head :is(.workspace-tools,.workspace-urgent) { display: none; }
 body.atlas-enhanced #atlasCameraDock[data-locked="true"] :is(#atlasZoomOut,#atlasZoomIn,#atlasFit,#atlasFormation) { display: none; }
 body.atlas-enhanced #atlasCameraDock #atlasFormation[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-hi); }
 body.atlas-enhanced #atlasCameraDock { align-items: center; gap: 2px; }
@@ -1218,33 +1108,9 @@ body.atlas-enhanced #atlasCameraDock #atlasLock { gap: 5px; }
 body.atlas-enhanced #atlasCameraDock button:focus-visible { outline-offset: -2px; }
 body.atlas-enhanced:not(.atlas-adaptive-mobile) :is(.atlas-sidebar,.atlas-mission-browser,.manifest,.hud) { top: 12px; }
 body.atlas-enhanced:not(.atlas-adaptive-mobile) :is(.atlas-sidebar,.atlas-mission-browser) { max-height: calc(100% - 24px); }
-body.atlas-enhanced.atlas-adaptive-mobile .plan .plan-head { padding: 2px 5px; gap: 2px; }
-body.atlas-enhanced.atlas-adaptive-mobile .workspace-tools > summary { min-width: 44px; height: 44px; }
-@media (max-width: 600px) {
-  body.atlas-enhanced .plan-head #atlasHeader { gap: 2px; }
-  body.atlas-enhanced .plan-head .atlas-actions > :is(a,button) > span { display: none; }
-  body.atlas-enhanced .plan-head .atlas-actions > :is(a,button):not(#atlasMissions) { display: inline-flex; width: 44px; padding-inline: 0; }
-}
-
-@media (min-width: 380px) and (max-width: 600px) {
-  /* button#atlasBrowse matches the specificity of the icon-only rule above, so the
-     labelled button gets its own width and padding instead of a 44px box its text overflows. */
-  body.atlas-enhanced .plan-head .atlas-actions > button#atlasBrowse { width: auto; gap: 6px; padding-inline: 10px 12px; }
-  body.atlas-enhanced .plan-head #atlasBrowse > span { display: inline; }
-}
-body.atlas-enhanced.atlas-adaptive-mobile .workspace-urgent .ctl { min-height: 44px; }
-
-body.atlas-enhanced.atlas-adaptive-mobile .plan-head #atlasHandoff { display: inline-flex; }
-@container left (max-width: 860px) {
-  body.atlas-enhanced:not(.atlas-adaptive-mobile) .plan-head :is(#atlasHandoff,#atlasLab) { padding-inline: 6px; }
-  body.atlas-enhanced:not(.atlas-adaptive-mobile) .plan-head :is(#atlasHandoff,#atlasLab) > span { display: none; }
-}
-@container left (max-width: 720px) {
-  body.atlas-enhanced:not(.atlas-adaptive-mobile) .plan-head #atlasHeader { gap: 4px; }
-}
-
-body.atlas-enhanced { --workspace-title-height: calc(44px * var(--fs, 1)); }
-body.atlas-enhanced.atlas-adaptive-mobile { --workspace-title-height: max(49px, calc(44px * var(--fs, 1))); }
+/* The workspace header and the Psyche heading share one height: 48px, as in the kit. */
+body.atlas-enhanced { --workspace-title-height: calc(48px * var(--fs, 1)); }
+body.atlas-enhanced.atlas-adaptive-mobile { --workspace-title-height: max(49px, calc(48px * var(--fs, 1))); }
 body.atlas-enhanced .plan #workspaceBar, body.atlas-enhanced .psyche .p-h {
   min-height: var(--workspace-title-height); padding-block: 0; flex-shrink: 0;
 }
@@ -1464,8 +1330,6 @@ body.atlas-adaptive-mobile #historyReturn {
   .psyche-launcher, .psyche-launcher[data-placement="corner"] { min-width: 44px; min-height: 44px; }
   .psyche .p-h .btn.icon { min-width: 44px; min-height: 44px; }
 }
-body.atlas-enhanced[data-atlas-scope="coven"] .plan-head .workspace-urgent { display: flex; }
-body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { display: none; }
 #reviewQueue {
   --queue-gutter: clamp(14px, 3vw, 22px);
   box-sizing: border-box;
@@ -1547,7 +1411,6 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
   .queue-head { padding-block: 12px; }
   #queueFilter { min-height: 44px; font-size: 16px; }
   #reviewQueue .btn { min-height: 44px; }
-  body[data-atlas-scope="coven"] #needTxt .w { display: none; }
 }
 @media (pointer: coarse) {
   #reviewQueue .btn { min-height: 44px; }
@@ -1566,9 +1429,6 @@ body.atlas-enhanced[data-atlas-scope="coven"] .workspace-urgent .stop-ctl { disp
 @media (max-height: 28rem) {
   #reviewQueue[open]:has(#queueDetail:not([hidden])) { display: block; overflow-y: auto; }
   .queue-body { overflow: visible; }
-}
-@container left (min-width: 720px) {
-  body[data-atlas-scope="coven"] .need-ctl .attn .w { display: inline; position: static; width: auto; height: auto; opacity: 1; margin-inline-end: 5px; }
 }
 
 .mission-review { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 9px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--card-raised); text-align: left; }
@@ -2113,18 +1973,18 @@ body.atlas-adaptive-mobile[data-mobile-overlay="psyche"]:has(#plan.atlas-group-s
 }
 
 /* Keep both status strips above the map in the same landscape row. */
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> .workspace-status > #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]),
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > #projectHealthSummary {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > .workspace-status > #approvalPriority:not([hidden]),
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> .workspace-status > #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > .workspace-status > #projectHealthSummary {
   grid-column: span 2;
 }
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > .plan-body {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(> .workspace-status > #approvalPriority:not([hidden])):has(.mission-captions:not([hidden])) > .plan-body {
   grid-column: span 3;
 }
 /* The island keeps its two-row layout here (landscape-strip variant in ui/src/islands/islands.css). */
-body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > #approvalPriority:not([hidden]) {
+body.atlas-adaptive-mobile[data-mobile-layout="landscape"][data-reader-display="map"] .plan:has(.mission-captions:not([hidden])) > .workspace-status > #approvalPriority:not([hidden]) {
   padding: 3px 6px;
 }
 

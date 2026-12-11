@@ -58,6 +58,9 @@ try {
         await card.getByText('Coven acceptance receipt not supplied').waitFor();
         await summary.press('Enter');
         await page.waitForFunction(() => !document.querySelector('.retention-evidence details').open);
+        // The card empties when it closes. Wait for that: until it has, the next opening finds the last reading still
+        // there, and the script closes the card again before a new reading is taken.
+        await page.waitForFunction(() => !document.querySelector('.retention-evidence [role="status"]').hasChildNodes());
         assert.ok(await summary.evaluate(el => document.activeElement === el));
         assert.ok(Math.abs(top - await summary.evaluate(el => el.getBoundingClientRect().top)) < 2);
       }

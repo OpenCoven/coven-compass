@@ -82,7 +82,12 @@ function mountAtlas() {
   };
   document.body = new Element(document, 'body');
   const bar = new Element(document, 'div'); bar.id = 'workspaceBar'; document.body.append(bar);
-  const tools = new Element(document, 'details'); tools.id = 'workspaceTools'; bar.append(tools);
+  // The workspace header island draws these controls before atlas-ui.js binds them, in this order.
+  const header = new Element(document, 'header'); header.id = 'atlasHeader'; bar.append(header);
+  for (const [tag, id] of [['button', 'atlasBrowse'], ['button', 'atlasOverview'], ['button', 'atlasProject'], ['div', 'atlasViewSlot'], ['button', 'atlasMissions'], ['button', 'atlasLab']]) {
+    const control = new Element(document, tag); control.id = id; header.append(control);
+  }
+  const tools = new Element(document, 'details'); tools.id = 'workspaceTools'; header.append(tools);
   tools.append(new Element(document, 'summary'));
   const stage = new Element(document, 'div'); stage.id = 'stage'; document.body.append(stage);
   const window = new EventTarget();

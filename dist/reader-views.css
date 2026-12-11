@@ -8,32 +8,31 @@
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-repeat: no-repeat; background-size: 4px 4px; background-position: right 10px center, right 6px center;
 }
-#readerDisplay {
-  display: flex; align-items: stretch; gap: 2px; flex: none; justify-self: start;
+/* The view switcher's host. Its tabs are the view switcher island (ui/src/islands/view-switcher.tsx), which
+   styles them in the workspace header. In the phone dock they keep the compact strip below. */
+#readerDisplay { display: flex; flex: none; }
+.atlas-mobile-views #readerDisplay {
+  align-items: stretch; gap: 2px; justify-self: start;
   padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--well);
 }
-#readerDisplay .reader-view-tab {
+.atlas-mobile-views #readerDisplay .reader-view-tab {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 5px;
   color: var(--muted-foreground); border: 1px solid transparent; border-radius: 5px;
-  background: transparent; padding: 4px 7px; min-width: 32px; min-height: 30px;
+  background: transparent; box-shadow: none; padding: 4px 7px; min-width: 32px; min-height: 30px;
   font: 600 12px/1.2 var(--f-body); cursor: pointer;
 }
 .reader-view-tab[data-view="map"] { --view-accent: #c6b6f0; }
 .reader-view-tab[data-view="table"] { --view-accent: #afdccc; }
 .reader-view-tab[data-view="timeline"] { --view-accent: #adcef6; }
 .reader-view-tab[data-view="compare"] { --view-accent: #efd2a3; }
-#readerDisplay .reader-view-tab:is([aria-selected="true"],:hover,:focus-visible) { color: var(--view-accent); }
-#readerDisplay .reader-view-tab[aria-selected="true"] {
+.atlas-mobile-views #readerDisplay .reader-view-tab:is([aria-selected="true"],:hover,:focus-visible) { color: var(--view-accent); }
+.atlas-mobile-views #readerDisplay .reader-view-tab[aria-selected="true"] {
   border-color: color-mix(in srgb, var(--view-accent) 32%, var(--border));
   background: color-mix(in srgb, var(--view-accent) 12%, var(--card));
 }
-.reader-view-tab svg, .reader-mobile-tool-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round; flex: none; }
-.reader-view-tab[aria-selected="false"] .reader-view-label {
-  position: absolute; z-index: 22; inset: calc(100% + 6px) auto auto 50%; transform: translateX(-50%);
-  visibility: hidden; pointer-events: none; white-space: nowrap; padding: 5px 8px; border-radius: 5px;
-  background: var(--card-raised); border: 1px solid var(--border-strong); color: var(--foreground);
-}
-.reader-view-tab:is(:hover,:focus-visible) .reader-view-label { visibility: visible; }
+.atlas-mobile-views .reader-view-tab svg, .reader-mobile-tool-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+/* Only the selected view shows its name in the dock; the others name themselves in the island's tooltip. */
+.atlas-mobile-views .reader-view-tab[aria-selected="false"] .reader-view-label { display: none; }
 #readerDisplay .reader-view-tab:focus-visible, .reader-workspace :is(button, summary, input, select):focus-visible {
   outline: 2px solid var(--primary-hi); outline-offset: -2px;
 }
@@ -213,7 +212,6 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   .atlas-mobile-views #readerDisplay .reader-view-tab { min-height: 42px; min-width: 29px; padding: 1px; flex-direction: column; gap: 0; }
   .atlas-mobile-views #readerDisplay .reader-view-tab[aria-selected="true"] { min-width: 40px; }
   .atlas-mobile-views .reader-view-tab[aria-selected="true"] .reader-view-label { font-size: 9px; }
-  .atlas-mobile-views .reader-view-tab[aria-selected="false"] .reader-view-label { inset: auto auto calc(100% + 6px) 50%; }
 }
 .reader-mobile-tool-icon { display: none; }
 @media (max-width: 359px) {
