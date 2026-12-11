@@ -1,0 +1,381 @@
+{
+  "schema": "coven-compass.coven-read-qualification/1",
+  "recorded_at": "2026-12-10T05:54:05.895Z",
+  "evidence_level": "packaged: the built app binary’s self-check against a real daemon on a disposable Coven home. Cases marked stand_in used a listener in this script, not a daemon.",
+  "revision": "28c085f52779c27635d4764de8287bc4db6e3ca5",
+  "worktree_dirty": false,
+  "source_trees": {
+    "dist": "aaa35628d09461e9f6cd9b70a00b031fa6845fbc",
+    "src-tauri": "e06c64ba585a0f728052ca6ca40954cb62512bb1"
+  },
+  "app": {
+    "binary_sha256": "67495595de6953f78aed189ab5f027188c29f500cc7726567e30ae0b79e27586",
+    "self_check": "--coven-snapshot"
+  },
+  "coven": "coven 0.5.2 (reported by the daemon)",
+  "platform": "Darwin 27.2.0 arm64",
+  "coven_home": "<COVEN_HOME> (disposable, created and removed by the script)",
+  "cases": [
+    {
+      "id": "no-home",
+      "description": "The Coven home does not exist.",
+      "stand_in": false,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "daemon_not_running"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "daemon_not_running",
+        "detail": "The Coven home does not exist.",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "no-daemon",
+      "description": "The home exists and no daemon has been started.",
+      "stand_in": false,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "daemon_not_running"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "daemon_not_running",
+        "detail": "selected Coven daemon socket disappeared during discovery: No such file or directory (os error 2)",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "empty",
+      "description": "A running daemon with no sessions. Zero is a count here, not a missing value.",
+      "stand_in": false,
+      "expected": {
+        "exit": 0,
+        "state": "ok",
+        "reason": null,
+        "apiVersion": "coven.daemon.v1",
+        "sessions.status": "ok",
+        "sessions.complete": true,
+        "sessions.count": 0,
+        "familiars.count": 2,
+        "overview.openSessions": 0
+      },
+      "observed": {
+        "exit": 0,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "ok",
+        "reason": null,
+        "apiVersion": "coven.daemon.v1",
+        "covenVersion": "0.5.2",
+        "instance": "63ac326e4d4fb56e",
+        "sessions": {
+          "status": "ok",
+          "complete": true,
+          "count": 0,
+          "statuses": []
+        },
+        "familiars": {
+          "status": "ok",
+          "count": 2
+        },
+        "overview": {
+          "activeFamiliars": 0,
+          "openSessions": 0,
+          "totalFamiliars": 2
+        }
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "normal-read",
+      "description": "Three synthetic sessions in two checkouts and two familiars.",
+      "stand_in": false,
+      "expected": {
+        "exit": 0,
+        "state": "ok",
+        "reason": null,
+        "sessions.complete": true,
+        "sessions.count": 3,
+        "sessions.statuses": [
+          "failed",
+          "running",
+          "running"
+        ],
+        "familiars.status": "ok",
+        "familiars.count": 2,
+        "overview.openSessions": 2,
+        "overview.totalFamiliars": 2
+      },
+      "observed": {
+        "exit": 0,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "ok",
+        "reason": null,
+        "apiVersion": "coven.daemon.v1",
+        "covenVersion": "0.5.2",
+        "instance": "63ac326e4d4fb56e",
+        "sessions": {
+          "status": "ok",
+          "complete": true,
+          "count": 3,
+          "statuses": [
+            "failed",
+            "running",
+            "running"
+          ]
+        },
+        "familiars": {
+          "status": "ok",
+          "count": 2
+        },
+        "overview": {
+          "activeFamiliars": 0,
+          "openSessions": 2,
+          "totalFamiliars": 2
+        }
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "home-open-to-others",
+      "description": "The Coven home is readable by other users (mode 755). Coven’s client refuses it without contacting the daemon.",
+      "stand_in": false,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "endpoint_refused"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "endpoint_refused",
+        "detail": "failed to discover owner-local Coven endpoint: <COVEN_HOME> is accessible by users other than its owner",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "socket-open-to-others",
+      "description": "The socket is writable by other users (mode 666). Coven’s client refuses it.",
+      "stand_in": false,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "endpoint_refused"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "endpoint_refused",
+        "detail": "failed to discover owner-local Coven endpoint: <COVEN_HOME>/coven.sock is accessible by users other than its owner",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "modes-restored",
+      "description": "With the modes restored the same daemon reads again.",
+      "stand_in": false,
+      "expected": {
+        "exit": 0,
+        "state": "ok",
+        "instance": "63ac326e4d4fb56e"
+      },
+      "observed": {
+        "exit": 0,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "ok",
+        "reason": null,
+        "apiVersion": "coven.daemon.v1",
+        "covenVersion": "0.5.2",
+        "instance": "63ac326e4d4fb56e",
+        "sessions": {
+          "status": "ok",
+          "complete": true,
+          "count": 3,
+          "statuses": [
+            "failed",
+            "running",
+            "running"
+          ]
+        },
+        "familiars": {
+          "status": "ok",
+          "count": 2
+        },
+        "overview": {
+          "activeFamiliars": 0,
+          "openSessions": 2,
+          "totalFamiliars": 2
+        }
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "stopped",
+      "description": "The daemon was stopped with `coven daemon stop`.",
+      "stand_in": false,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "daemon_not_running"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "daemon_not_running",
+        "detail": "selected Coven daemon socket disappeared during discovery: No such file or directory (os error 2)",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "restarted",
+      "description": "The daemon was started again. It is a new instance, read from the start.",
+      "stand_in": false,
+      "expected": {
+        "exit": 0,
+        "state": "ok",
+        "reason": null
+      },
+      "observed": {
+        "exit": 0,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "ok",
+        "reason": null,
+        "apiVersion": "coven.daemon.v1",
+        "covenVersion": "0.5.2",
+        "instance": "7e5c91c8d937c151",
+        "sessions": {
+          "status": "ok",
+          "complete": true,
+          "count": 3,
+          "statuses": [
+            "failed",
+            "running",
+            "running"
+          ]
+        },
+        "familiars": {
+          "status": "ok",
+          "count": 2
+        },
+        "overview": {
+          "activeFamiliars": 0,
+          "openSessions": 2,
+          "totalFamiliars": 2
+        }
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "restart-changes-instance",
+      "description": "The instance marker differs from the one before the restart.",
+      "stand_in": false,
+      "expected": {
+        "changed": true
+      },
+      "observed": {
+        "changed": true
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "wrong-api-version",
+      "description": "Health answers with apiVersion coven.daemon.v2.",
+      "stand_in": true,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "unsupported_api_version"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "unsupported_api_version",
+        "detail": "The daemon speaks coven.daemon.v2, not coven.daemon.v1.",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "hangs-up",
+      "description": "Something accepts the request and closes the connection without answering.",
+      "stand_in": true,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "invalid_response"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "invalid_response",
+        "detail": "The daemon's answer was not a valid HTTP response.",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "silent-daemon",
+      "description": "Something accepts the request and never answers.",
+      "stand_in": true,
+      "expected": {
+        "exit": 3,
+        "state": "unavailable",
+        "reason": "timeout"
+      },
+      "observed": {
+        "exit": 3,
+        "schema": "coven-compass.daemon-snapshot/1",
+        "state": "unavailable",
+        "reason": "timeout",
+        "detail": "The daemon's answer was not a valid HTTP response.",
+        "carriesRows": false
+      },
+      "pass": true,
+      "mismatches": []
+    },
+    {
+      "id": "least-data",
+      "description": "No snapshot carried a local path or a field the reader drops.",
+      "stand_in": false,
+      "expected": {
+        "leaks": []
+      },
+      "observed": {
+        "leaks": []
+      },
+      "pass": true,
+      "mismatches": []
+    }
+  ],
+  "passed": 14,
+  "failed": 0
+}
