@@ -187,13 +187,18 @@ for (const [width, height] of SIZES) {
 // Radix starts listening for a press outside one timer tick after a dialog mounts. With every 0ms timer held back,
 // that listener is not there yet: the backdrop must still answer, as the native dialog's did.
 // Review round (2026-12-11).
-test('a focused name shows one focus indicator, the Input\'s ring, and the name grows with the text size', () => withPage(1440, 900, async (page, touch) => {
+test('a focused name shows one focus indicator, the page\'s outline, and the name grows with the text size', () => withPage(1440, 900, async (page, touch) => {
   await newMission(page, touch);
   const name = page.locator('#nmName');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   assert.equal(await focusedId(page), 'nmName');
-  assert.deepEqual(await name.evaluate(node => { const style = getComputedStyle(node); return [node.matches(':focus-visible'), style.outlineStyle, style.boxShadow.includes('3px')]; }), [true, 'none', true]);
+  // The page's 2px outline (it also shows in forced colours), not the Input's translucent ring as well.
+  assert.deepEqual(await name.evaluate(node => { const style = getComputedStyle(node); return [node.matches(':focus-visible'), style.outlineStyle, style.outlineWidth, style.boxShadow]; }), [true, 'solid', '2px', 'none']);
+  await page.emulateMedia({forcedColors: 'active'});
+  assert.deepEqual(await name.evaluate(node => [getComputedStyle(node).outlineStyle, getComputedStyle(node).outlineWidth]), ['solid', '2px'], 'in forced colours too');
+  await page.emulateMedia({forcedColors: 'none'});
+  assert.equal(await page.locator('label[for="nmName"]').evaluate(node => { const style = getComputedStyle(node); return style.userSelect || style.webkitUserSelect; }), 'text', 'the label can be selected');
   // The page's field grew with the text size (43.3, 44.7 and 50.5px tall at 1, 1.2 and 1.35); the Input is
   // 36px × text size and its border, and never under 44px.
   for (const fs of [1, 1.2, 1.35]) {

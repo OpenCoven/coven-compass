@@ -39,8 +39,9 @@ const SITES = {
   "mission-name": "h-[max(44px,calc(36px*var(--fs,1)+2px))] rounded-[7px] px-3",
   /* The name and lead sections keep the space the page had between a title and its control. */
   "section-field": "gap-2.5",
-  /* A section's title keeps the line height the editor sets for the form (#missionEditor). */
-  "section-title": "leading-[inherit]",
+  /* A section's title keeps the line height the editor sets for the form (#missionEditor), and its text can be
+     selected as before. */
+  "section-title": "leading-[inherit] select-text",
   /* The template name beside its Save button (.tp-save): one line, as tall as the button and with its corner. When
      the template list is full it is disabled and its placeholder is the only explanation, so it stays at full
      strength. */
