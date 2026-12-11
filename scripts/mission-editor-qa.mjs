@@ -171,6 +171,33 @@ test('the editor answers a backdrop press from its first frame', () => withPage(
   window.setTimeout = (run, delay, ...rest) => original(run, delay ? delay : held, ...rest);
 }, HELD)));
 
+// Invariant 9 in the same first frame: a press that starts inside and ends on the backdrop is not a backdrop press.
+// The timers are held longer here: a drag and a press take more steps than one press.
+const HELD_DRAG = 10000;
+test('a drag from inside the editor to its backdrop in its first frame does not close it; a press on the backdrop then does', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  await page.evaluate(() => { window.__opened = 0; new MutationObserver(() => { if (document.getElementById('missionEditor')) window.__opened ||= performance.now(); }).observe(document.getElementById('compassPortals'), {childList: true, subtree: true}); });
+  await expand(page, touch);
+  const dialog = page.locator('#missionEditor');
+  const title = await box(page.locator('#nmTitle'));
+  const gutter = await outside(page, dialog);
+  await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(...gutter, {steps: 4});
+  await page.mouse.up();
+  assert.ok(await page.evaluate(() => performance.now() - window.__opened) < HELD_DRAG, 'the drag ended before the held timers could run');
+  assert.ok(await dialog.isVisible(), 'a drag from inside does not dismiss');
+  assert.equal(await formPlace(page), 'editor');
+  // The early press is still answered, so the drag above was not ignored for want of a listener.
+  await press(page, touch, gutter);
+  await dialog.waitFor({state: 'hidden'});
+  assert.ok(await page.evaluate(() => performance.now() - window.__opened) < HELD_DRAG, 'it closed before the held timers could run');
+  assert.equal(await page.locator('#nmName').inputValue(), NAME);
+}, page => page.addInitScript(held => {
+  const original = window.setTimeout;
+  window.setTimeout = (run, delay, ...rest) => original(run, delay ? delay : held, ...rest);
+}, HELD_DRAG)));
+
 test('keys pressed in the editor do not reach the page, Tab stays inside, and a new mission can be created from it', () => withPage(1440, 900, async (page, touch) => {
   await newMission(page, touch);
   await expand(page, touch);

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useBackdropPress } from "@/lib/backdrop-press";
 import { dialogKeys } from "@/lib/dialog-keys";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +20,8 @@ export type Shell = "dialog" | "sheet" | "drawer";
  * handle (invariant 9: a drag that starts inside does not dismiss, and the module hands focus back to the
  * opener). The overlay is in the page only while it is open, inside #compassPortals.
  *
- * Radix starts listening for a press outside one timer tick after the content mounts, so a press on the backdrop
- * that arrived before that tick went unanswered. The backdrop is the overlay's own dismiss surface, so a click
- * that starts and ends on it also dismisses here, from the first frame. `onDismiss` is reported once.
+ * A backdrop press dismisses from the first frame (`useBackdropPress`, which the approval and review dialogs
+ * share), and `onDismiss` is reported once.
  */
 export function IslandDialog({
   id,
@@ -62,11 +62,7 @@ export function IslandDialog({
   const dismiss = () => {
     if (live.current) onDismiss();
   };
-  // React events cross the portal, so the backdrop's click reaches this wrapper in the island's host. A drag
-  // that starts inside the content and ends on the backdrop is a click on their common ancestor, not on it.
-  const backdrop = (event: MouseEvent) => {
-    if (event.target instanceof Element && event.target.matches('[data-slot$="-overlay"]')) dismiss();
-  };
+  const backdrop = useBackdropPress(open, dismiss);
   const content = {
     id,
     "aria-labelledby": labelledBy,
@@ -88,7 +84,7 @@ export function IslandDialog({
   const Root = drawn === "drawer" ? Drawer : drawn === "sheet" ? Sheet : Dialog;
 
   return (
-    <div className="contents" onClick={backdrop}>
+    <div className="contents" {...backdrop}>
     <Root open={open} onOpenChange={next => { if (!next) dismiss(); }}>
       {drawn === "drawer" ? (
         <DrawerContent {...content} className={cn(surface, "max-h-[min(calc(100%-3rem),calc(100dvh-3rem))] border-white/[0.08] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_-24px_64px_-12px_rgb(0_0_0/0.7)]", drawerClassName)}>
