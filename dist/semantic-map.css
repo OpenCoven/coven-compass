@@ -407,7 +407,9 @@ body.atlas-enhanced #plan .atlas-decision.has-request-label .project-request-hit
 }
 body.atlas-enhanced #plan .ghostfort.has-requests .gsub,
 #overviewProjectCaption button:enabled { text-decoration: underline; text-underline-offset: 2px; }
-#overviewProjectCaption button { pointer-events: auto; padding: 4px 8px; color: inherit; }
+/* One height with and without the key hint, so the strip (and the map under it) does not move by a pixel when
+   the pointer or focus passes from a Project with requests to one without. */
+#overviewProjectCaption button { pointer-events: auto; min-height: 24px; padding: 3px 8px; color: inherit; }
 #overviewProjectCaption button:enabled span { color: var(--foreground); }
 
 body.atlas-enhanced #plan .atlas-decision.has-request-label:focus-visible .project-request-hit {
