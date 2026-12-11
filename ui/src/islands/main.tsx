@@ -7,6 +7,7 @@ import { ApprovalDialog, type ApprovalDialogModel } from "./approval-dialog";
 import { MapKey, type MapKeyModel } from "./map-key";
 import { MissionsRail, type MissionsRailModel, ProjectsRail, type ProjectsRailModel } from "./left-rail";
 import { ProjectEvidence, type ProjectEvidenceModel } from "./project-evidence";
+import { ProjectionPage, type ProjectionPageModel } from "./projection-page";
 import { PsycheRail, type PsycheRailModel } from "./psyche-rail";
 import { SealLab, type SealLabModel } from "./seal-lab";
 import { ReviewQueue, type ReviewQueueModel } from "./review-queue";
@@ -73,6 +74,7 @@ const CompassUI = {
   projectsRail: island<ProjectsRailModel>(model => <ProjectsRail model={model} />, rail),
   missionsRail: island<MissionsRailModel>(model => <MissionsRail model={model} />, rail),
   psycheRail: island<PsycheRailModel>(model => overlays(<PsycheRail model={model} />)),
+  projectionPage: island<ProjectionPageModel>(model => <ProjectionPage model={model} />),
 };
 
 declare global {
