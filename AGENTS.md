@@ -1,6 +1,6 @@
 # AGENTS.md: working in coven-compass
 
-Coven Compass is a static Site (`dist/`) that maps Projects, missions, and familiars. Its interface is built on [shadcn/ui](#ui-stack-shadcnui-dependencies-allowed): npm dependencies and a UI build step are allowed. **It is a local simulation.** It doesn't run agents or grant authority, and the Site doesn't connect to a Coven daemon. One read is decided and is being built under [#203](https://github.com/OpenCoven/coven-compass/issues/203): the desktop app may read the owner's local Coven daemon, read-only ([invariant 3](#invariants-never-break)). The rest of the integration plan in `docs/handoff/` is a proposal, not a contract.
+Coven Compass is a static Site (`dist/`) that maps Projects, missions, and familiars. Its interface is built on [shadcn/ui](#ui-stack-shadcnui-dependencies-allowed): npm dependencies and a UI build step are allowed. **It is a local simulation.** It doesn't run agents or grant authority, and the Site doesn't connect to a Coven daemon. One read is decided and built ([#203](https://github.com/OpenCoven/coven-compass/issues/203), landed in #204 to #209): the desktop app may read the owner's local Coven daemon, read-only ([invariant 3](#invariants-never-break)). The rest of the integration plan in `docs/handoff/` is a proposal, not a contract.
 
 People reading this: Val owns the repo and merges. Nova coordinates and routes work. Familiars such as Sage (research) and Cody (Claude Code, implementation) take lanes.
 
