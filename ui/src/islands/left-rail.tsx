@@ -123,7 +123,7 @@ export function ProjectsRail({ model }: { model: ProjectsRailModel | null }) {
         </Button>
         <div className="atlas-directory-title flex min-w-0 flex-1 items-center gap-2 px-1.5">
           <h2 id="atlasProjectsTitle" className={title}>Projects</h2>
-          <Badge id="atlasProjectBadge" variant="secondary" aria-hidden className="atlas-project-count-badge h-5 min-w-5 px-1 font-mono text-[11px] tabular-nums" />
+          <Badge id="atlasProjectBadge" variant="secondary" aria-hidden className="atlas-project-count-badge h-5 min-w-5 px-1 font-mono text-[calc(11px*var(--fs,1))] tabular-nums" />
         </div>
         <Button id="atlasBrowseClose" variant="ghost" size="icon" aria-label="Close the Project browser" className={iconTarget}>
           <CloseMark />
@@ -166,7 +166,7 @@ export function ProjectsRail({ model }: { model: ProjectsRailModel | null }) {
                     </span>
                   </SidebarMenuButton>
                   {project.state ? (
-                    <SidebarMenuBadge data-state={project.stateKind} className={cn("atlas-project-state top-2 right-2 text-[11px]", project.stateKind === "attention" ? "bg-primary-soft text-primary" : "font-normal text-subtle")}>
+                    <SidebarMenuBadge data-state={project.stateKind} className={cn("atlas-project-state top-2 right-2 text-[calc(11px*var(--fs,1))]", project.stateKind === "attention" ? "bg-primary-soft text-primary" : "font-normal text-subtle")}>
                       {project.state}
                     </SidebarMenuBadge>
                   ) : null}
@@ -248,7 +248,7 @@ const states = [["", "All states"], ["requests", "Pending requests"], ["needsYou
 const filter = "grid min-w-0 gap-1 text-xs font-medium text-muted-foreground [&>[data-slot=native-select-wrapper]]:w-full";
 const select = "h-8 bg-background text-foreground shadow-none compact:h-11 compact:text-base";
 // A mission's state: a quiet outline, raised when it needs the user, dashed when stalled or broken, doubled when sealed.
-const stateBadge = "atlas-mission-meta shrink-0 rounded-sm border border-border px-1.5 py-px text-[11px] leading-snug font-normal text-muted-foreground group-data-[state=needsYou]/row:border-primary/40 group-data-[state=needsYou]/row:bg-primary-soft group-data-[state=needsYou]/row:text-foreground group-data-[state=stalled]/row:border-dashed group-data-[state=stalled]/row:text-foreground group-data-[state=broken]/row:border-dashed group-data-[state=broken]/row:border-warning group-data-[state=broken]/row:text-foreground group-data-[state=sealed]/row:border-[3px] group-data-[state=sealed]/row:border-double";
+const stateBadge = "atlas-mission-meta shrink-0 rounded-sm border border-border px-1.5 py-px text-[calc(11px*var(--fs,1))] leading-snug font-normal text-muted-foreground group-data-[state=needsYou]/row:border-primary/40 group-data-[state=needsYou]/row:bg-primary-soft group-data-[state=needsYou]/row:text-foreground group-data-[state=stalled]/row:border-dashed group-data-[state=stalled]/row:text-foreground group-data-[state=broken]/row:border-dashed group-data-[state=broken]/row:border-warning group-data-[state=broken]/row:text-foreground group-data-[state=sealed]/row:border-[3px] group-data-[state=sealed]/row:border-double";
 
 /** Contents of #atlasMissionBrowser: mission search, its two filters, the count and the matching missions. */
 export function MissionsRail({ model }: { model: MissionsRailModel | null }) {
@@ -309,7 +309,7 @@ export function MissionsRail({ model }: { model: MissionsRailModel | null }) {
                 <span className="atlas-mission-heading flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                   <MissionName as="b" name={mission.name} className="atlas-mission-title min-w-0 font-medium" />
                   <span className={stateBadge} hidden={mission.stateHidden}>{mission.stateLabel}</span>
-                  <span className="atlas-pending ml-auto shrink-0 rounded-sm bg-primary-soft px-1.5 py-px text-[11px] leading-snug text-primary tabular-nums" hidden={!mission.pending}>{mission.pending}</span>
+                  <span className="atlas-pending ml-auto shrink-0 rounded-sm bg-primary-soft px-1.5 py-px text-[calc(11px*var(--fs,1))] leading-snug text-primary tabular-nums" hidden={!mission.pending}>{mission.pending}</span>
                 </span>
                 <span className="atlas-mission-project text-xs text-muted-foreground" hidden={mission.projectHidden}>{mission.project}</span>
                 <span className="atlas-mission-stats text-xs text-muted-foreground [overflow-wrap:anywhere]" hidden={!mission.stats}>{mission.stats}</span>

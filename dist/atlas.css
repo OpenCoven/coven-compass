@@ -481,7 +481,9 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .manifest { bottom: 126px; }
 }
 @media (prefers-contrast: more) {
-  body.atlas-enhanced { --subtle: #bdb8c9; --border: rgba(210, 205, 230, .25); --border-strong: rgba(210, 205, 230, .4); }
+  /* Every token this rule's base sets and the :root rule in index.html raises: a token left out here keeps its
+     everyday value, because body.atlas-enhanced is nearer to every element than :root. */
+  body.atlas-enhanced { --muted-foreground: #c9c8d2; --subtle: #bdb8c9; --border: rgba(210, 205, 230, .25); --border-strong: rgba(210, 205, 230, .4); }
   body.atlas-enhanced #plan .gsub { fill: #ccc7d8; }
   body.atlas-enhanced .atlas-contour { stroke-opacity: .25; }
   body.atlas-enhanced #plan.far .ghostfort.dormant { opacity: .8; }
@@ -591,32 +593,74 @@ body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views {
   padding: 5px;
   border-bottom: 1px solid var(--border);
 }
-body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views button {
+/* One pattern for every item in the dock (scope, views, Missions, Activity, Camera): an icon and a label, beside
+   each other where there is room and stacked on a phone (reader-views.css); the same size, corners and type; and
+   one treatment for whatever is on (pressed, selected or open). reader-views.js gives each button its icon. */
+/* The colours are read here, once: the view tabs are an island, where the same token names hold the kit's values. */
+body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views { --dock-ink: var(--muted-foreground); --dock-ink-hover: var(--foreground); --dock-on-ink: var(--primary-hi); --dock-on: var(--primary-soft); }
+body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
+  gap: 6px;
+  min-width: 0;
   min-height: 44px;
-  padding: 6px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 500;
+  padding: 3px 6px;
+  color: var(--dock-ink);
+  font: 500 12px/1.2 var(--f-body);
+  white-space: nowrap;
   border: 1px solid transparent;
   border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
   touch-action: manipulation;
+  cursor: pointer;
 }
-body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control {
-  flex-direction: column;
-  gap: 2px;
-  padding-block: 3px;
-  white-space: nowrap;
+body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]) svg {
+  width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round;
 }
-.atlas-mobile-views > .disclosure-control::after { margin-inline-start: 0; }
-body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views button:hover,
-body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views button[aria-expanded="true"] {
-  color: #e0d6f2;
-  border-color: rgba(179, 170, 235, .25);
-  background: rgba(179, 170, 235, .09);
+.atlas-mobile-views .reader-mobile-tool-icon { display: inline-flex; }
+body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control::after { margin-inline-start: 0; }
+body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"]) {
+  color: var(--dock-on-ink);
+  background: var(--dock-on);
+}
+@media (hover: hover) {
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]):hover { color: var(--dock-ink-hover); }
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"]):hover { color: var(--dock-on-ink); }
+}
+@media (max-width: 599px) {
+  /* Stacked: the icon over its label. Camera keeps its open/closed mark beside the icon. */
+  /* Project is named apart, by id as the rule that shows it is (reader-views.css): inside :is() an id would lift
+     the whole rule over the one that takes Camera away outside the Map view. */
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views #readerMobileProject { display: inline-grid; }
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]) {
+    display: inline-grid; grid-auto-flow: row; justify-items: center; justify-content: center; align-content: center; gap: 3px 1px;
+    padding: 3px 1px; font-size: 10px;
+  }
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control { grid-template-columns: auto auto; }
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control .reader-mobile-tool-icon { justify-self: end; }
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control::after { justify-self: start; }
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control .reader-mobile-tool-label { grid-column: 1 / -1; grid-row: 2; }
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views > .disclosure-control::after { font-size: 12px; line-height: 16px; }
+}
+@media (min-width: 600px) and (max-width: 759px) {
+  /* A landscape phone gives the dock under half the screen (the grid below), and up to 759px it holds five items
+     (reader-views.css). Side by side their icons and names ran into each other, so they stack as on a portrait
+     phone, at the full label size. :where() keeps these rules no stronger than the portrait ones above. */
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views #readerMobileProject { display: inline-grid; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views :is(button, [role="tab"]) {
+    display: inline-grid; grid-auto-flow: row; justify-items: center; justify-content: center; align-content: center; gap: 3px 1px;
+    padding: 3px 1px;
+  }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control { grid-template-columns: auto auto; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control .reader-mobile-tool-icon { justify-self: end; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control::after { justify-self: start; font-size: 12px; line-height: 16px; }
+  body.atlas-enhanced.atlas-adaptive-mobile:where([data-mobile-layout="landscape"]) .atlas-mobile-views > .disclosure-control .reader-mobile-tool-label { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 379px) {
+  /* Nine items on a narrow phone: the names step down so the longest still fits its item. */
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views :is(button, [role="tab"]) { font-size: 9px; }
 }
 body.atlas-enhanced.atlas-adaptive-mobile.atlas-mobile-overlay #atlasMobileChrome,
 body.atlas-enhanced.atlas-adaptive-mobile.atlas-keyboard-open #atlasMobileChrome { visibility: hidden; pointer-events: none; }

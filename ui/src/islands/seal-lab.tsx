@@ -54,7 +54,7 @@ export function SealLab({ model }: { model: SealLabModel | null }) {
             <Tabs value={m.view} onValueChange={value => m.onView(value as SealLabView)} className="gap-0 max-[450px]:col-span-2 max-[450px]:row-start-2">
               <TabsList aria-label="Lab preview" className="h-auto w-full min-w-[15rem] bg-black/30 p-[3px] ring-1 ring-white/[0.06]">
                 {VIEWS.map(([view, label]) => (
-                  <TabsTrigger key={view} value={view} id={"csl-tab-" + view} aria-controls="cslPanel" onKeyDown={onTabKey} className={cn("csl-tab h-[30px] flex-1 px-3 text-[13px] compact:h-11 font-medium text-muted-foreground data-[state=active]:bg-accent data-[state=active]:text-foreground", plainFocus)}>
+                  <TabsTrigger key={view} value={view} id={"csl-tab-" + view} aria-controls="cslPanel" onKeyDown={onTabKey} className={cn("csl-tab h-[30px] flex-1 px-3 text-[calc(13px*var(--fs,1))] compact:h-11 font-medium text-muted-foreground data-[state=active]:bg-accent data-[state=active]:text-foreground", plainFocus)}>
                     {label}
                   </TabsTrigger>
                 ))}

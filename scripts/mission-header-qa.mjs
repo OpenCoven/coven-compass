@@ -43,6 +43,20 @@ async function selected(page, view) {
   assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('view'), view);
 }
 // The header and its tabs are the same elements across redraws: a press is never lost with the element under it.
+// The camera fits the map beside the panel a few frames after the inspector opens (30 to 90ms after its header
+// appears, measured in WebKit). Read the view once it has held still for thirty frames.
+// A view that never holds still fails here, by name, instead of hanging the job.
+const settledView = page => page.evaluate(() => new Promise((resolve, reject) => {
+  const plan = document.getElementById('plan'), started = performance.now();
+  let last = plan.getAttribute('viewBox'), still = 0;
+  const tick = () => {
+    const now = plan.getAttribute('viewBox'); still = now === last ? still + 1 : 0; last = now;
+    if (still >= 30) resolve(now);
+    else if (performance.now() - started > 5000) reject(new Error('the map did not hold still for thirty frames within 5s'));
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}));
 const keep = page => page.evaluate(() => { window.__header = document.querySelector('.mission-header'); window.__tabs = [...window.__header.querySelectorAll('[role="tab"]')]; });
 const kept = page => page.evaluate(() => window.__header === document.querySelector('.mission-header') && window.__header.isConnected && window.__tabs.every((node, index) => node === window.__header.querySelectorAll('[role="tab"]')[index]));
 
@@ -127,7 +141,7 @@ for (const [width, height] of SIZES) {
 test('arrow keys, Home and End move between the tabs and select as they go, without moving the map', () => withPage(1440, 900, async page => {
   await keep(page);
   const view = () => page.evaluate(() => document.getElementById('plan').getAttribute('viewBox'));
-  const map = await view();
+  const map = await settledView(page);
   await tab(page, 'agents').focus();
   for (const [key, to] of [['ArrowRight', 'brief'], ['ArrowRight', 'council'], ['ArrowLeft', 'brief'], ['ArrowLeft', 'agents'], ['Home', 'brief'], ['End', 'agents'], ['ArrowLeft', 'tasks']]) {
     await page.keyboard.press(key);
@@ -135,6 +149,8 @@ test('arrow keys, Home and End move between the tabs and select as they go, with
     await selected(page, to);
   }
   assert.equal(await view(), map, 'the map did not pan');
+  // Nor does it a few frames later, which is when the camera would move.
+  assert.equal(await settledView(page), map, 'the map did not pan once the last key had settled');
   assert.ok(await kept(page));
   // The tabs are one stop in the Tab order, and it is the selected tab: forward from the stepper, back from the section.
   await control(page, 'previous-mission').focus();
@@ -221,14 +237,15 @@ test('a mission opened from a search reads "Results" on its back control, on a r
   assert.ok(await result.evaluate(node => node === document.activeElement || node.contains(document.activeElement)), 'focus returns to the result');
 }, '#/coven'));
 
-test('the title and the counts follow the text-size setting, the tabs keep their size, and nothing is cut off', () => withPage(1440, 900, async page => {
+test('the context, the counts, the tabs and the stepper follow the text-size setting, and nothing is cut off', () => withPage(1440, 900, async page => {
   const sizes = () => page.locator('.mission-header').evaluate(node => ['#missionDetailTitle', '.mission-context', '.i-counts .work dd', '.i-counts .work dt', '#mission-tab-brief', '.mission-stepper span'].map(selector => parseFloat(getComputedStyle(node.querySelector(selector)).fontSize)));
   const before = await sizes();
   // The text-size setting writes --fs on the root element (setFs in dist/index.html); 1.3 is six steps up.
   await page.evaluate(() => document.documentElement.style.setProperty('--fs', '1.3'));
   const after = await sizes();
   assert.deepEqual(after.slice(1, 4).map((size, index) => Math.round(size / before[index + 1] * 100)), [130, 130, 130], 'the context and the counts scale');
-  assert.deepEqual([after[4], after[5]], [before[4], before[5]], 'the tabs and the stepper keep their size, as before');
+  // The tabs and the stepper are island text, which follows the setting too (ui/src/islands/islands.css, "Text size").
+  assert.deepEqual([after[4], after[5]].map((size, index) => Math.round(size / before[index + 4] * 100)), [130, 130], 'the tabs and the stepper scale');
   for (const part of await page.locator('.mission-header').locator('.mission-path, .i-counts, .i-view').all()) assert.ok(await part.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
   const rows = await page.locator('.mission-header > *').evaluateAll(nodes => nodes.map(node => { const at = node.getBoundingClientRect(); return [at.top, at.bottom]; }));
   assert.ok(rows.every((row, index) => index === 0 || row[0] >= rows[index - 1][1] - 1), 'the rows do not overlap: ' + JSON.stringify(rows));

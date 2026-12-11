@@ -54,7 +54,7 @@ function WindowAction({ id, label, children }: { id: string; label: string; chil
 // bottom border, as in the kit. Four tabs and the window's three buttons share a 400px rail, so the tabs are
 // only as wide as their words; a phone's sheet takes the smaller label the app used there before.
 const trigger =
-  "h-full flex-none rounded-none px-1.5 text-[13px] max-[560px]:px-1 max-[560px]:text-xs after:bg-primary group-data-[orientation=horizontal]/tabs:after:bottom-0 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none";
+  "h-full flex-none rounded-none px-1.5 text-[calc(13px*var(--fs,1))] max-[560px]:px-1 max-[560px]:text-xs after:bg-primary group-data-[orientation=horizontal]/tabs:after:bottom-0 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none";
 
 const tabs: { tab: PsycheTab; id: string; panel: string; label: string }[] = [
   { tab: "chat", id: "tabChat", panel: "stream", label: "Conversation" },
@@ -134,7 +134,7 @@ export function PsycheRail({ model }: { model: PsycheRailModel | null }) {
             <TabsTrigger key={t.tab} value={t.tab} id={t.id} aria-controls={t.panel} className={cn("p-tab", trigger)} {...tabFocus(t.tab === tab)}>
               {t.label}
               {t.tab === "needs" && inbox > 0 ? (
-                <Badge id="tabNeedsN" className="h-4.5 min-w-4.5 rounded-full px-1 font-mono text-[10px] tabular-nums">{inbox}</Badge>
+                <Badge id="tabNeedsN" className="h-[calc(18px*var(--fs,1))] min-w-[calc(18px*var(--fs,1))] rounded-full px-1 py-0 font-mono leading-none text-[calc(10px*var(--fs,1))] tabular-nums">{inbox}</Badge>
               ) : null}
             </TabsTrigger>
           ))}

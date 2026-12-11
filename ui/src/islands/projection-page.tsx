@@ -71,7 +71,7 @@ export function ProjectionPage({ model: m }: { model: ProjectionPageModel | null
             <h1 id="projectionTitle" className="text-lg leading-tight font-semibold tracking-[-0.01em]">{m.title}</h1>
           </CardTitle>
           <CardDescription>
-            <p className={cn("pv-source text-[13px] [overflow-wrap:anywhere]", quiet)}>{m.source}</p>
+            <p className={cn("pv-source text-[calc(13px*var(--fs,1))] [overflow-wrap:anywhere]", quiet)}>{m.source}</p>
           </CardDescription>
           {!nothing && !loading ? <CardAction className="row-span-2 self-center max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start">{back("outline")}</CardAction> : null}
         </CardHeader>
@@ -87,9 +87,9 @@ export function ProjectionPage({ model: m }: { model: ProjectionPageModel | null
             )}
           >
             <Icon aria-hidden className={cn(!trouble && quiet)} />
-            <AlertTitle className={cn("pv-badge line-clamp-none font-mono text-[11px] leading-5 font-medium tracking-[0.06em] uppercase", trouble ? "text-destructive" : "text-foreground")}>{m.label}</AlertTitle>
+            <AlertTitle className={cn("pv-badge line-clamp-none font-mono text-[calc(11px*var(--fs,1))] leading-5 font-medium tracking-[0.06em] uppercase", trouble ? "text-destructive" : "text-foreground")}>{m.label}</AlertTitle>
             {loading ? null : (
-              <AlertDescription className="gap-1.5 text-[13px]">
+              <AlertDescription className="gap-1.5 text-[calc(13px*var(--fs,1))]">
                 <p className="text-foreground">{m.message}</p>
                 <div className="pv-source">{m.detail}</div>
                 {m.observed ? (
@@ -105,10 +105,10 @@ export function ProjectionPage({ model: m }: { model: ProjectionPageModel | null
           <Slot node={m.brief} className={m.brief ? "contents" : "hidden"} />
 
           <div className="pv-scroll overflow-x-auto [&>[data-slot=table-container]]:overflow-visible" hidden={!listed}>
-            <Table className="pv-table border-collapse text-[13px]" hidden={!listed}>
+            <Table className="pv-table border-collapse text-[calc(13px*var(--fs,1))]" hidden={!listed}>
               {listed ? (
                 <>
-                  <TableCaption className={cn("pv-source mt-0 mb-1 caption-top text-left text-[13px]", quiet)}>{m.caption}</TableCaption>
+                  <TableCaption className={cn("pv-source mt-0 mb-1 caption-top text-left text-[calc(13px*var(--fs,1))]", quiet)}>{m.caption}</TableCaption>
                   <TableHeader className="max-sm:hidden">
                     <TableRow className="pv-head border-white/[0.08] hover:bg-transparent">
                       {m.headings.map(heading => (
@@ -151,7 +151,7 @@ export function ProjectionPage({ model: m }: { model: ProjectionPageModel | null
         <CardFooter className="border-t border-white/[0.06] bg-black/25 px-6 pt-3! pb-3 compact:px-4">
           <nav aria-label="Projection sources" className="-mx-2 flex flex-wrap items-center gap-x-0.5 gap-y-1">
             {m.links.map(link => (
-              <Button key={link.href} asChild variant="ghost" size="sm" className={cn("h-8 px-2 text-[13px] font-normal no-underline compact:h-11 compact:px-3", link.current ? "bg-accent text-foreground" : quiet)}>
+              <Button key={link.href} asChild variant="ghost" size="sm" className={cn("h-8 px-2 text-[calc(13px*var(--fs,1))] font-normal no-underline compact:h-11 compact:px-3", link.current ? "bg-accent text-foreground" : quiet)}>
                 <a href={link.href} aria-current={link.current ? "page" : undefined}>
                   {link.text}
                 </a>

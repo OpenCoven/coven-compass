@@ -17,7 +17,7 @@ const views = [
 const tab = cn(
   "reader-view-tab",
   toggleVariants({ variant: "outline" }),
-  "in-header:h-9 in-header:min-w-9 in-header:gap-1.5 in-header:rounded-none in-header:px-2.5 in-header:text-[13px] in-header:text-muted-foreground in-header:shadow-none in-header:first:rounded-l-md in-header:last:rounded-r-md in-header:not-first:border-l-0 in-header:focus-visible:z-10 in-header:aria-selected:bg-accent in-header:aria-selected:text-accent-foreground in-header:compact:h-11 in-header:compact:min-w-11",
+  "in-header:h-9 in-header:min-w-9 in-header:gap-1.5 in-header:rounded-none in-header:px-2.5 in-header:text-[calc(13px*var(--fs,1))] in-header:text-muted-foreground in-header:shadow-none in-header:first:rounded-l-md in-header:last:rounded-r-md in-header:not-first:border-l-0 in-header:focus-visible:z-10 in-header:aria-selected:bg-accent in-header:aria-selected:text-accent-foreground in-header:compact:h-11 in-header:compact:min-w-11",
 );
 // The selected view always shows its name; the others show theirs where the header has room, and in a tooltip.
 const label = "reader-view-label in-header:hidden in-header:[[aria-selected=true]_&]:inline in-header:@5xl/header:inline";

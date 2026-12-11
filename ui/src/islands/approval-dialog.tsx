@@ -57,7 +57,7 @@ const closed: ApprovalDialogModel = { open: false, title: "", source: "", facts:
 
 // Depth comes from surfaces, as in the kit's request dialog: a raised panel on the dialog, a darker footer.
 const panel = "rounded-xl bg-card px-4 py-1.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_1px_2px_0_rgb(0_0_0/0.3)] ring-1 ring-white/[0.06]";
-const eyebrow = "text-[10.5px] font-medium tracking-[0.08em] text-subtle uppercase";
+const eyebrow = "text-[calc(10.5px*var(--fs,1))] font-medium tracking-[0.08em] text-subtle uppercase";
 const hoverCard = "w-72 rounded-xl border-white/[0.08] p-4 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_16px_40px_-12px_rgb(0_0_0/0.6)]";
 // The app's dialogs mark keyboard focus with its own outline (dist/modal-surfaces.css), on island buttons too.
 const plainFocus = "focus-visible:border-transparent focus-visible:ring-0";
@@ -184,14 +184,14 @@ export function ApprovalDialog({ model }: { model: ApprovalDialogModel | null })
             </span>
             <DialogDescription id="approvalSource" className="text-xs text-subtle">{m.source}</DialogDescription>
           </div>
-          <DialogTitle id="approvalHeading" tabIndex={-1} className="pr-8 text-[22px] leading-tight font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">
+          <DialogTitle id="approvalHeading" tabIndex={-1} className="pr-8 text-[calc(22px*var(--fs,1))] leading-tight font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">
             {m.title}
           </DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-3 px-6 pb-5 *:shrink-0">
           <Slot id="approvalDecision" node={m.card} />
-          <dl id="approvalFacts" className={cn(panel, "grid text-[13px] sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3 sm:gap-x-8")}>
+          <dl id="approvalFacts" className={cn(panel, "grid text-[calc(13px*var(--fs,1))] sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3 sm:gap-x-8")}>
             {m.facts.map(fact => (
               <div key={fact.label} className="flex min-w-0 items-baseline justify-between gap-4 border-t border-white/[0.05] py-1.5 first:border-t-0 sm:nth-[3n+1]:border-t-0">
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
@@ -223,7 +223,7 @@ export function ApprovalDialog({ model }: { model: ApprovalDialogModel | null })
         >
           <Inbox aria-hidden />
           Open inbox
-          <span aria-hidden className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/[0.06] px-1.5 font-mono text-[11px] leading-none text-muted-foreground ring-1 ring-white/[0.08] ring-inset group-hover/inbox:text-foreground">
+          <span aria-hidden className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/[0.06] px-1.5 font-mono text-[calc(11px*var(--fs,1))] leading-none text-muted-foreground ring-1 ring-white/[0.08] ring-inset group-hover/inbox:text-foreground">
             {m.pending}
           </span>
           <ArrowRight aria-hidden className="-ml-0.5 size-3.5! text-subtle transition-[translate,color] group-hover/inbox:translate-x-0.5 group-hover/inbox:text-foreground" />

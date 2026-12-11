@@ -18,6 +18,18 @@
 @import "../styles/tokens.css";
 @import "../styles/theme.css";
 
+/* Text size. The app has one scale for the whole interface (--fs on the root element, stepped from the Map key and
+   remembered). Island text follows it here and nowhere else: every named size carries the scale, and a size given
+   in pixels is written text-[calc(Npx*var(--fs,1))]. tests/island-text-scale.test.cjs holds both. */
+@theme {
+  --text-xs: calc(0.75rem * var(--fs, 1));
+  --text-sm: calc(0.875rem * var(--fs, 1));
+  --text-base: calc(1rem * var(--fs, 1));
+  --text-lg: calc(1.125rem * var(--fs, 1));
+  --text-xl: calc(1.25rem * var(--fs, 1));
+  --text-2xl: calc(1.5rem * var(--fs, 1));
+}
+
 /* Mobile landscape keeps every status strip on one short row (see the matching rules in dist/atlas.css). */
 @custom-variant landscape-strip (body[data-mobile-layout="landscape"][data-reader-display="map"] &);
 /* Where the app enlarges its touch targets to 44px (the same query as dist/atlas.css). */

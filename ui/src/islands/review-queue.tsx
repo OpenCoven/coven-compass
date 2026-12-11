@@ -80,7 +80,7 @@ export function ReviewQueue({ model }: { model: ReviewQueueModel | null }) {
             {m.source}
           </Badge>
         </div>
-        <DialogTitle id="queueHeading" tabIndex={-1} className="text-[22px] leading-tight font-semibold tracking-[-0.01em] text-balance outline-none [overflow-wrap:anywhere]" />
+        <DialogTitle id="queueHeading" tabIndex={-1} className="text-[calc(22px*var(--fs,1))] leading-tight font-semibold tracking-[-0.01em] text-balance outline-none [overflow-wrap:anywhere]" />
       </DialogHeader>
       {m.fromMap ? (
         <Button id="queueClose" variant="outline" size="sm" aria-label="Back to map" onClick={m.onClose} className={cn("absolute top-4 right-4 z-10 bg-transparent compact:h-11", drawer && "top-6", plainFocus)}>

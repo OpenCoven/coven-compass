@@ -67,7 +67,7 @@ const quiet = "text-muted-foreground hover:text-foreground aria-expanded:bg-acce
 const scope = cn(
   toggleVariants({ variant: "outline" }),
   target,
-  "w-[5.25em] min-w-0 rounded-none px-0 text-[13px] text-muted-foreground shadow-none first:rounded-l-md last:rounded-r-md last:border-l-0 focus-visible:z-10 aria-pressed:bg-accent aria-pressed:text-accent-foreground",
+  "w-[5.25em] min-w-0 rounded-none px-0 text-[calc(13px*var(--fs,1))] text-muted-foreground shadow-none first:rounded-l-md last:rounded-r-md last:border-l-0 focus-visible:z-10 aria-pressed:bg-accent aria-pressed:text-accent-foreground",
 );
 
 // Stop and Tools open in place and carry the app's shared disclosure marker (dist/disclosure.css, invariant 8).
@@ -75,7 +75,7 @@ const scope = cn(
 const disclosure = cn(
   buttonVariants({ variant: "outline" }),
   target,
-  "min-h-0! cursor-pointer gap-1.5! rounded-md! border-input! bg-input/30! px-3! py-0! text-[13px] hover:bg-input/50! aria-expanded:border-ring! @max-md/header:gap-1! @max-md/header:px-2! [&::-webkit-details-marker]:hidden",
+  "min-h-0! cursor-pointer gap-1.5! rounded-md! border-input! bg-input/30! px-3! py-0! text-[calc(13px*var(--fs,1))] hover:bg-input/50! aria-expanded:border-ring! @max-md/header:gap-1! @max-md/header:px-2! [&::-webkit-details-marker]:hidden",
 );
 
 /**
@@ -126,23 +126,23 @@ export function WorkspaceHeader({ model }: { model: WorkspaceHeaderModel | null 
       <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 @5xl/header:gap-2 @max-md/header:shrink">
         <div className="atlas-actions flex shrink-0 items-center gap-1">
           <Tip label="Missions">
-            <Button id="atlasMissions" variant="ghost" aria-expanded="false" aria-controls="atlasMissionBrowser" onFocus={quietFocus} className={cn(target, quiet, "w-9 px-0 text-[13px] @5xl/header:w-auto @5xl/header:px-3 compact:w-11")}>
+            <Button id="atlasMissions" variant="ghost" aria-expanded="false" aria-controls="atlasMissionBrowser" onFocus={quietFocus} className={cn(target, quiet, "w-9 px-0 text-[calc(13px*var(--fs,1))] @5xl/header:w-auto @5xl/header:px-3 compact:w-11")}>
               <Target aria-hidden />
               <span className="hidden @5xl/header:inline">Missions</span>
             </Button>
           </Tip>
           <Tip label="Seal lab">
-            <Button id="atlasLab" variant="ghost" aria-label="Open the seal lab" aria-haspopup="dialog" onFocus={quietFocus} className={cn(target, quiet, "w-9 px-0 text-[13px] @5xl/header:w-auto @5xl/header:px-3 compact:w-11")}>
+            <Button id="atlasLab" variant="ghost" aria-label="Open the seal lab" aria-haspopup="dialog" onFocus={quietFocus} className={cn(target, quiet, "w-9 px-0 text-[calc(13px*var(--fs,1))] @5xl/header:w-auto @5xl/header:px-3 compact:w-11")}>
               <FlaskConical aria-hidden />
               <span className="hidden @5xl/header:inline">Seal lab</span>
             </Button>
           </Tip>
         </div>
 
-        <Button id="needBtn" variant="ghost" aria-pressed="false" aria-controls="notif" hidden className={cn(target, "px-2.5 text-[13px] text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground")}>
+        <Button id="needBtn" variant="ghost" aria-pressed="false" aria-controls="notif" hidden className={cn(target, "px-2.5 text-[calc(13px*var(--fs,1))] text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground")}>
           <Inbox aria-hidden />
           <span className="hidden @5xl/header:inline">Inbox</span>
-          {inbox.count || inbox.coven ? <Badge variant="secondary" className="h-5 min-w-5 px-1 font-mono text-[11px] tabular-nums">{inbox.count}</Badge> : null}
+          {inbox.count || inbox.coven ? <Badge variant="secondary" className="h-5 min-w-5 px-1 font-mono text-[calc(11px*var(--fs,1))] tabular-nums">{inbox.count}</Badge> : null}
         </Button>
 
         <Popover open={stop.open && !stop.hidden} onOpenChange={open => { if (!open) onStopDismiss(); }}>
