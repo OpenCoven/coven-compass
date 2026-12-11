@@ -260,8 +260,8 @@ export function ApprovalDialog({ model }: { model: ApprovalDialogModel | null })
 
   const backdrop = useBackdropPress(m.open, m.onClose);
   return (
-    <div className="contents" {...backdrop}>
-    <Root open={m.open} onOpenChange={next => { if (!next) m.onClose(); }}>
+    <div className="contents" {...backdrop.props}>
+    <Root open={m.open} onOpenChange={next => { if (!next) backdrop.dismiss(); }}>
       {drawer ? (
         <DrawerContent {...content} className={cn(shell, "max-h-[min(calc(100%-3rem),calc(100dvh-3rem))] border-white/[0.08] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_-24px_64px_-12px_rgb(0_0_0/0.7)]")}>
           {body}
