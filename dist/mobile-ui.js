@@ -46,6 +46,12 @@
     });
   }
 
+  // Whether nothing comes before controls[at] but controls around it (a tab row that is a Tab stop for its tabs).
+  function firstStop(controls, at) {
+    while (at > 0 && controls[at - 1].contains(controls[at])) at--;
+    return at === 0;
+  }
+
   function focusInside(rec) {
     if (!rec) return false;
     if (rec.el.contains(document.activeElement) && visible(document.activeElement)) return true;
@@ -378,7 +384,7 @@
       var controls = focusable(rec), current = document.activeElement, at = controls.indexOf(current);
       if (!controls.length) {
         ev.preventDefault(); focus(surface(rec));
-      } else if (at < 0 || (ev.shiftKey && at === 0) || (!ev.shiftKey && at === controls.length - 1)) {
+      } else if (at < 0 || (ev.shiftKey && firstStop(controls, at)) || (!ev.shiftKey && at === controls.length - 1)) {
         ev.preventDefault(); focus(ev.shiftKey ? controls[controls.length - 1] : controls[0]);
       }
     }

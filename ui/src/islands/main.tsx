@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { PortalContainer } from "@/lib/portal";
 import { ApprovalBar, type ApprovalBarModel } from "./approval-bar";
 import { MissionsRail, type MissionsRailModel, ProjectsRail, type ProjectsRailModel } from "./left-rail";
+import { PsycheRail, type PsycheRailModel } from "./psyche-rail";
 import { ViewSwitcher } from "./view-switcher";
 import { WorkspaceHeader, type WorkspaceHeaderModel } from "./workspace-header";
 import "./islands.css";
@@ -59,6 +60,7 @@ const CompassUI = {
   viewSwitcher: island<null>(() => overlays(<ViewSwitcher />)),
   projectsRail: island<ProjectsRailModel>(model => <ProjectsRail model={model} />, rail),
   missionsRail: island<MissionsRailModel>(model => <MissionsRail model={model} />, rail),
+  psycheRail: island<PsycheRailModel>(model => overlays(<PsycheRail model={model} />)),
 };
 
 declare global {

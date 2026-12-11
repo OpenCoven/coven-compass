@@ -387,8 +387,6 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .psyche .stream,
   body.atlas-enhanced .psyche .notif,
   body.atlas-enhanced .psyche .cast-pane { min-height: 0; overscroll-behavior: contain; scroll-padding-block: 16px; }
-  body.atlas-enhanced .p-tabs { flex: none; min-height: 50px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-  body.atlas-enhanced .p-tab { flex: none; }
   body.atlas-enhanced .comp { flex: none; padding: 10px; }
   body.atlas-enhanced .comp .field > .route { min-height: 52px; padding: 3px 6px 3px 10px; gap: 5px 6px; }
   body.atlas-enhanced .comp .field > .route .rt-b { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; }
@@ -407,6 +405,8 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   body.atlas-enhanced textarea,
   body.atlas-enhanced select { min-height: 44px; font-size: 16px; }
+  /* The composer's ghost suggestion is set in the type it completes. */
+  body.atlas-enhanced .sug { font-size: 16px; }
   body.atlas-enhanced #empty,
   body.atlas-enhanced #projectForm { position: fixed; z-index: 55; top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(600px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; background: #17171c; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); -webkit-user-select: text; user-select: text; scroll-padding-block: 66px 90px; }
   body.atlas-enhanced .empty .hd,
@@ -440,8 +440,7 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .grip-t,
   body.atlas-enhanced .grip-c { display: none; }
   body.atlas-enhanced .btn,
-  body.atlas-enhanced .arow,
-  body.atlas-enhanced .p-tab { min-height: 44px; }
+  body.atlas-enhanced .arow { min-height: 44px; }
   body.atlas-enhanced .ctl { height: 48px; }
   body.atlas-enhanced .ctl button { min-width: 44px; min-height: 44px; }
   body.atlas-enhanced .btn.icon { width: 44px; }
@@ -455,7 +454,6 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .pill > summary .nm { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body.atlas-enhanced .view { margin-left: 0; width: 100%; justify-content: flex-start; }
   body.atlas-enhanced .hud-act .btn { font-size: 12px; }
-  body.atlas-enhanced .p-tab { padding-inline: 10px; font-size: 11px; }
 }
 
 /* When a keyboard leaves little height, the sheet itself can scroll to results. */
@@ -1011,7 +1009,7 @@ body.atlas-enhanced #atlasCameraDock #atlasLock { gap: 5px; }
 #atlasLock[aria-pressed="true"] .lock-open, #atlasLock[aria-pressed="false"] .lock-closed { display: none; }
 body.atlas-enhanced #atlasCameraDock button:focus-visible { outline-offset: -2px; }
 body.atlas-enhanced:not(.atlas-adaptive-mobile) :is(.manifest,.hud) { top: 12px; }
-/* The workspace header and the Psyche heading share one height: 48px, as in the kit. */
+/* The workspace header and the Psyche rail's tab row share one height: 48px, as in the kit. */
 body.atlas-enhanced { --workspace-title-height: calc(48px * var(--fs, 1)); }
 body.atlas-enhanced.atlas-adaptive-mobile { --workspace-title-height: max(49px, calc(48px * var(--fs, 1))); }
 body.atlas-enhanced .plan #workspaceBar, body.atlas-enhanced .psyche .p-h {
@@ -1216,7 +1214,6 @@ body.atlas-adaptive-mobile #historyReturn {
 .psyche-launcher[data-placement="corner"] span { display: none; }
 @media (pointer: coarse) {
   .psyche-launcher, .psyche-launcher[data-placement="corner"] { min-width: 44px; min-height: 44px; }
-  .psyche .p-h .btn.icon { min-width: 44px; min-height: 44px; }
 }
 #reviewQueue {
   --queue-gutter: clamp(14px, 3vw, 22px);

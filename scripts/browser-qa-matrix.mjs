@@ -63,6 +63,7 @@ export const SCRIPTS = {
   'mission-request-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, c.file(APPROVAL), e, c.shots()]]},
   'plan-qa.mjs': {engines: ['chromium'], parser: 'node-test', jobs: c => [[c.url]]},
   'priority-approval-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
+  'psyche-rail-qa.mjs': {engines: ENGINES, parser: 'node-test', jobs: (c, e) => [[c.url, e, c.shots()]]},
   'project-capture-qa.mjs': {engines: ENGINES, parser: 'progress', modes: ['1440x900', '390x844', '740x360'],
     jobs: (c, e, mode) => [[c.url, e, mode, c.file('scripts/project-observation/journey.mjs')]]},
   'project-drawer-qa.mjs': {engines: ENGINES, parser: 'progress', jobs: (c, e) => [[c.url, e, c.shots()]]},

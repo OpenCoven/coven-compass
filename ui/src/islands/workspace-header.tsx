@@ -1,4 +1,4 @@
-import { FlaskConical, Inbox, PanelLeft, Square, Target } from "lucide-react";
+import { FlaskConical, Inbox, PanelLeft, PanelRight, Square, Target } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,10 @@ export type WorkspaceHeaderModel = {
     /** The confirmation is showing. */
     open: boolean;
   };
-  /** Stop's behavior stays in dist/index.html; the island reports what was pressed. */
+  /** Whether the Psyche rail is showing (docked or floating). */
+  psyche: { open: boolean };
+  /** Stop's and the rail's behavior stays in dist/index.html; the island reports what was pressed. */
+  onPsycheToggle: () => void;
   onStopPress: () => void;
   onStopCancel: () => void;
   onStopConfirm: () => void;
@@ -32,6 +35,8 @@ const idle = () => {};
 const empty: WorkspaceHeaderModel = {
   inbox: { count: 0, coven: true },
   stop: { hidden: true, stopped: false, disabled: false, project: "", open: false },
+  psyche: { open: false },
+  onPsycheToggle: idle,
   onStopPress: idle, onStopCancel: idle, onStopConfirm: idle, onStopDismiss: idle,
 };
 
@@ -84,11 +89,11 @@ const disclosure = cn(
  * from the model.
  *
  * #atlasViewSlot holds #readerDisplay (the view switcher island), which dist/reader-views.js moves to the phone
- * dock. #workspaceTools takes the vanilla .workspace-utilities panel as its second child. #atlasRailEnd is the
- * right rail's toggle slot, empty until the Psyche rail moves in.
+ * dock. #workspaceTools takes the vanilla .workspace-utilities panel as its second child. #atlasPsyche shows and
+ * hides the Psyche rail where it docks beside the workspace; touch layouts open it from the dock instead.
  */
 export function WorkspaceHeader({ model }: { model: WorkspaceHeaderModel | null }) {
-  const { inbox, stop, onStopPress, onStopCancel, onStopConfirm, onStopDismiss } = model ?? empty;
+  const { inbox, stop, psyche, onPsycheToggle, onStopPress, onStopCancel, onStopConfirm, onStopDismiss } = model ?? empty;
   const stopName = stop.stopped ? `Stopped. Resume ${stop.project}` : `Stop every agent in ${stop.project}`;
   return (
     <div className="compass-ui dark @container/header flex h-full w-full min-w-0 items-center gap-2 px-3 compact:gap-1 compact:px-0.5">
@@ -189,8 +194,23 @@ export function WorkspaceHeader({ model }: { model: WorkspaceHeaderModel | null 
           <summary title="Project tools" aria-label="Project tools" className={disclosure}>Tools</summary>
         </details>
 
-        <Separator orientation="vertical" className="ml-1 data-[orientation=vertical]:h-4 has-[+[hidden]]:hidden" />
-        <div id="atlasRailEnd" data-rail-toggle-slot="right" hidden />
+        <Separator orientation="vertical" className="ml-1 data-[orientation=vertical]:h-4 compact:hidden" />
+        <Tip label="Toggle Psyche">
+          <Button
+            id="atlasPsyche"
+            variant="ghost"
+            size="icon"
+            data-rail-toggle="right"
+            aria-label="Toggle Psyche"
+            aria-expanded={psyche.open}
+            aria-controls="psyche"
+            onClick={onPsycheToggle}
+            onFocus={quietFocus}
+            className={cn(iconTarget, quiet, "compact:hidden")}
+          >
+            <PanelRight aria-hidden />
+          </Button>
+        </Tip>
       </div>
     </div>
   );
