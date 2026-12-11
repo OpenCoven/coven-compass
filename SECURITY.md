@@ -32,6 +32,19 @@ Changes to `main` go through a pull request. GitHub requires the branch to be up
 
 GitHub Actions is disabled for this repository. Contributors run the Node suite and hook regression tests locally. The Vercel build runs the site and secret checks described above. To inspect their exact commands, see [vercel.json](vercel.json).
 
+## Desktop app and the local Coven daemon
+
+The static Site has no daemon transport. It makes no request to a Coven daemon from any browser tab or from the Vercel deployment, and it must not gain one.
+
+Val decided one read on 2026-12-09 in [#203](https://github.com/OpenCoven/coven-compass/issues/203): the desktop app may read the owner's local Coven daemon, read-only, over the owner-private socket, using Coven's `opencoven-coven-client` crate and its mandatory health negotiation. The boundary for that read is fixed in [chapter 17](docs/handoff/17-coven-read-adapter.md).
+
+- The app's Rust process sends a fixed list of `GET` requests and nothing else. It sends no `POST`.
+- The client crate accepts only the current user's private `coven.sock` under the Coven home. It takes no URL and no socket path. The Coven home comes from the app's environment, never from page content.
+- The page gets one command that takes no arguments and returns one normalized snapshot. Transcript paths, workspace paths, conversation IDs and binding contents are dropped before the page sees anything.
+- Qualify the read against a disposable Coven home. Keep real session titles, paths and familiar data out of evidence, screenshots, issues and PRs.
+
+Report a way to make the page send any other request, choose a socket, or reach the daemon from a browser as a vulnerability.
+
 ## Accepted dependency alerts
 
 Val dismissed [Dependabot alert #1](https://github.com/OpenCoven/coven-compass/security/dependabot/1) for `glib` 0.18.5 as tolerable risk on 2026-11-22. The locked Linux desktop dependency tree includes `glib` through GTK and WebKitGTK. The documented macOS app build has no dependency on that crate. The advisory is fixed in `glib` 0.20.0. [GHSA-wrw7-89jp-8q8g](https://github.com/advisories/GHSA-wrw7-89jp-8q8g)

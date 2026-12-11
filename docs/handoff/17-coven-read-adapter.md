@@ -1,0 +1,199 @@
+# Coven read adapter: what the desktop app reads from the daemon
+
+**Status:** contract map for [#203](https://github.com/OpenCoven/coven-compass/issues/203). It covers work packets W02 and W03 of the [implementation plan](05-implementation-plan.md) for one transport. The route shapes below were recorded from a running daemon. The adapter itself is **proposed** here and is implemented and verified by the later pull requests of #203. Nothing in this chapter makes a daemon value authoritative in Compass, and nothing here is a write.
+
+## 1. The decision this rests on
+
+Val recorded a scoped decision on D03 on 2026-12-09 in [#203](https://github.com/OpenCoven/coven-compass/issues/203). It is quoted here verbatim.
+
+> D03, scoped: the Compass desktop app (the Tauri shell in `src-tauri/`) may read the owner's local Coven daemon, read-only, over the owner-private socket, using Coven's `opencoven-coven-client` crate and its mandatory health negotiation. Nothing else changes. The static Site, including the Vercel deployment and any browser tab, still has no daemon transport. Remote hosts, loopback TCP, the Cave client path, credentials and every write stay undecided under D03 to D05.
+
+The [decision register](11-open-decisions.md) carries the same text in its D03 rows. D01 is unchanged: the daemon issues no Project identity yet ([Coven #1833](https://github.com/OpenCoven/coven/issues/1833)), so this adapter never mints, derives or implies one.
+
+## 2. Pinned revisions
+
+| What | Revision | Why this one |
+| --- | --- | --- |
+| Coven release under test | tag `v0.5.2`, commit `dd644030eb428f1664b9bf1dd8715d6a36667fb0` | The installed `coven` reports `v0.5.2`. The route captures below come from this build. |
+| Coven main when read | `cd47f9193d03c8deff562a3e0e092ff8543bd5aa` | The contract text cited below. `crates/coven-client` differs from the release only in one line of the Windows status writer. |
+| Contract documents | `docs/API-CONTRACT.md`, `docs/CLIENT-INTEGRATION.md` and `docs/reference/api.md` in `OpenCoven/coven` at the main revision above | Health negotiation, the session record, session list pagination and the observability reads. |
+| Client crate | `opencoven-coven-client` 0.1.0 (library `coven_client`), `crates/coven-client` at the release commit | It is not published to crates.io, so the shell depends on it as a Git dependency pinned to that commit, with `Cargo.lock` committed. |
+| Desktop runtime | `tauri` 2.12.7, `tauri-build` 2.7.6 (from `src-tauri/Cargo.lock`) | The two runtime facts in section 3 were read from these crates' sources. |
+
+## 3. Transport
+
+Coven's rule for clients is to talk to the daemon through its local socket API, negotiate with `GET /api/v1/health` before any other request, and use only versioned `/api/v1/` routes. Rust clients use `coven_client`. That crate builds an endpoint only from a Coven home. On macOS and Linux it accepts only `<COVEN_HOME>/coven.sock` when the socket is a real socket, owned by the current user and closed to everyone else. It takes no URL and no socket path. It binds the negotiated capabilities to the daemon's peer identity, refuses the next request when the daemon behind the socket has changed, and never replays a request.
+
+The desktop app uses that crate from its Rust process. The page inside the window never opens a socket. It calls one command that takes no arguments and gets back one normalized snapshot.
+
+Two facts about the pinned desktop runtime decide how that command is exposed.
+
+- **Command permission.** Declaring the command with `tauri_build::AppManifest::commands` in `build.rs` makes the runtime generate an `allow-` permission for it. The command then runs only for a window that a capability file grants that permission to. The shell grants it to the main window and grants nothing else.
+- **Content policy.** The runtime's command channel first tries a request to its own `ipc:` scheme and falls back to a message channel when the page's content policy blocks that request, with a console warning. The shell's policy has `connect-src 'self'` today. The shell PR adds `ipc:` to `connect-src` and nothing else, so the documented channel is used. `ipc:` reaches only the app's own process. No network origin is added.
+
+The Coven home is `COVEN_HOME` from the app's environment when it is set and `~/.coven` otherwise. Page content cannot choose it.
+
+## 4. What is read
+
+The Rust side sends these requests and no others. All are `GET`.
+
+| Request | Through | Gate | Shape at the pinned release |
+| --- | --- | --- | --- |
+| `/api/v1/health` | `DaemonClient::health`, then one raw read for the fields the typed record omits | none; this is the negotiation | `ok`, `apiVersion`, `covenVersion`, `capabilities`, `daemon.pid`, `daemon.startedAt` |
+| `/api/v1/sessions?limit=…[&cursor=…]` | `DaemonClient::get_json` with `ReadEndpoint::Sessions` | `capabilities.sessions` | `{ sessions: SessionRecord[], next_cursor }`. The key is snake case. Page until `next_cursor` is `null`. |
+| `/api/v1/familiars` | `DaemonClient::request_json` | none advertised | `FamiliarDto[]` from the home's `familiars.toml` |
+| `/api/v1/overview` | `DaemonClient::request_json` | none advertised | an object of counts |
+
+A daemon that predates the paginated session envelope answers with a plain array. Coven's contract says to treat that as a version mismatch and not as an empty page, and the adapter does.
+
+Archived sessions are not requested. Events, logs, transcripts, memory, skills, research, Ward records, the main session and every `POST` route are outside this read.
+
+## 5. Field map
+
+Each value the projection page shows in this mode comes from one of these fields. A field the daemon omits, sends as `null`, or fills with its placeholder reads as the wording in the last column. A missing value is never shown as zero.
+
+### Daemon
+
+| Shown | Field | Type | When missing |
+| --- | --- | --- | --- |
+| Contract | `health.apiVersion` | string, must equal `coven.daemon.v1` | The read is unavailable: unsupported API version. |
+| Coven build | `health.covenVersion` | opaque string | "Not reported" |
+| Daemon started | `health.daemon.startedAt` | RFC 3339 time | "Not reported" |
+| Instance | a digest of `health.daemon.pid` and `health.daemon.startedAt` | derived, shown shortened | "Not reported" |
+| Observed | the app's clock when the read finished | time | always present |
+
+The digest only lets Compass tell one daemon run from the next. It is not an identity and is not sent anywhere.
+
+### Sessions
+
+| Shown | Field | Type | When missing |
+| --- | --- | --- | --- |
+| Session | `id` | string | The row is invalid and the session read fails. |
+| Title | `title` | string | "Untitled" |
+| Checkout | `project_root` | string path | The row is invalid and the session read fails. |
+| Harness | `harness` | string | The row is invalid and the session read fails. |
+| Status | `status` | `created`, `running`, `idle`, `completed`, `failed`, `killed` or `orphaned` | An unknown value is shown as the daemon sent it, marked unrecognized, and counted in no group. |
+| Exit code | `exit_code` | integer or `null` | "None recorded" |
+| Familiar | `familiar_id` | string or `null` | "None recorded" |
+| Supervised by Coven | `external` | boolean; `true` means Coven does not own the process | "Not reported" |
+| Bound to Psyche | whether `execution_binding` is an object | boolean; the binding's contents are not passed to the page | "Not bound" for `null` |
+| Created, updated | `created_at`, `updated_at` | RFC 3339 times | "Not reported" |
+
+`killed` is terminal in the ledger and is not proof that a process stopped. `running` on an external session is a report, not supervision. The page says both.
+
+`transcript_path`, `conversation_id`, `labels`, `visibility` and `archived_at` are read by the daemon's route and dropped by the Rust side before the page sees anything.
+
+### Familiars
+
+| Shown | Field | Type | When missing |
+| --- | --- | --- | --- |
+| Familiar | `display_name`, with `id` beside it | strings | `id` is required. The daemon fills `display_name` from `name`, then `id`. |
+| Role | `role` | string | "None recorded" for the empty string |
+| Status | `status` | string, shown as sent | "Not reported" |
+| Active sessions | `active_sessions` | integer | "Not reported" |
+| Last seen | `last_seen` | string | "Not recorded" for the daemon's placeholder "—" |
+
+`workspace`, `description`, `emoji`, `icon`, `pronouns`, `active_channel` and `memory_freshness` are dropped by the Rust side.
+
+### Daemon totals
+
+| Shown | Field | When missing |
+| --- | --- | --- |
+| Open sessions, as the daemon counts them | `overview.open_sessions` | "Not reported" |
+| Familiars, active of total | `overview.active_familiars`, `overview.total_familiars` | "Not reported" |
+
+These sit beside the totals Compass counts from the session list, each labelled with where it came from. When the session list is incomplete only the daemon's totals are shown.
+
+### Checkouts
+
+Sessions are grouped by the exact `project_root` string. Each group is labelled a **checkout** and shows the path as the daemon sent it. The comparison is byte for byte, with no trimming, case folding or path resolution. A group shows how many of its sessions are in each status.
+
+A checkout is not a Project. The group has no Project ID, no Project reference and no name beyond its path, and the page states that the daemon issues no Project identity.
+
+## 6. What Compass shows that this daemon cannot supply
+
+These appear in the simulation and on the map. In this mode each reads "Not available from this daemon", and none is approximated.
+
+| Compass shows | Why it is missing | Who can change that |
+| --- | --- | --- |
+| Projects and their IDs | The release has no Project route: `GET /api/v1/projects` answers `404 not_found`. | [Coven #1833](https://github.com/OpenCoven/coven/issues/1833), then [SDK #31](https://github.com/OpenCoven/sdk/issues/31) |
+| Which sessions belong to one Project | No Project entity, so no enrollment of a checkout into one | Coven #1833 |
+| Castles and their Project references | Outside this read. The producer read is undecided. | [#20](https://github.com/OpenCoven/coven-compass/issues/20) |
+| Missions, Briefs, tasks, attempts and their states | No mission list among these reads. One retained mission can be read by ID through the separate [experimental reader](../../experimental/mission-attempt/README.md). | Psyche and Coven owners, [#35](https://github.com/OpenCoven/coven-compass/issues/35) |
+| Requests that need you, decisions, approvers | Not in this read. Approval records and their authority are D05. | [Decision register](11-open-decisions.md) |
+| Agents inside a mission, seats, councils, task leads | Not modelled by these routes. A session names a harness and at most one familiar. | D11 in the register |
+| Seal quantities: target progress, wedge shares, resource and budget limits | No canonical metric among these reads | D11 in the register |
+| Event timeline and replay | Events are not read here. | A later read, after this one is accepted |
+
+## 7. States
+
+The snapshot always says which of these it is, with a reason. The page shows the state, the reason and, where Coven's client guide gives one, the same hint.
+
+| State | Reason | When | Hint |
+| --- | --- | --- | --- |
+| fresh | none | Negotiation and every read finished, and the read is younger than the freshness window. | |
+| stale | `aged` | The last good read is older than the freshness window and a newer one has not finished. Shown as last known, with its age. | |
+| stale | `partial` | Negotiation succeeded and at least one read failed. What was read is shown. What was not is named. | |
+| reconciling | `daemon_changed` | The daemon behind the socket changed during the read, or its instance differs from the previous read. Nothing from the earlier daemon is shown as current. | |
+| unavailable | `desktop_only` | The page is open in a browser. No request is made. | Open the Compass desktop app. |
+| unavailable | `daemon_not_running` | No socket in the Coven home, or nothing is listening on it. | `coven daemon start` |
+| unavailable | `endpoint_refused` | Coven's client refused the home or the socket: not a socket, not owned by this user, or open to other users. | |
+| unavailable | `unsupported_api_version` | `apiVersion` is not `coven.daemon.v1`. | Update Coven or Compass. |
+| unavailable | `health_not_ready` | Health answered with `ok` false. | |
+| unavailable | `capability_missing` | Health does not advertise structured errors. A missing `sessions` capability fails only the session read. | Update Coven. |
+| unavailable | `timeout` | A deadline passed before a complete response. | |
+| unavailable | `invalid_response` | A response was not valid HTTP, UTF-8 or JSON, or lacked a required field. | |
+| unavailable | `response_too_large` | A response exceeded the client's body limit. | |
+| unavailable | `daemon_error` | The daemon answered health with an error status. | |
+| unavailable | `bridge_failed` | The app's command channel failed or returned something that is not a snapshot. | |
+
+No state falls back to the simulation, to a fixture or to an earlier daemon's data.
+
+## 8. Snapshot
+
+The command returns one JSON object with schema `coven-compass.daemon-snapshot/1`.
+
+```json
+{
+  "schema": "coven-compass.daemon-snapshot/1",
+  "observedAt": "2026-12-09T09:13:05.530Z",
+  "state": "ok",
+  "reason": null,
+  "detail": null,
+  "daemon": {
+    "apiVersion": "coven.daemon.v1",
+    "covenVersion": "0.5.2",
+    "startedAt": "2026-12-09T09:12:48.420141000Z",
+    "instance": "5f1c9e0a7b3d2c44"
+  },
+  "sessions": { "status": "ok", "reason": null, "complete": true, "items": [] },
+  "familiars": { "status": "ok", "reason": null, "items": [] },
+  "overview": { "status": "ok", "reason": null, "value": null }
+}
+```
+
+`state` is `ok` when negotiation succeeded and `unavailable` otherwise, with `reason` from the table above and every read set to `null`. Each read has its own `status` (`ok` or `unavailable`) and `reason`, so one failed read does not hide the others. `detail` is a short diagnostic with the Coven home replaced by `<COVEN_HOME>`. The page maps the snapshot to a projection and applies the freshness window. The Rust side decides nothing about freshness.
+
+## 9. Reproduce the route captures
+
+Use a disposable Coven home. Do not point this at `~/.coven`.
+
+```sh
+export COVEN_HOME="$(mktemp -d)/ch" && mkdir -m 700 "$COVEN_HOME"
+coven daemon start
+curl -s --unix-socket "$COVEN_HOME/coven.sock" http://localhost/api/v1/health
+curl -s --unix-socket "$COVEN_HOME/coven.sock" 'http://localhost/api/v1/sessions?limit=2'
+curl -s --unix-socket "$COVEN_HOME/coven.sock" http://localhost/api/v1/familiars
+curl -s --unix-socket "$COVEN_HOME/coven.sock" http://localhost/api/v1/overview
+curl -s --unix-socket "$COVEN_HOME/coven.sock" http://localhost/api/v1/projects
+coven daemon stop
+```
+
+To see non-empty shapes, add a `familiars.toml` with two `[[familiar]]` entries to the home and register external sessions with `POST /api/v1/sessions/external`. That write is test setup against the disposable daemon. Compass never sends it. On 2026-12-09 the recorded results at the pinned release were: health `200` with `apiVersion` `coven.daemon.v1` and `covenVersion` `0.5.2`; the paginated session envelope with a `next_cursor` that returned the remaining row; a malformed cursor refused with `400 invalid_request`; familiars with `last_seen` and `memory_freshness` both "—"; overview counting the two non-terminal sessions as open; and `404 not_found` for the Project route.
+
+## 10. Not established by this chapter
+
+- The adapter, its tests and the packaged app's behaviour. Those come with the later pull requests of #203, each with its own evidence.
+- Any daemon other than the pinned release on macOS. Windows and Linux desktop builds are not in scope.
+- Whether the daemon's session ledger is complete for work started outside Coven. The daemon reports what it was told.
+- Anything about a remote host, a hub node or a paired device.

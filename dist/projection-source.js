@@ -23,7 +23,10 @@
  *
  * Rules: the mode is chosen explicitly (?source=simulation | fixture | observation). A source that fails
  * reports 'unavailable' with a reason. It never substitutes another source's data, and no
- * source is authoritative. There is no live transport here: D03 is unresolved.
+ * source is authoritative. There is no live transport in this module or anywhere in the Site. Val's
+ * scoped D03 decision (#203) lets the desktop app read the owner's local daemon, read-only. That read
+ * reaches a page only through the app's own command, never through a request this page makes
+ * (docs/handoff/17-coven-read-adapter.md).
  */
 (function (root, factory) {
   'use strict';
