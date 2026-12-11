@@ -198,6 +198,32 @@ test('a drag from inside the editor to its backdrop in its first frame does not 
   window.setTimeout = (run, delay, ...rest) => original(run, delay ? delay : held, ...rest);
 }, HELD_DRAG)));
 
+// Review round (2026-12-11). Radix and the backdrop hook each start listening after a 0ms timer, in an order that
+// depends on how the dialog mounts. Run the queued 0ms timers one at a time: whichever have run when the press
+// lands, the backdrop is answered.
+for (const steps of [0, 1, 2, 3]) test('a backdrop press is answered whichever opening timers have run (' + steps + ')', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  await page.evaluate(() => { window.__hold = true; });
+  await expand(page, touch);
+  const dialog = page.locator('#missionEditor');
+  for (let i = 0; i < steps; i++) await page.evaluate(() => window.__step());
+  await press(page, touch, await outside(page, dialog));
+  await page.evaluate(() => { window.__hold = false; while (window.__queue.length) window.__step(); });
+  await dialog.waitFor({state: 'hidden'});
+  assert.equal(await formPlace(page), 'map');
+  assert.equal(await page.locator('#nmName').inputValue(), NAME, 'collapsed, with the draft');
+}, page => page.addInitScript(() => {
+  const original = window.setTimeout, clear = window.clearTimeout;
+  let next = 1e9;
+  window.__hold = false; window.__queue = [];
+  window.setTimeout = (run, delay, ...rest) => {
+    if (!window.__hold || delay) return original(run, delay, ...rest);
+    const id = ++next; window.__queue.push({id, run, rest}); return id;
+  };
+  window.clearTimeout = id => { const at = window.__queue.findIndex(timer => timer.id === id); if (at >= 0) window.__queue.splice(at, 1); else clear(id); };
+  window.__step = () => { const timer = window.__queue.shift(); if (timer) timer.run(...timer.rest); };
+})));
+
 test('keys pressed in the editor do not reach the page, Tab stays inside, and a new mission can be created from it', () => withPage(1440, 900, async (page, touch) => {
   await newMission(page, touch);
   await expand(page, touch);

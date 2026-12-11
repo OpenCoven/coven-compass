@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
@@ -57,12 +57,7 @@ export function IslandDialog({
   }, [open, narrow, phone]);
 
   const drawn: Shell = drawer ? "drawer" : shell;
-  const live = useRef(open);
-  live.current = open;
-  const dismiss = () => {
-    if (live.current) onDismiss();
-  };
-  const backdrop = useBackdropPress(open, dismiss);
+  const backdrop = useBackdropPress(open, onDismiss);
   const content = {
     id,
     "aria-labelledby": labelledBy,
@@ -84,8 +79,8 @@ export function IslandDialog({
   const Root = drawn === "drawer" ? Drawer : drawn === "sheet" ? Sheet : Dialog;
 
   return (
-    <div className="contents" {...backdrop}>
-    <Root open={open} onOpenChange={next => { if (!next) dismiss(); }}>
+    <div className="contents" {...backdrop.props}>
+    <Root open={open} onOpenChange={next => { if (!next) backdrop.dismiss(); }}>
       {drawn === "drawer" ? (
         <DrawerContent {...content} className={cn(surface, "max-h-[min(calc(100%-3rem),calc(100dvh-3rem))] border-white/[0.08] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05),0_-24px_64px_-12px_rgb(0_0_0/0.7)]", drawerClassName)}>
           {body}
