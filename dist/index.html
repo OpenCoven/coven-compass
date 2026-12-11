@@ -32,6 +32,33 @@
   --f-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   color-scheme:dark;
 }
+/* One scale for z-index. Inside a surface (a panel, a card, a scroller) the steps 0 to 9 order that surface's own
+   parts and mean nothing outside it. Whatever is placed over the workspace takes one of the named layers below,
+   listed from back to front; every stylesheet reads them from here. Two layers are set outside the stylesheets
+   and must match: dist/mobile-ui.js stacks the phone's sheets from --layer-phone-sheet, two apart, and the islands'
+   portal host (ui/src/islands/main.tsx) sits at --layer-portals. tests/layer-scale.test.cjs holds all of it.
+   The numbers order surfaces that share a stacking context. A surface inside another one is ordered inside its
+   parent first, so a higher layer does not lift it over its parent's neighbours. Two pairs share a level (drawer
+   and modal, warning and phone sheet); neither pair is on screen in one context together. */
+:root{
+  --layer-relationships:10; /* the familiar relationships panel on the map */
+  --layer-notice:12;        /* a navigation notice */
+  --layer-rail:14;          /* the Projects and Missions rails, docked */
+  --layer-toolbar:16;       /* the workspace bar over the map and the panels beside it */
+  --layer-window:20;        /* Psyche as a floating window */
+  --layer-topbar:25;        /* the top bar */
+  --layer-phone-chrome:36;  /* the phone's bottom dock */
+  --layer-psyche:40;        /* Psyche over the map on narrow and touch layouts */
+  --layer-history-return:45;/* the bar that returns from a moment in mission history */
+  --layer-inspector:50;     /* mission details over the map on narrow and touch layouts */
+  --layer-form:55;          /* the New mission and Project forms on narrow and touch layouts */
+  --layer-drawer:60;        /* the rails as drawers on narrow and touch layouts */
+  --layer-modal:60;         /* the colour picker's modal */
+  --layer-tip:80;           /* a control's tip */
+  --layer-warning:100;      /* the storage warning in a Brief */
+  --layer-phone-sheet:100;  /* the phone's sheets, in the order they were opened */
+  --layer-portals:200;      /* island dialogs, sheets, popovers and tooltips */
+}
 @media (prefers-contrast:more){:root{--border:rgba(255,255,255,.22);--border-strong:rgba(255,255,255,.36);--muted-foreground:#C9C8D2;--subtle:#A6A5B1}}
 /* Element resets sit in the lowest cascade layer so the shadcn/ui islands' Tailwind utilities (ui/src/islands/islands.css,
    same layer order) can override them. Every other rule here stays unlayered and so still beats both. */
@@ -253,7 +280,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 
 /* psyche: floating chat window, or docked side panel */
 .psyche{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;position:relative}
-.app:not(.docked) .psyche{position:fixed;z-index:20;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
+.app:not(.docked) .psyche{position:fixed;z-index:var(--layer-window);right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
   width:min(400px,calc(100% - 32px));height:min(660px,calc(100% - 96px));background:var(--sheen),var(--card);border-color:var(--border-strong);box-shadow:var(--shadow-pop),0 0 0 6px rgba(0,0,0,.28),0 0 90px -24px var(--glow)}
 .grip{position:absolute;left:0;top:0;bottom:0;width:10px;cursor:col-resize;z-index:2;touch-action:none}
 .grip::after{content:"";position:absolute;left:3px;top:50%;width:3px;height:36px;margin-top:-18px;border-radius:2px;background:var(--border-strong);transition:background-color .15s}
@@ -780,7 +807,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .je-msg.bad{color:var(--attention)}.je-msg.ok{color:var(--primary)}
 
 /* ================= notifications: their own panel, outside the chat ================= */
-.top{position:relative;z-index:25}
+.top{position:relative;z-index:var(--layer-topbar)}
 .summary{margin-left:auto}
 .notif{position:absolute;right:0;top:calc(100% + 8px);width:min(calc(380px * var(--fs,1)),100%);max-height:min(72vh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
   border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
@@ -1183,7 +1210,7 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .ctl .live-btn{padding:0 7px}
 .ctl .live-btn i{width:8px;height:8px}
 .ctl .live-btn[aria-pressed="false"] i{background:none;box-shadow:inset 0 0 0 1.5px var(--attention)}
-.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.modal{position:fixed;inset:0;z-index:var(--layer-modal);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .modal-bg{position:absolute;inset:0;background:rgba(6,6,9,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .16s ease-out}
 .modal-card{position:relative;display:flex;flex-direction:column;width:min(calc(980px * var(--fs,1)),100%);max-height:100%;overflow:hidden;border:1px solid transparent;border-radius:var(--radius);
   background:linear-gradient(#17171A,#17171A) padding-box,var(--hair) border-box;box-shadow:var(--shadow-pop);animation:drop .2s cubic-bezier(.2,.8,.2,1)}

@@ -79,7 +79,7 @@ body.atlas-enhanced .atlas-button svg { width: 17px; height: 17px; flex: none; }
    runs down the map's left edge, over the map. On touch layouts it is a sheet (see the media rules below). */
 body.atlas-enhanced :is(.atlas-sidebar, .atlas-mission-browser) {
   position: absolute;
-  z-index: 14;
+  z-index: var(--layer-rail);
   inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
@@ -190,7 +190,7 @@ body.atlas-enhanced .mission-word { display: inline-block; max-width: 100%; text
    It reuses the drawer surface and the attention accent; it is not a live region (#atlasNavigationStatus is). */
 body.atlas-enhanced .atlas-notice {
   position: absolute;
-  z-index: 12;
+  z-index: var(--layer-notice);
   top: 76px;
   left: 50%;
   transform: translateX(-50%);
@@ -346,16 +346,16 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced:has(#atlasCameraDock) .view > .ctl[aria-label="Zoom"] { display: none; }
   body.atlas-enhanced .stage { flex: none; aspect-ratio: auto; width: 100%; height: clamp(360px, calc(var(--app-height, 100dvh) - 264px), 760px); min-height: 360px; }
   body.atlas-enhanced .stage.composing { height: clamp(360px, calc(var(--app-height, 100dvh) - 264px), 760px); }
-  body.atlas-enhanced #atlasSidebar { position: fixed; z-index: 60; top: auto; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(480px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 62px 16px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); }
+  body.atlas-enhanced #atlasSidebar { position: fixed; z-index: var(--layer-drawer); top: auto; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(480px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 62px 16px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); }
   /* Portalled sheets use the visual viewport, including the on-screen keyboard. */
-  body.atlas-enhanced .atlas-mission-browser { position: fixed; z-index: 60; top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(600px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); height: calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); max-height: 880px; margin: 0; border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .48), 0 18px 44px -10px rgba(0, 0, 0, .65); }
+  body.atlas-enhanced .atlas-mission-browser { position: fixed; z-index: var(--layer-drawer); top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(600px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); height: calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); max-height: 880px; margin: 0; border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .48), 0 18px 44px -10px rgba(0, 0, 0, .65); }
   body.atlas-enhanced .atlas-mission-browser { container-type: size; container-name: mission-sheet; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 66px 16px; }
   body.atlas-enhanced :is(#atlasSidebar, #atlasMissionBrowser) .atlas-drawer-heading { position: sticky; top: 0; z-index: 3; background: var(--card); }
   body.atlas-enhanced #atlasFamiliars { left: 10px; bottom: 10px; max-width: calc(100% - 80px); transform: none; flex-wrap: nowrap; gap: 2px; padding: 3px; overflow-x: auto; scrollbar-width: thin; }
   body.atlas-enhanced .atlas-camera-dock { left: 10px; right: auto; bottom: 72px; width: calc(100% - 20px); max-width: 480px; }
   body.atlas-enhanced .hud { top: 128px; left: 10px; width: min(320px, calc(100% - 20px)); }
   body.atlas-enhanced .manifest { top: 128px; bottom: 158px; }
-  body.atlas-enhanced .inspect { position: fixed; z-index: 50; top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(760px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: min(780px, calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px)))); padding: 14px 16px 18px; border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); }
+  body.atlas-enhanced .inspect { position: fixed; z-index: var(--layer-inspector); top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(760px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: min(780px, calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px)))); padding: 14px 16px 18px; border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); }
   body.atlas-enhanced .mission-return button { min-height: 44px; }
   body.atlas-enhanced .inspect .i-head { position: sticky; top: -14px; z-index: 4; flex: none; min-height: 70px; height: 70px; margin: -1px -4px 0; padding: 5px 4px; background: #17171c; box-shadow: 0 5px 0 #17171c; }
   body.atlas-enhanced .inspect .i-head .who { align-self: center; }
@@ -369,7 +369,7 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   body.atlas-enhanced .scrub { flex: 1; flex-basis: auto; order: 0; min-width: 36px; height: 44px; }
   body.atlas-enhanced .clock { font-size: 10px; }
   body.atlas-enhanced .timeline #speed { min-width: 44px; min-height: 44px; font-size: 11px; }
-  body.atlas-enhanced .psyche { position: fixed; z-index: 40; top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(620px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); height: min(760px, calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px)))); max-height: none; background: #17171c; border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 12px 50px #000; }
+  body.atlas-enhanced .psyche { position: fixed; z-index: var(--layer-psyche); top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(620px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); height: min(760px, calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px)))); max-height: none; background: #17171c; border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 12px 50px #000; }
   body.atlas-enhanced .psyche .stream,
   body.atlas-enhanced .psyche .notif,
   body.atlas-enhanced .psyche .cast-pane { min-height: 0; overscroll-behavior: contain; scroll-padding-block: 16px; }
@@ -394,7 +394,7 @@ body.atlas-enhanced :focus-visible { outline: 2px solid #c7bff4; outline-offset:
   /* The composer's ghost suggestion is set in the type it completes. */
   body.atlas-enhanced .sug { font-size: 16px; }
   body.atlas-enhanced #empty,
-  body.atlas-enhanced #projectForm { position: fixed; z-index: 55; top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(600px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; background: #17171c; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); -webkit-user-select: text; user-select: text; scroll-padding-block: 66px 90px; }
+  body.atlas-enhanced #projectForm { position: fixed; z-index: var(--layer-form); top: auto; left: 50%; right: auto; bottom: calc(var(--keyboard-inset, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); width: min(600px, calc(var(--viewport-width, 100vw) - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)))); max-height: calc(var(--app-height, 100dvh) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); border: 1px solid var(--border-strong); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; background: #17171c; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 18px 44px -10px rgba(0, 0, 0, .65); -webkit-user-select: text; user-select: text; scroll-padding-block: 66px 90px; }
   body.atlas-enhanced .empty .hd,
   body.atlas-enhanced .empty .em-act { flex: none; }
   body.atlas-enhanced #empty,
@@ -532,7 +532,7 @@ body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-chrome {
   display: flex;
   flex-direction: column;
   position: fixed;
-  z-index: 36;
+  z-index: var(--layer-phone-chrome);
   left: calc(var(--viewport-left, 0px) + max(8px, env(safe-area-inset-left, 0px)));
   bottom: calc(var(--keyboard-inset, 0px) + max(8px, env(safe-area-inset-bottom, 0px)));
   width: calc(var(--viewport-width, 100vw) - max(8px, env(safe-area-inset-left, 0px)) - max(8px, env(safe-area-inset-right, 0px)));
@@ -957,7 +957,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .atlas-camera-dock #atlasFit { b
 /* One workspace bar outside the map, shared by the Coven and Project scopes. */
 body.atlas-enhanced .plan .plan-head {
   display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0;
-  min-height: 48px; padding: 0; z-index: 16; background: var(--card);
+  min-height: 48px; padding: 0; z-index: var(--layer-toolbar); background: var(--card);
 }
 /* The host of the workspace header island (ui/src/islands/workspace-header.tsx), which lays out and styles
    every control in the bar. This sheet keeps only which controls each layout shows. */
@@ -1154,7 +1154,7 @@ body.atlas-enhanced #mission-section .bfl > b { white-space: normal; text-align:
 #historyRows li[data-category="gate"] .history-mark { color: #efd2a3; }
 #historyRows li[data-category="artifact"] .history-mark { color: #afdccc; }
 
-#historyReturn { position: fixed; z-index: 45; bottom: max(76px, 12dvh); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88vw; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 12px; border: 1px solid var(--border-strong); background: var(--card); border-radius: 8px; }
+#historyReturn { position: fixed; z-index: var(--layer-history-return); bottom: max(76px, 12dvh); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88vw; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 12px; border: 1px solid var(--border-strong); background: var(--card); border-radius: 8px; }
 /* The selected mission card and playback dock already occupy the bottom edge. */
 body.atlas-adaptive-mobile #historyReturn {
   top: calc(var(--workspace-title-height, 49px) + env(safe-area-inset-top, 0px) + 8px);
@@ -1627,7 +1627,7 @@ body.atlas-enhanced.atlas-adaptive-mobile[data-atlas-scope="coven"] #atlasMobile
 
 /* ================= control tips: icon-only controls name themselves on hover and keyboard focus ================= */
 .control-tip {
-  position: fixed; left: 0; top: 0; z-index: 80; max-width: min(260px, calc(100vw - 16px));
+  position: fixed; left: 0; top: 0; z-index: var(--layer-tip); max-width: min(260px, calc(100vw - 16px));
   padding: 5px 9px; border: 1px solid var(--border-strong); border-radius: 6px;
   color: var(--foreground); background: #1f1e25; box-shadow: 0 8px 20px -10px #000;
   font: 500 12px/1.35 var(--f-body, system-ui); letter-spacing: 0; white-space: normal; overflow-wrap: anywhere;
