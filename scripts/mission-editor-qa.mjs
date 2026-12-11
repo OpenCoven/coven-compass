@@ -100,6 +100,53 @@ for (const [width, height] of SIZES) {
     await shot(page, `${width}x${height}-mission-editor`);
   }));
 
+  test('the name and the lead are shadcn Fields and the names are shadcn Inputs, on the map and in the editor, at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await newMission(page, touch);
+    // The page's own nodes, with the parts' markup (ui/src/islands/form-fields.tsx): same IDs, names and roles.
+    const parts = () => page.evaluate(() => {
+      const name = document.getElementById('nmName'), field = name.closest('[data-slot="field"]'), lead = document.getElementById('nmLeadL');
+      return {name: name.dataset.slot, label: field && field.querySelector('label[for="nmName"]')?.dataset.slot, tokens: !!field && field.classList.contains('compass-ui'),
+        lead: lead.dataset.slot, leadField: !!lead.closest('[data-slot="field"]')?.contains(document.getElementById('nmLeads')), height: Math.round(name.getBoundingClientRect().height)};
+    });
+    const expected = {name: 'input', label: 'field-label', tokens: true, lead: 'field-label', leadField: true, height: 44};
+    assert.deepEqual(await parts(), expected, 'on the map');
+    // Review round (2026-12-11): a Field's root keeps the colours of where the form is, the page's on the map and
+    // the editor's inside it, for every token the page also defines.
+    const keepsColours = () => page.evaluate(() => [...document.querySelectorAll('#empty [data-form-part^="field"][class~="compass-ui"]')].flatMap(root => {
+      const own = getComputedStyle(root), around = getComputedStyle(root.parentElement);
+      return ['--background', '--foreground', '--card', '--border', '--muted-foreground', '--subtle', '--primary', '--primary-soft', '--attention']
+        .filter(token => own.getPropertyValue(token) !== around.getPropertyValue(token)).map(token => root.className.split(' ')[0] + ' ' + token);
+    }));
+    assert.deepEqual(await keepsColours(), [], 'the page\'s colours on the map');
+    assert.equal(await page.getByRole('textbox', {name: 'Mission name Required'}).evaluate(node => node.id), 'nmName');
+    assert.equal(await page.getByRole('radiogroup', {name: 'Mission lead'}).evaluate(node => node.id), 'nmLeads');
+    await expand(page, touch);
+    assert.deepEqual(await parts(), expected, 'in the editor');
+    assert.deepEqual(await keepsColours(), [], 'the editor\'s colours inside it');
+    const template = page.locator('#nmBrief .dr > summary').first();
+    await activate(template, touch);
+    await activate(page.locator('.tp-save-copy > summary'), touch);
+    const copy = page.getByRole('textbox', {name: 'Template name'});
+    assert.deepEqual(await copy.evaluate(node => [node.dataset.id, node.dataset.slot, node.closest('.tp-save') !== null]), ['tp-name', 'input', true]);
+    await copy.fill('Release checks');
+    assert.equal(await copy.inputValue(), 'Release checks');
+    const save = page.getByRole('button', {name: 'Save as template'});
+    assert.equal(await save.isEnabled(), true, 'the name still reaches Save');
+    // The name and its Save button share a corner, as they did.
+    const corner = locator => locator.evaluate(node => getComputedStyle(node).borderTopLeftRadius);
+    assert.equal(await corner(copy), await corner(save));
+  }));
+
+  // Review round (2026-12-11).
+  test('a full template list is explained in full-strength text in the disabled template name at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    await newMission(page, touch);
+    await expand(page, touch);
+    await activate(page.locator('#nmBrief .dr > summary').first(), touch);
+    await activate(page.locator('.tp-save-copy > summary'), touch);
+    const copy = page.locator('[data-id="tp-name"]');
+    assert.deepEqual(await copy.evaluate(node => [node.disabled, node.placeholder, getComputedStyle(node).opacity]), [true, 'You have 8 templates. Delete one first.', '1']);
+  }, page => page.addInitScript(() => localStorage.setItem('coven-compass-templates', JSON.stringify(Array.from({length: 8}, (_, i) => ({name: 'Template ' + (i + 1), brief: {}})))))));
+
   test('the editor collapses to the summary on a backdrop press and on Escape, not on a drag from inside, and keeps the draft at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
     await newMission(page, touch);
     const dialog = page.locator('#missionEditor');
@@ -148,6 +195,37 @@ for (const [width, height] of SIZES) {
 
 // Radix starts listening for a press outside one timer tick after a dialog mounts. With every 0ms timer held back,
 // that listener is not there yet: the backdrop must still answer, as the native dialog's did.
+// Review round (2026-12-11).
+test('a focused name shows one focus indicator, the page\'s outline, and the name grows with the text size', () => withPage(1440, 900, async (page, touch) => {
+  await newMission(page, touch);
+  const name = page.locator('#nmName');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  assert.equal(await focusedId(page), 'nmName');
+  // The page's 2px outline (it also shows in forced colours), not the Input's translucent ring as well.
+  assert.deepEqual(await name.evaluate(node => { const style = getComputedStyle(node); return [node.matches(':focus-visible'), style.outlineStyle, style.outlineWidth, style.boxShadow]; }), [true, 'solid', '2px', 'none']);
+  await page.emulateMedia({forcedColors: 'active'});
+  assert.deepEqual(await name.evaluate(node => [getComputedStyle(node).outlineStyle, getComputedStyle(node).outlineWidth]), ['solid', '2px'], 'in forced colours too');
+  await page.emulateMedia({forcedColors: 'none'});
+  assert.equal(await page.locator('label[for="nmName"]').evaluate(node => { const style = getComputedStyle(node); return style.userSelect || style.webkitUserSelect; }), 'text', 'the label can be selected');
+  // The page's field grew with the text size (43.3, 44.7 and 50.5px tall at 1, 1.2 and 1.35); the Input is
+  // 36px × text size and its border, and never under 44px.
+  for (const fs of [1, 1.2, 1.35]) {
+    await page.evaluate(value => document.documentElement.style.setProperty('--fs', String(value)), fs);
+    const height = (await box(name)).height;
+    assert.ok(Math.abs(height - Math.max(44, 36 * fs + 2)) <= 0.5, 'at ' + fs + ': ' + height);
+  }
+}));
+
+test('a form part keeps the page\'s own class names, even ones that read as utilities', () => withPage(1440, 900, async page => {
+  assert.deepEqual(await page.evaluate(() => {
+    const node = document.createElement('div');
+    node.className = 'hidden grid nm-x';
+    window.CompassUI.formPart(node, 'field');
+    return ['hidden', 'grid', 'nm-x', 'compass-ui', 'flex'].map(name => node.classList.contains(name));
+  }), [true, true, true, true, true]);
+}));
+
 test('the editor answers a backdrop press from its first frame', () => withPage(1440, 900, async (page, touch) => {
   await newMission(page, touch);
   await page.evaluate(() => {
