@@ -46,7 +46,6 @@
   --layer-rail:14;          /* the Projects and Missions rails, docked */
   --layer-toolbar:16;       /* the workspace bar over the map and the panels beside it */
   --layer-window:20;        /* Psyche as a floating window */
-  --layer-topbar:25;        /* the top bar */
   --layer-phone-chrome:36;  /* the phone's bottom dock */
   --layer-psyche:40;        /* Psyche over the map on narrow and touch layouts */
   --layer-history-return:45;/* the bar that returns from a moment in mission history */
@@ -105,8 +104,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .seg button[aria-pressed="true"]{background:var(--sheen),var(--card-raised);border-color:var(--border-strong);color:var(--foreground);box-shadow:var(--shadow-raised)}
 .seg button:disabled{opacity:.42}
 
-/* top bar */
-.top{display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap;min-width:0}
+/* brand and summary */
 .brand{font-family:var(--f-display);font-size:calc(28px * var(--fs,1) * var(--fsl,1));line-height:1;letter-spacing:-.3px;display:flex;align-items:baseline;gap:8px}
 .brand i{width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 12px var(--glow);transform:translateY(-3px)}
 .summary{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--muted-foreground);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-variant-numeric:tabular-nums}
@@ -807,7 +805,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .je-msg.bad{color:var(--attention)}.je-msg.ok{color:var(--primary)}
 
 /* ================= notifications: their own panel, outside the chat ================= */
-.top{position:relative;z-index:var(--layer-topbar)}
 .summary{margin-left:auto}
 .notif{position:absolute;right:0;top:calc(100% + 8px);width:min(calc(380px * var(--fs,1)),100%);max-height:min(72vh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
   border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
@@ -6964,7 +6961,7 @@ function enter(preserveTime = false, preserveMoment = false) {
   setMode(['float', 'dock', 'closed'].includes(p.mode) ? p.mode : 'closed');
   enter();
 }
-// text size: one scale for the whole interface, stepped from the top bar and remembered
+// text size: one scale for the whole interface, stepped from the Map key and remembered
 let fsz = +store.get('coven-compass-fs') || 1;
 function setFs(v) {
   fsz = clamp(Math.round(v * 20) / 20, .85, 1.35);
