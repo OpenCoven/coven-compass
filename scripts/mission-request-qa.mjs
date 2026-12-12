@@ -149,6 +149,33 @@ for (const [entry, width, height] of [['map',1440,900], ['strip',1440,900], ['br
   });
 }
 
+if (!baseline) test(engine + ' recording names and read-only Inbox', async () => {
+  const page = await browser.newPage({viewport:{width:1440,height:900}, reducedMotion:'reduce'});
+  page.setDefaultTimeout(5000);
+  try {
+    await page.goto(new URL('#/project/psyche-build',url).href);
+    await page.locator('#traceFile').setInputFiles({name:'approval-replay.jsonl',mimeType:'text/plain',buffer:Buffer.from(sample)});
+    await page.locator('#traceKind').filter({hasText:'loaded'}).waitFor({state:'attached'});
+    const label = selector => page.locator(selector).getAttribute('aria-label');
+    assert.match(await label('#plan .seat[aria-label^="Cody,"]'), /^Cody, 1 agent on Proof review, 0 working\. Needs you/);
+    assert.match(await label('#plan .atlas-local-psyche'), /Inner band: 0 of 1 agent working\. Outer band: 2 of 2 missions waiting/);
+    assert.equal(await label('#atlasFamiliars [data-familiar="cody"]'), 'Cody, 1 delegated agent across 1 Project. Highlight assignments');
+    assert.equal(await label('#leads [data-mission="proof"]'), 'Proof review. Needs you. Council: Cody. 1 agent, 0 working, 1 at gate');
+    assert.equal(await label('#leads [data-mission="index"]'), 'Index review. Needs you. No council members recorded. 0 agents, 0 working');
+    await page.locator('#plan .atlas-project-decision[aria-label^="2 pending decisions at the north gate"]').press('Enter');
+    const inbox = page.locator('#notif');
+    await inbox.getByRole('button', {name:/Release proof.*Cody.*Proof review/}).waitFor();
+    const row = inbox.getByRole('button', {name:/Approve proof.*Requester not recorded.*Index review/});
+    await row.press('Enter');
+    const request = inbox.getByRole('group', {name:'Recorded request: Approve proof'});
+    assert.match(await request.innerText(), /Recorded\. Decisions are closed\./);
+    for (const name of ['Hold','Allow once']) assert.ok(await request.getByRole('button', {name,exact:true}).isDisabled());
+    assert.equal(await request.locator('.request-other').count(), 0);
+    assert.equal(await row.getAttribute('aria-expanded'), 'true');
+    if (shots) await page.screenshot({path:shots+'/'+engine+'-recording-names.png'});
+  } finally { await page.close(); }
+});
+
 // Extend the same recording with a scrollable set of requests. Index review already has
 // a request with this title, so title-only scoping would accidentally include its row.
 for (const [width,height] of (baseline ? [] : [[1440,900],[390,844],[844,390]])) test(engine + ' multiple pending requests at ' + width, async () => {

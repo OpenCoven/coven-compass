@@ -199,6 +199,7 @@ body.atlas-enhanced:not(.atlas-adaptive-mobile) .left:has(> #inspect:not([hidden
   .atlas-mobile-views #readerDisplay .reader-view-tab[aria-selected="true"] { min-width: 44px; }
 }
 @media (max-width: 359px) {
+  body.atlas-enhanced.atlas-adaptive-mobile .atlas-mobile-views:has(#readerDisplay) { gap: 0; }
   /* Too narrow for five names: Missions and Activity keep their icons, and their names stay in their accessible names. */
   .atlas-mobile-views > button:not(.disclosure-control, [aria-pressed]) .reader-mobile-tool-label { display: none; }
 }

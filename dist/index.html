@@ -46,7 +46,6 @@
   --layer-rail:14;          /* the Projects and Missions rails, docked */
   --layer-toolbar:16;       /* the workspace bar over the map and the panels beside it */
   --layer-window:20;        /* Psyche as a floating window */
-  --layer-topbar:25;        /* the top bar */
   --layer-phone-chrome:36;  /* the phone's bottom dock */
   --layer-psyche:40;        /* Psyche over the map on narrow and touch layouts */
   --layer-history-return:45;/* the bar that returns from a moment in mission history */
@@ -105,8 +104,7 @@ body{height:100%;color:var(--foreground);font-family:var(--f-body);font-size:cal
 .seg button[aria-pressed="true"]{background:var(--sheen),var(--card-raised);border-color:var(--border-strong);color:var(--foreground);box-shadow:var(--shadow-raised)}
 .seg button:disabled{opacity:.42}
 
-/* top bar */
-.top{display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap;min-width:0}
+/* brand and summary */
 .brand{font-family:var(--f-display);font-size:calc(28px * var(--fs,1) * var(--fsl,1));line-height:1;letter-spacing:-.3px;display:flex;align-items:baseline;gap:8px}
 .brand i{width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 12px var(--glow);transform:translateY(-3px)}
 .summary{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--muted-foreground);font-size:calc(13px * var(--fs,1) * var(--fsl,1));font-variant-numeric:tabular-nums}
@@ -807,7 +805,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .je-msg.bad{color:var(--attention)}.je-msg.ok{color:var(--primary)}
 
 /* ================= notifications: their own panel, outside the chat ================= */
-.top{position:relative;z-index:var(--layer-topbar)}
 .summary{margin-left:auto}
 .notif{position:absolute;right:0;top:calc(100% + 8px);width:min(calc(380px * var(--fs,1)),100%);max-height:min(72vh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
   border:1px solid transparent;border-radius:var(--radius);background:linear-gradient(var(--popover),var(--popover)) padding-box,var(--hair) border-box;
@@ -2046,6 +2043,8 @@ function paintHue(el, hue) {
   el.style.setProperty('--hue-fade', m ? `var(--fam-${m[1]}-fade)` : '0');
 }
 const fam = k => FAM[k] || {name: cap(String(k)), role: 'Familiar', hue: 'var(--primary)', may: 'Set by its ward', must: 'Set by its ward', acts: ['Working']};
+const councilLabel = mission => mission.seats.length ? 'Council: ' + mission.seats.map(key => fam(key).name).join(', ') : 'No council members recorded';
+const requestMember = request => request.fam ? fam(request.fam) : {name: 'Requester not recorded', hue: 'var(--primary)'};
 const STATE = {work: 'Working', idle: 'Idle', gate: 'At gate'};
 const kindOf = t => /limit/i.test(t) ? 'cap' : /write|edit|path|file/i.test(t) ? 'write' : /send|email|mail|post|publish/i.test(t) ? 'send' : /fetch|reach|url|outside|network|web/i.test(t) ? 'reach' : 'ward';
 const act = key => { const l = fam(key).acts; return l[Math.floor(rand() * l.length)]; };
@@ -2835,7 +2834,7 @@ function sync() {
     for (const wedge of d.wedges) {
       const seat = sc.seats.get(seatId(M2.id, wedge.k));
       const description = drawFamiliarRings(seat.rings, wedge);
-      const label = fam(wedge.k).name + ', ' + wedge.agents + ' agents on ' + M2.name + ', ' + wedge.live + ' working. ' + description;
+      const label = fam(wedge.k).name + ', ' + plural(wedge.agents, 'agent') + ' on ' + M2.name + ', ' + wedge.live + ' working. ' + description;
       if (seat.title.textContent !== label) { seat.title.textContent = label; seat.badge.setAttribute('aria-label', label); }
     }
     const council = d.wedges.map(x => x.k).join('+');
@@ -2960,7 +2959,7 @@ function syncCoven() {
     L.decision.setAttribute('aria-label', L.k + ': ' + plural(q, 'pending decision') + '. Review in the simulated Inbox');
   });
   window.CovenAtlasCrown.update(cv.marker, 'coordination across all Projects', working, agents, waiting, missions);
-  const t = `${agents} agents`, tn = need ? `${need} ${need === 1 ? 'needs' : 'need'} you` : ''; if (cv.sub.textContent !== t) cv.sub.textContent = t; if (cv.need.textContent !== tn) cv.need.textContent = tn;
+  const t = plural(agents, 'agent'), tn = need ? `${need} ${need === 1 ? 'needs' : 'need'} you` : ''; if (cv.sub.textContent !== t) cv.sub.textContent = t; if (cv.need.textContent !== tn) cv.need.textContent = tn;
 }
 function covHl(k) { sc.hl = k; if (readerState) readerState.familiar = k; window.CovenFamiliarRelationships?.update(); cur().chatTask = null; if (cur().fam) select(cur().sel, null, cur().detail); syncCoven(); applySel(); drawStream(); kick(); if (window.CovenAtlas) window.CovenAtlas.update(); }
 function applySel() {
@@ -3765,7 +3764,7 @@ function drawProjects() {
     b.append(identity);
     if (need) b.appendChild(html('span', 'project-pending', need + ' pending'));
     optEnd(b, '', 0, k === active);
-    b.setAttribute('aria-label', `${k}, ${observed ?? (n ? `${plural(w.missions.size, 'mission')}, ${n} agents` : 'dormant')}${need ? `, ${need} waiting on you` : ''}`);
+    b.setAttribute('aria-label', `${k}, ${observed ?? (n ? `${plural(w.missions.size, 'mission')}, ${plural(n, 'agent')}` : 'dormant')}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('proj').open = false; atlasOpenProject(k); });
     const km = metaOf(projects[k]); if (km) b.title = `${km.repo}\n${km.root}`;
     list.appendChild(b);
@@ -3792,7 +3791,7 @@ function drawMissions() {
     const on = c.sel === M.id, b = optRow('', on), dots = html('span', 'opt-dots'), need = openAsks(w).filter(q => q.mission === M.id).length, n = countOf(w, a => a.mission === M.id);
     { const d = sealOf(w, M); dots.className = 'opt-seal'; dots.innerHTML = sealSvg(d, 20); dots.title = sealLabel(d, M); }
     b.append(dots, setMissionName(html('span', 'opt-n'), M.name)); optEnd(b, c.ownerMission ? '' : String(n), need, on);
-    b.setAttribute('aria-label', c.ownerMission ? `${M.name}. ${M.ownerState}.` : `${M.name}. Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(n, 'agent')}${need ? `, ${need} waiting on you` : ''}`);
+    b.setAttribute('aria-label', c.ownerMission ? `${M.name}. ${M.ownerState}.` : `${M.name}. ${councilLabel(M)}. ${plural(n, 'agent')}${need ? `, ${need} waiting on you` : ''}`);
     b.addEventListener('click', () => { $('mis').open = false; select(M.id); });
     list.appendChild(b);
   });
@@ -3960,7 +3959,7 @@ function syncLeads() {
     if (state.textContent !== stateName) state.textContent = stateName;
     const tot = countOf(w, a => a.mission === id), wk = countOf(w, a => a.mission === id && a.state === 'work'), g = countOf(w, a => a.mission === id && a.state === 'gate');
     b.setAttribute('aria-pressed', String(c.sel === id));
-    const roster = c.ownerMission ? '' : ` Council: ${M.seats.map(k => fam(k).name).join(', ')}. ${plural(tot, 'agent')}, ${wk} working` + (g ? `, ${g} at gate` : '');
+    const roster = c.ownerMission ? '' : ` ${councilLabel(M)}. ${plural(tot, 'agent')}, ${wk} working` + (g ? `, ${g} at gate` : '');
     b.setAttribute('aria-label', `${M.name}. ${stateName}.${roster}`);
     const n = b.querySelector('.n'), totalLabel = c.ownerMission ? '' : plural(tot, 'agent');
     n.hidden = !!c.ownerMission;
@@ -4110,13 +4109,13 @@ function openMissionReview(c, mission) {
     }});
 }
 function missionRequestButton(c, mission, request, count, onMap) {
-  const member = request.fam && fam(request.fam);
+  const member = requestMember(request);
   const button = html('button', onMap ? 'plate ask-note' : 'mission-review');
   button.type = 'button'; button.dataset.focus = 'review-request';
-  button.style.setProperty('--hue', member?.hue || 'var(--primary)');
+  button.style.setProperty('--hue', member.hue);
   const icon = html('span', 'an-i'); icon.innerHTML = ICON[kindOf(request.title)];
   const text = html('span', 'an-t'), by = html('span');
-  by.append(html('i', null, member?.name || 'Requester not recorded'));
+  by.append(html('i', null, member.name));
   if (count > 1) by.append(' · ' + plural(count, 'pending request'));
   text.append(html('b', null, request.title), by);
   const label = count > 1 ? 'Review requests' : 'Review request';
@@ -5118,13 +5117,13 @@ function requestCap(w, q) {
   return mission?.brief ? briefState(w, mission).caps.find(x => x.k === q.limit) : null;
 }
 function requestConfirmation(c, q, fromQueue = false) {
-  const w = c.world, M = w.missions.get(q.mission), f = fam(q.fam), x = requestCap(w, q), ok = canAct(c);
+  const w = c.world, M = w.missions.get(q.mission), f = requestMember(q), x = requestCap(w, q), ok = canAct(c);
   const decide = decision => {
     if (fromQueue && (projects[c.key] !== c || c.world.asks.get(q.id) !== q)) return;
     resolve(q.id, decision, c);
   };
   const pop = html('div', 'cf'), lead = html('div', 'cf-l'), refs = html('div', 'cf-r'), foot = html('div', 'cf-f'), kind = kindOf(q.title);
-  pop.id = fromQueue === 'priority' ? 'priorityAsk' : fromQueue ? 'queueAsk' : 'askPop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Decide: ' + q.title);
+  pop.id = fromQueue === 'priority' ? 'priorityAsk' : fromQueue ? 'queueAsk' : 'askPop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', (c.recorded ? 'Recorded request: ' : 'Decide: ') + q.title);
   if (x) {
     const top = html('div', 'cf-n'), mt = html('span', 'meter'), bar = html('i'); bar.style.width = Math.min(100, x.frac * 100) + '%'; mt.appendChild(bar);
     top.append(html('b', null, x.used === null ? 'Usage unknown' : fmtN(x.k, x.used)), ` of ${capText(x.k, x.max)} used`, html('span', null, x.frac === null ? '' : Math.round(x.frac * 100) + '%'));
@@ -5133,7 +5132,8 @@ function requestConfirmation(c, q, fromQueue = false) {
     lead.append(top, mt, explanation);
   } else {
     const what = html('p', 'cf-w'); linkify(q.detail || q.title, what); lead.appendChild(what);
-    lead.appendChild(html('p', null, (q.fam && RULE[kind] != null ? `${f.name} may not ${WARD.must[RULE[kind]].toLowerCase()} alone. ` : '') + 'Your answer applies to this request only.'));
+    const rule = q.fam && RULE[kind] != null ? `${f.name} may not ${WARD.must[RULE[kind]].toLowerCase()} alone.` : '';
+    if (rule || !c.recorded) lead.appendChild(html('p', null, c.recorded ? rule : [rule, 'Your answer applies to this request only.'].filter(Boolean).join(' ')));
   }
   const ref = (k, nodes) => { const sp = html('span'); sp.appendChild(html('i', null, k)); nodes.forEach(n => sp.appendChild(n)); refs.appendChild(sp); };
   if (q.fam && !fromQueue) ref('From', [rf(f.name, () => select(q.mission, q.fam), 'hue')]);
@@ -5219,7 +5219,7 @@ function drawNeeds() {
   const list = html('div', 'needs-list');
   const age = q => { const m = Math.max(0, Math.round((w.t - q.t) / 60000)); return m ? `${m} min` : 'now'; };
   const item = q => {
-    const M = w.missions.get(q.mission), f = fam(q.fam), on = c.expanded.has(q.id), x = requestCap(w, q);
+    const M = w.missions.get(q.mission), f = requestMember(q), on = c.expanded.has(q.id), x = requestCap(w, q);
     const wrap = html('div', 'nitem' + (on ? ' open' : '')), e = html('button', 'nrow disclosure-control'), ic = html('span', 'n-ic'), m = html('span', 'n-m');
     wrap.style.setProperty('--hue', f.hue); e.type = 'button'; ic.innerHTML = ICON[kindOf(q.title)]; e.setAttribute('aria-expanded', String(on));
     m.append(html('b', null, f.name), ' · ', setMissionName(html('span'), M ? M.name : 'No mission'));
@@ -5580,7 +5580,7 @@ function suggestions() {
   if (!w.missions.size) out.push('Open a mission to draft the brief, led by Echo.');
   const q = openAsks(w).find(x => !M || (x.mission === M.id && (!c.fam || x.fam === c.fam)));
   if (M && c.fam) out.push(`${fam(c.fam).name}, where are you on this?`);
-  if (q) out.push(`${fam(q.fam).name}, why do you need this?`);
+  if (q?.fam) out.push(`${requestMember(q).name}, why do you need this?`);
   if (M && !c.fam) out.push('What is the brief?', 'Summarize this mission so far.');
   if (w.missions.size) out.push('What is waiting on me?', 'Status across every mission?');
   out.push('What can I ask you to do?');
@@ -5648,8 +5648,8 @@ $('sugKey').addEventListener('click', takeSug);
 function answer(text, M, to) {
   const c = cur(), w = c.world, l = text.toLowerCase(), open = openAsks(w), n = (m, st) => countOf(w, a => (!m || a.mission === m.id) && (!st || a.state === st));
   if (/brief/.test(l)) { const st = briefState(w, M); return {text: st ? `${M.name}. ${briefSentence(M.brief)} So far: ${st.met} of ${st.total} targets met${st.worst ? `, ${st.worst.label.toLowerCase()} at ${Math.round(st.worst.frac * 100)}%` : ''}.` : `${M.name} has no brief yet. Set one from its details.`}; }
-  if (/waiting on me|needs? me|need from me/.test(l)) return {text: open.length ? `${plural(open.length, 'request')}: ${open.map(q => `${q.title} (${fam(q.fam).name})`).join('; ')}.` : 'Nothing is waiting on you.'};
-  if (/status|every mission|all missions/.test(l)) return {text: `${plural(w.missions.size, 'mission')}, ${n()} agents: ${n(null, 'work')} working, ${n(null, 'idle')} idle, ${n(null, 'gate')} at a gate. ${open.length ? plural(open.length, 'request') + ' waiting on you.' : 'Nothing is waiting on you.'}`};
+  if (/waiting on me|needs? me|need from me/.test(l)) return {text: open.length ? `${plural(open.length, 'request')}: ${open.map(q => `${q.title} (${requestMember(q).name})`).join('; ')}.` : 'Nothing is waiting on you.'};
+  if (/status|every mission|all missions/.test(l)) return {text: `${plural(w.missions.size, 'mission')}, ${plural(n(), 'agent')}: ${n(null, 'work')} working, ${n(null, 'idle')} idle, ${n(null, 'gate')} at a gate. ${open.length ? plural(open.length, 'request') + ' waiting on you.' : 'Nothing is waiting on you.'}`};
   if (/why do you need/.test(l)) { const q = open.find(x => x.fam === to[0] && x.mission === M.id) || open.find(x => x.fam === to[0]); if (q) return {from: q.fam, mission: q.mission, text: `${q.title}${q.detail ? ` (${q.detail})` : ''}. The ward does not let me do that alone, so ${plural(q.agents.length, 'agent')} stopped at the ${GATE_NAME[q.gate]} gate.`}; }
   if (/where are you|summari[sz]e/.test(l)) { const k = /summari[sz]e/.test(l) ? null : to[0], mine = a => a.mission === M.id && (!k || a.fam === k), tot = countOf(w, mine), g = countOf(w, a => mine(a) && a.state === 'gate'), tk = [...w.tasks.values()].filter(t => t.mission === M.id && (!k || t.leads.includes(k)));
     return {from: to[0], mission: M.id, text: `${M.name}: ${plural(tot, 'agent')}, ${countOf(w, a => mine(a) && a.state === 'work')} working${tk.length ? ` on ${tk.map(t => t.name).join(', ')}` : ''}${g ? `. ${g} stopped at a gate` : ''}.`}; }
@@ -6287,7 +6287,7 @@ function drawProject() {
   if (keys.length > 1) { const ob = sec('fort', 'Other projects', '', keys.length - 1);
     keys.filter(k => k !== active).forEach(k => { const cw = projects[k].world, q = openAsks(cw).length, row = html('button', 'cs-m'), tx = html('span', 'cs-mt'), km = metaOf(projects[k]); row.type = 'button'; row.dataset.id = 'cs-c-' + k;
       tx.append(html('b', null, k), html('span', null, km && km.repo ? repoShort(km.repo) || km.repo : 'No repository set')); row.append(html('i', 'opt-d' + (cw.agents.size ? '' : ' off')), tx); if (q) row.appendChild(html('span', 'opt-q', String(q)));
-      row.appendChild(html('span', 'cs-n', cw.agents.size ? `${cw.agents.size} agents` : 'Dormant')); row.insertAdjacentHTML('beforeend', CHEV); row.addEventListener('click', () => go(k)); ob.appendChild(row); }); }
+      row.appendChild(html('span', 'cs-n', cw.agents.size ? plural(cw.agents.size, 'agent') : 'Dormant')); row.insertAdjacentHTML('beforeend', CHEV); row.addEventListener('click', () => go(k)); ob.appendChild(row); }); }
   box.scrollTop = y; if (fid) { const el = box.querySelector(`[data-id="${CSS.escape(fid)}"]`); if (el && !el.disabled) el.focus(); }
 }
 $('castPane').addEventListener('click', ev => ev.stopPropagation());
@@ -6967,7 +6967,7 @@ function enter(preserveTime = false, preserveMoment = false) {
   setMode(['float', 'dock', 'closed'].includes(p.mode) ? p.mode : 'closed');
   enter();
 }
-// text size: one scale for the whole interface, stepped from the top bar and remembered
+// text size: one scale for the whole interface, stepped from the Map key and remembered
 let fsz = +store.get('coven-compass-fs') || 1;
 function setFs(v) {
   fsz = clamp(Math.round(v * 20) / 20, .85, 1.35);
