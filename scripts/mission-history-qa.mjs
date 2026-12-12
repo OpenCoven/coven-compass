@@ -53,6 +53,7 @@ try {
   await chooser.setFiles(recording);
   const tray = loc('.atlas-mission-group[data-m="release"] .mission-tasks');
   await tray.waitFor();
+  assert.equal(await loc('#atlasMissions').getAttribute('aria-label'), 'Browse 1 mission');
   await activate(loc(touch ? '#atlasMobileMissions' : '#atlasMissions'));
   assert.ok(await loc('#atlasMissionCreate').isDisabled());
   assert.match(await loc('#atlasMissionCreateHint').innerText(), /read-only/);
