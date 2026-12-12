@@ -120,3 +120,19 @@ test('the page wires the editor into New mission and Edit brief and blocks Save 
   // The fold never learns new event types for this: criteria travel inside the Brief.
   assert.doesNotMatch(index, /brief\.fixture|brief\.hold/);
 });
+
+test('invalid saved criteria stay blocked until explicitly removed, then focus returns to Add', () => {
+  const b = {...brief(), success: {invalid: true}}, changes = [];
+  const h = mount(b, () => changes.push(b.success));
+  assert.equal(B.fromBrief(b), null);
+  assert.deepEqual(changes, []);
+  const errors = all(h).find(n => n.id === 'nmSuccessErrors');
+  assert.match(words(errors), /saved criteria/i);
+  assert.equal(errors.getAttribute('tabindex'), '-1');
+  byId(h, 'bp-remove').fire('click');
+  assert.deepEqual(changes, [undefined]);
+  assert.equal(focused, byId(h, 'bp-add'));
+  assert.deepEqual(B.fromBrief(b).required.map(c => c.id), ['deliver:report']);
+  byId(h, 'bp-add').fire('click');
+  assert.deepEqual(b.success, B.draftSuccess());
+});

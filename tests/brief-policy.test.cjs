@@ -385,3 +385,106 @@ test('a failed editor condition asks for a bounded revision until the attempt li
   assert.equal(r.next.action, 'stop-escalate');
   assert.equal(r.next.reason, 'limits-exhausted');
 });
+
+test('a grade needs a unique current attempt in a complete history, including on a retry', () => {
+  for (const scores of [{clarity: 3, accuracy: 3}, {clarity: 5, accuracy: 5}]) {
+    for (const attempts of [undefined, [], [attempt({id: 'other'})], [attempt(), attempt()],
+      [null, attempt()], [attempt({id: ''}), attempt()], [attempt(), attempt({id: 'newer'})]]) {
+      const result = run(policy(), record({attempts, evaluations: [evaluation({scores})]}));
+      assert.equal(result.next.reason, 'attempt-history-unknown', JSON.stringify(attempts));
+      assert.equal(action(result), 'stop-escalate');
+      assert.equal(result.eligible, false);
+      assert.equal(result.evaluations[0].status, 'ignored');
+      assert.equal(result.evaluations[0].evidence[0].id, 'evi_1');
+      assert.equal(result.limits.resources[0].used, null);
+      assert.equal(result.acceptance.state, 'not-recorded');
+    }
+  }
+  assert.equal(run(policy(), record({attempts: [null, attempt()]})).limits.attempts.used, 2);
+  const missing = run(policy(), record({evaluations: [evaluation({id: ''})]}));
+  assert.equal(missing.evaluations[0].reason, 'missing-evaluation-id');
+  assert.equal(action(missing), 'wait-for-evidence');
+});
+
+test('a grade alone cannot settle a running attempt or its pending effects', () => {
+  for (const scores of [{clarity: 3, accuracy: 3}, {clarity: 5, accuracy: 5}]) {
+    for (const latest of [attempt({state: 'running'}), attempt({effects: 'pending'}), attempt({effects: undefined})]) {
+      const result = run(policy(), record({attempts: [latest], evaluations: [evaluation({scores})]}));
+      assert.equal(action(result), 'stop-escalate');
+      assert.equal(result.qualification, scores.clarity === 3 ? 'not-met' : 'met');
+      assert.equal(result.eligible, false);
+      assert.equal(result.acceptance.state, 'not-recorded');
+    }
+  }
+  assert.equal(run(policy(), record({attempts: [attempt({state: 'failed'})]})).eligible, false);
+  for (const authorization of [{for: 'attempt', state: 'withdrawn'}, {for: 'attempt', state: 'unknown'}, {}, 'denied']) {
+    const result = run(policy(), record({authorization, evaluations: [evaluation({scores: {accuracy: 3, clarity: 3}})]}));
+    assert.equal(result.next.reason, 'authorization-needs-resolution');
+  }
+});
+
+test('cumulative ceilings compare decimal values exactly, including scientific notation', () => {
+  const failing = [evaluation({scores: {clarity: 3, accuracy: 3}})];
+  for (const [a, b, cap, exhausted] of [[.1, .7, .8, true], [.1, .69, .8, false], [.1, .71, .8, true],
+    [1e-8, 7e-8, 8e-8, true], [.1, .2, .30000000000000004, false]]) {
+    const result = run(policy({limits: {maxAttempts: 3, resources: {usd: cap}}}), record({
+      attempts: [attempt({id: 'earlier', usd: a}), attempt({usd: b})], evaluations: failing}));
+    assert.equal(result.limits.exhausted.includes('usd'), exhausted, JSON.stringify({a, b, cap}));
+    assert.equal(action(result), exhausted ? 'stop-escalate' : 'request-bounded-revision');
+    if (b === .7) assert.equal(result.limits.resources[0].used, .8);
+  }
+  const undated = B.evaluate(policy(), record({evaluations: failing}), null);
+  assert.equal(undated.next.reason, 'deadline-unknown');
+  const stop = run(policy({limits: {maxAttempts: 1}, onExhausted: 'stop'}), record({evaluations: failing}));
+  assert.equal(stop.next.reason, 'limits-exhausted');
+  assert.equal(stop.next.label, 'Stop');
+});
+
+test('nonfinite or conflicting grades cannot qualify a candidate by array order', () => {
+  const huge = {...RUBRIC, criteria: RUBRIC.criteria.map(c => ({...c, weight: Number.MAX_VALUE}))};
+  const high = evaluation(), low = evaluation({id: 'ev-2', scores: {clarity: 3, accuracy: 3}});
+  for (const result of [run(policy({rubric: huge}), record({evaluations: [low]})),
+    run(policy(), record({evaluations: [high, low]})), run(policy(), record({evaluations: [low, high]}))]) {
+    assert.equal(result.rubric.state, 'unknown');
+    assert.equal(result.rubric.score, null);
+    assert.equal(result.eligible, false);
+    assert.equal(action(result), 'wait-for-evidence');
+  }
+  assert.equal(run(policy(), record({evaluations: [high, evaluation({id: 'ev-2'})]})).eligible, true);
+});
+
+test('deadline expiry follows the configured stop rule even without a grade', () => {
+  const deadline = '2028-02-29T13:00:00+01:00';
+  const p = policy({limits: {maxAttempts: 2, deadline}, onExhausted: 'stop'});
+  const expired = B.evaluate(p, record({evaluations: []}), Date.parse('2028-02-29T12:00:00Z'));
+  assert.equal(expired.next.reason, 'deadline-passed');
+  assert.equal(expired.next.label, 'Stop');
+  const failing = record({evaluations: [evaluation({scores: {clarity: 3, accuracy: 3}})]});
+  for (const deadline of ['2027-02-30T00:00:00Z', '2027-02-29T00:00Z', '2027-04-31T10:00:00+02:00', '2027-01-01T12:00']) {
+    const result = run(policy({limits: {maxAttempts: 3, deadline}}), failing);
+    assert.equal(result.next.reason, 'invalid-policy', deadline);
+  }
+});
+
+test('a subnormal weighted product cannot round a failing criterion up to a pass', () => {
+  const rubric = {scale: {min: 0, max: 1}, aggregation: 'weighted-mean/1', minScore: .8,
+    criteria: [{id: 'quality', label: 'Quality', weight: Number.MIN_VALUE, anchors: {0: 'Poor', 1: 'Good'}}]};
+  const result = run(policy({rubric}), record({evaluations: [evaluation({scores: {quality: .6}})]}));
+  assert.equal(result.eligible, false);
+  assert.equal(result.rubric.score, null);
+  assert.equal(result.next.reason, 'rubric-unknown');
+});
+
+test('one evidence ID cannot identify conflicting digests within or across current evaluations', () => {
+  const first = evaluation(), other = evaluation({id: 'ev-2', evidence: [{id: 'evi_1', digest: 'sha256:other'}]});
+  for (const evaluations of [[evaluation({evidence: [...first.evidence, ...other.evidence]})], [first, other], [other, first]]) {
+    const result = run(policy(), record({evaluations}));
+    assert.equal(result.eligible, false);
+    assert.equal(result.qualification, 'unknown');
+    assert.equal(action(result), 'wait-for-evidence');
+    assert.deepEqual(result.evaluations.map(e => e.evidence), evaluations.map(e => e.evidence));
+    assert.ok(result.evaluations.every(e => e.status === 'ignored' && e.reason === 'conflicting-evidence'));
+  }
+  assert.equal(run(policy(), record({evaluations: [first, {...other, policyRevision: 'old'}]})).eligible, true);
+  assert.equal(run(policy(), record({evaluations: [first, {...first, id: 'ev-2'}]})).eligible, true);
+});

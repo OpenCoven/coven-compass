@@ -6116,6 +6116,8 @@ function dismissMissionEditor() {
 }
 function setBriefExpanded(expanded) {
   $('nmBrief').hidden = !expanded;
+  // Customize and Escape move the form without necessarily redrawing the draft.
+  $('nmCriteriaIssues').hidden = !expanded || successOk(nm.brief);
   $('nmPreview').hidden = expanded;
   $('nmCustomize').setAttribute('aria-expanded', String(expanded));
   $('nmCustomize').textContent = expanded ? 'Show summary' : 'Customize';
