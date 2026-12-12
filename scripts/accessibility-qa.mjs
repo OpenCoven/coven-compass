@@ -261,6 +261,8 @@ const dockItems = page => page.locator('.atlas-mobile-views').evaluate(nav => [.
     left: box.left, right: box.right, top: box.top, height: box.height, width: box.width,
     accent: style.getPropertyValue('--view-accent').trim(), radius: style.borderTopLeftRadius, font: `${style.fontWeight} ${style.fontSize} ${style.fontFamily.split(',')[0]}`, colour: style.color, fill: style.backgroundColor, border: style.borderTopColor, shadow: style.boxShadow,
     icon: iconBox ? [Math.round(iconBox.width), Math.round(iconBox.height)] : null, label: labelBox ? label.textContent.trim() : null,
+    iconTop: iconBox?.top,
+    verticalFit: [iconBox, labelBox].every(rect => !rect || (rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5)),
     stacked: !!(labelBox && iconBox && labelBox.top >= iconBox.bottom - 1), beside: !!(labelBox && iconBox && labelBox.left >= iconBox.right - 1),
     fits: item.scrollWidth <= item.clientWidth + 1 && (!labelBox || (labelBox.left >= box.left - 0.5 && labelBox.right <= box.right + 0.5)),
     // What is drawn, not only the boxes: the name's own text and the icon both stay inside the item.
@@ -371,3 +373,113 @@ test('an island sheet keeps its controls out of the right safe-area inset', () =
   }
   await shot(page, 'evidence-sheet-right-inset');
 }));
+
+test('dock labels follow text size within each item and retain their accessible names', async () => {
+  for (const width of [320, 375, 390, 430, 560, 599, 600, 759]) {
+    for (const height of [844, Math.min(width - 20, 390)]) {
+      await withPage(width, height, PROJECT, async page => {
+        const dock = page.locator('.atlas-mobile-views');
+        await dock.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        const measure = () => dock.evaluate(nav => [...nav.querySelectorAll('button, [role="tab"]')].filter(b => b.offsetWidth).map(b => {
+          const label = b.querySelector('.reader-mobile-tool-label, .reader-view-label');
+          const style = label && getComputedStyle(label);
+          return {id: b.id, width: b.offsetWidth, height: b.offsetHeight,
+            size: label?.offsetWidth ? parseFloat(style.fontSize) : 0,
+            truncated: !!label && label.scrollWidth > label.clientWidth,
+            ellipsis: style?.textOverflow === 'ellipsis' && style.overflow === 'hidden'};
+        }));
+        const before = await measure(), names = await dock.ariaSnapshot();
+        await page.evaluate(() => document.documentElement.style.setProperty('--fs', '0.85'));
+        for (const [i, item] of (await measure()).entries()) {
+          near(item.size, before[i].size * 0.85, 0.1, item.id + ' at the smallest setting');
+        }
+        await page.evaluate(() => localStorage.setItem('coven-compass-fs', '1.35'));
+        await page.reload();
+        await dock.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await scale(page), '1.35');
+        assert.equal(await dock.ariaSnapshot(), names);
+        const after = await measure(), where = width + 'x' + height;
+        assert.deepEqual(after.map(b => b.id), before.map(b => b.id), where);
+        assert.ok(after.some((b, i) => b.size > before[i].size), where + ': larger labels');
+        for (const [i, item] of after.entries()) {
+          const at = where + ' ' + item.id;
+          assert.ok(item.height >= 44 && item.width >= Math.min(44, before[i].width), at);
+          assert.ok(item.size >= before[i].size, at);
+          if (item.size && width > 320) assert.ok(item.size > before[i].size, at + ' scales up');
+          if (item.truncated) assert.ok(item.ellipsis, at);
+          if (item.size && width >= 430 && height > width) near(item.size, before[i].size * 1.35, 0.1, at);
+        }
+        const checkAlignment = items => {
+          const labeled = items.filter(item => item.label);
+          for (const item of items) {
+            assert.ok(item.verticalFit, where + ' vertical fit ' + item.id);
+            if (item.label) near(item.iconTop, labeled[0].iconTop, 1, where + ' icon alignment ' + item.id);
+          }
+        };
+        const enlarged = await dockItems(page);
+        checkAlignment(enlarged);
+        for (const item of enlarged) {
+          assert.ok(item.name && item.fits, where + ' ' + item.id);
+          assert.deepEqual(item.icon, [16, 16]);
+        }
+        assert.equal(await dock.evaluate(n => n.scrollWidth - n.clientWidth), 0, where);
+        if (width >= 560 && width < 600 && height === 390) {
+          const stage = await page.locator('#stage').boundingBox();
+          assert.ok(stage.y + stage.height <= (await dock.boundingBox()).y, where + ' dock clears the map');
+        }
+        await shot(dock, 'dock-large-' + where);
+        if (width < 600) {
+          for (const view of ['timeline', 'compare']) {
+            const tab = dock.locator('#reader-view-' + view);
+            if (view === 'timeline') await tab.click();
+            else await page.keyboard.press('ArrowRight');
+            await dock.locator('#reader-view-' + view + '[aria-selected="true"]').waitFor();
+            assert.ok(await tab.evaluate(el => document.activeElement === el), where + ' focus ' + view);
+            assert.equal(await tab.getAttribute('aria-label'), view === 'timeline' ? 'Timeline' : 'Compare');
+            assert.ok(await tab.locator('.reader-view-label').isVisible());
+            const items = await dockItems(page);
+            checkAlignment(items);
+            for (const [i, item] of items.entries()) {
+              assert.ok(item.name && item.fits && item.height >= 44, where + ' ' + view + ' ' + item.id);
+              assert.equal(item.top, items[0].top);
+              if (i) assert.ok(item.left >= items[i - 1].right - 0.5, where + ': separate hit areas');
+            }
+            assert.equal(await dock.evaluate(n => n.scrollWidth - n.clientWidth), 0, where);
+          }
+        }
+      });
+    }
+  }
+});
+
+test('wrapped mission captions and Project evidence stay reachable above the short dock', async () => {
+  for (const [width, height] of [[320, 300], [560, 390], [599, 390]]) {
+    await withPage(width, height, PROJECT, async page => {
+      await page.evaluate(() => localStorage.setItem('coven-compass-fs', '1.35'));
+      await page.reload();
+      const evidence = page.locator('#viewProjectEvidence');
+      await evidence.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (width < 560) {
+        await evidence.evaluate(el => el.scrollIntoView({block: 'start'}));
+        await evidence.tap();
+        await page.locator('#projectEvidenceTitle').waitFor();
+        return;
+      }
+      const rows = page.locator('#missionCaptions .mission-caption');
+      await rows.first().waitFor();
+      const bounds = await rows.evaluateAll(nodes => nodes.map(row => ({
+        bottom: row.getBoundingClientRect().bottom,
+        content: Math.max(...[...row.children].map(child => child.getBoundingClientRect().bottom)),
+      })));
+      for (const row of bounds) assert.ok(row.content <= row.bottom + 0.5, width + ' caption contains its task count');
+      await rows.last().evaluate(el => el.scrollIntoView({block: 'nearest'}));
+      const last = await rows.last().boundingBox();
+      assert.ok(last.y + last.height <= (await page.locator('#atlasMobileChrome').boundingBox()).y, width + ' last caption above dock');
+      await rows.last().tap();
+      await page.locator('#missionDetailTitle').waitFor();
+    });
+  }
+});
