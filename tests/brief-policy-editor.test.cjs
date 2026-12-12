@@ -136,3 +136,19 @@ test('invalid saved criteria stay blocked until explicitly removed, then focus r
   byId(h, 'bp-add').fire('click');
   assert.deepEqual(b.success, B.draftSuccess());
 });
+
+test('reading a saved Brief keeps malformed criteria blocked without coercing object keys', () => {
+  const page = read('dist/index.html');
+  const normBrief = require('node:vm').runInNewContext(page.slice(page.indexOf('function normBrief('), page.indexOf('const artText =')) +
+    '\nnormBrief', {window: {CovenBriefPolicy: B}, KIND: {report: ['Report', ['md']]}, FLOOR: {}, CAP: {}, MEASURE: {cost: 'Cost'}});
+  const invalid = {toString: null};
+  for (const condition of [invalid, ['review']]) {
+    const saved = normBrief({success: {...B.draftSuccess(), conditions: [condition]}});
+    assert.equal(saved.success.invalid, true);
+    assert.equal(B.fromBrief(saved), null);
+  }
+  const saved = normBrief({deliver: [{kind: invalid}, {kind: ['report']}, {kind: 'constructor'}, {kind: 'report', formats: [invalid, 'md']}],
+    measure: [invalid, ['cost'], 'cost', 'constructor']});
+  assert.deepEqual(Array.from(saved.deliver, row => row.kind), ['report']);
+  assert.deepEqual(Array.from(saved.measure), ['cost']);
+});

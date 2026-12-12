@@ -21,7 +21,10 @@ const EXECUTION_TEXT = {'no-attempts': 'No attempt records', completed: 'Complet
   running: 'Running', unknown: 'Unknown'};
 const fmt = (k, v) => v === null || v === undefined ? 'unknown' : k === 'usd' ? '$' + (v % 1 ? v.toFixed(2) : v) : k === 'minutes' ? v + ' min' : v.toLocaleString('en-US');
 const LIMIT_LABEL = {usd: 'Cost', minutes: 'Time', tokens: 'Tokens'};
-const round = v => String(Math.round(v * 100) / 100);
+const round = v => {
+  const rounded = Math.round(v * 100) / 100;
+  return String(Number.isFinite(rounded) && rounded !== 0 ? rounded : v);
+};
 
 function render(doc, input) {
   const o = input || {}, r = o.result, policy = o.policy, synthetic = o.origin === 'synthetic';
@@ -63,7 +66,7 @@ function render(doc, input) {
   };
   step('Proposal', r.policyRevision ? 'Policy ' + r.policyRevision : 'No valid policy',
     synthetic ? 'A synthetic revision, not owner-approved.' : 'Derived from this Brief in the browser. Not a Psyche policy revision.');
-  step('Execution', EXECUTION_TEXT[r.execution.state] || r.execution.state,
+  step('Execution', Object.prototype.hasOwnProperty.call(EXECUTION_TEXT, r.execution.state) ? EXECUTION_TEXT[r.execution.state] : r.execution.state,
     r.execution.attempts ? 'Latest of ' + r.execution.attempts + (r.execution.attempts === 1 ? ' attempt' : ' attempts') + '.' : synthetic ? null : 'The simulation records no attempts.');
   step('Quality qualification', QUALIFICATION_TEXT[r.qualification], r.eligible ? 'Eligible for acceptance. Not accepted.' : null, r.qualification);
   step('Accepted completion', 'Not recorded', r.acceptance.text.replace(/^Not recorded\.\s*/, ''), 'not-recorded');
@@ -105,6 +108,9 @@ function render(doc, input) {
   if (rb.state === 'absent') rub.appendChild(el('p', 'bp-note', 'None set. An absent rubric adds no requirement.'));
   else {
     row(rub, 'Score', (rb.score === null ? 'unknown' : round(rb.score)) + ' of ' + round(rb.scale.max) + ' · minimum ' + round(rb.minScore), rb.state);
+    if (rb.belowMinimum && round(rb.score) === round(rb.minScore)) {
+      rub.appendChild(el('p', 'bp-note', 'The unrounded score is below the minimum.'));
+    }
     const pc = policy && policy.rubric ? policy.rubric.criteria : [];
     rb.criteria.forEach(c => {
       const d = row(rub, c.label, c.score === null ? 'unknown' : String(c.score), c.belowFloor ? 'fail' : c.score === null ? 'unknown' : '');
@@ -158,6 +164,7 @@ function render(doc, input) {
   if (r.evaluations.length) {
     const ev = doc.createElement('details'); ev.className = 'bp-evals';
     const sm = el('summary', null, 'Evaluations (' + r.evaluations.length + ')'); ev.appendChild(sm);
+    const reference = value => typeof value === 'string' && value.trim() ? value : '?';
     r.evaluations.forEach(e => {
       const d = el('div', 'bp-eval is-' + e.status);
       d.append(el('b', null, e.id + ' · ' + (e.status === 'current' ? 'counted' : 'not counted: ' + e.why)));
@@ -167,11 +174,11 @@ function render(doc, input) {
         pair.append(el('dt', null, name), el('dd', null, value));
         facts.appendChild(pair);
       };
-      if (e.policyRevision) fact('Policy', e.policyRevision);
-      if (e.evaluator) fact('Evaluator', (e.evaluator.id || '?') + (e.evaluator.method ? ' (' + e.evaluator.method + ')' : ''));
-      if (e.candidate) fact('Candidate', e.candidate.digest + ' / ' + e.candidate.attempt);
+      if (e.policyRevision) fact('Policy', reference(e.policyRevision));
+      if (e.evaluator) fact('Evaluator', reference(e.evaluator.id) + (e.evaluator.method ? ' (' + reference(e.evaluator.method) + ')' : ''));
+      if (e.candidate) fact('Candidate', reference(e.candidate.digest) + ' / ' + reference(e.candidate.attempt));
       const citations = e.evidence.filter(Boolean);
-      if (citations.length) citations.forEach(x => fact('Evidence', [x.id, x.digest].filter(Boolean).join(' / ')));
+      if (citations.length) citations.forEach(x => fact('Evidence', [x.id, x.digest].map(reference).join(' / ')));
       else fact('Evidence', 'No evidence cited');
       d.appendChild(facts);
       ev.appendChild(d);

@@ -65,7 +65,7 @@ The model applies these rules to synthetic input only. Each one has a test in `t
 7. **Authorization is resolved, not retried.** Denied, expired, revoked, withdrawn or unrecognized authorization stops and escalates.
 8. **No gate is never met.** A policy with no required condition, rubric or target stops and escalates (`no-gates`) instead of being eligible by default.
 9. **Grading is not acceptance.** The strongest result the model can return is *eligible*, with the next action *request authorized acceptance*. Acceptance is always reported as not recorded.
-10. **Array order cannot supersede a grade.** If current rubric scores disagree or the weighted calculation overflows or underflows, the score stays unknown. The evaluator must resolve the evidence.
+10. **Array order cannot supersede a grade.** If current rubric scores disagree or the weighted calculation overflows or underflows, the score stays unknown. The evaluator must resolve the evidence. For a valid weighted mean, compare the exact decimal sum of score times weight with the minimum times total weight, using each number’s JSON representation. Round only for display.
 
 The next permitted action is one of: `wait-for-evidence`, `request-bounded-revision`, `request-authorized-acceptance` or `stop-escalate`. None of these is a command. Compass has no transport for any of them (D03). When the configured response to exhausted limits is simply to stop, the label says *Stop*.
 

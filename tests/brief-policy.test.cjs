@@ -488,3 +488,53 @@ test('one evidence ID cannot identify conflicting digests within or across curre
   assert.equal(run(policy(), record({evaluations: [first, {...other, policyRevision: 'old'}]})).eligible, true);
   assert.equal(run(policy(), record({evaluations: [first, {...first, id: 'ev-2'}]})).eligible, true);
 });
+
+test('criteria and rule IDs must be strings even if array keys would match', () => {
+  for (const bad of [id => [id], () => ({toString: null})]) {
+    for (const success of [
+      {...B.draftSuccess(), conditions: [bad('review')]},
+      {...B.draftSuccess(), rubric: {minScore: 80, criteria: [{id: bad('accuracy'), weight: 1, floor: 50}]}},
+    ]) {
+      assert.equal(B.normalizeSuccess(success).ok, false);
+      assert.equal(B.fromBrief({...BRIEF, success}), null);
+    }
+    const invalid = policy({rubric: {...RUBRIC, aggregation: bad('weighted-mean/1')}});
+    assert.equal(run(invalid).next.reason, 'invalid-policy');
+  }
+});
+
+test('malformed scale and attempt fields fail closed without coercing objects', () => {
+  const invalid = {toString: null};
+  assert.equal(run(policy({rubric: {...RUBRIC, scale: {min: invalid, max: 5}}})).next.reason, 'invalid-policy');
+  for (const state of [invalid, ['completed']]) {
+    const result = run(policy(), record({attempts: [attempt({state})]}));
+    assert.equal(result.execution.state, 'unknown');
+    assert.equal(result.next.reason, 'execution-unsettled');
+    assert.equal(result.eligible, false);
+  }
+});
+
+for (const [scores, weights, minScore, expected, display] of [
+  [[.3, .6], [1, 1], .45, true, .45],
+  [[.7], [3], .7, true, .7],
+  [[.1, .2], [1, 1], .15000000000000002, false, .15],
+  [[1, 0], [1e17, 1], 1, false, 1],
+  [[0, 1], [1e-17, 1], 1, false, 1],
+  [[-.1, -.2], [.1, .2], -.16, false, -1 / 6],
+  [[1e-7, 3e-7], [.3, .3], 2e-7, true, 2e-7],
+]) test('weighted score compares exact decimals at ' + minScore + ' with weights ' + weights, () => {
+  const rubric = {scale: {min: -1, max: 1}, aggregation: 'weighted-mean/1', minScore,
+    criteria: weights.map((weight, i) => ({id: String(i), label: 'Criterion ' + i, weight, anchors: {'-1': 'Poor', 1: 'Good'}}))};
+  const grades = {...scores};
+  const result = run(policy({rubric}), record({evaluations: [evaluation({scores: grades})]}));
+  assert.equal(result.eligible, expected);
+  assert.equal(result.rubric.state, expected ? 'pass' : 'fail');
+  assert.equal(result.next.action, expected ? 'request-authorized-acceptance' : 'request-bounded-revision');
+  assert.equal(result.rubric.score, display);
+  assert.equal(B.AGGREGATIONS['weighted-mean/1'](rubric.criteria, grades), display);
+});
+
+test('deriving policy cannot turn non-text deliverable kinds or malformed floors into labels', () => {
+  for (const kind of [null, ['report'], {toString: null}]) assert.equal(B.fromBrief({...BRIEF, deliver: [{kind}]}), null);
+  assert.equal(B.fromBrief({...BRIEF, atLeast: {reviews: {toString: null}}}), null);
+});

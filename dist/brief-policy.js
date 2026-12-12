@@ -63,21 +63,44 @@ const RESOURCES = ['usd', 'minutes', 'tokens'];
 const ACCEPTANCE = Object.freeze({state: 'not-recorded',
   text: 'Not recorded. Only an authorized Coven transition can record acceptance, and Compass has none.'});
 
-// Versioned rules for turning criterion scores into one rubric score. Unknown rules fail closed.
-const AGGREGATIONS = Object.freeze({
-  'weighted-mean/1': (criteria, scores) => {
-    let sum = 0, weight = 0;
-    for (const c of criteria) {
-      const score = scores[c.id], product = c.weight * score;
-      // Subnormal products can round a failing grade up to a pass before
-      // division, even for a single criterion. Keep such grades unknown.
-      if (score !== 0 && Math.abs(product) < 2 ** -1022) return null;
-      sum += product;
-      weight += c.weight;
-    }
-    return finite(sum) && finite(weight) ? sum / weight : null;
-  },
-});
+// Align the decimal values represented by JSON numbers, including exponent
+// notation. All returned integers use the same power of ten.
+function decimalUnits(values) {
+  const parts = values.map(value => {
+    const [digits, exponent = '0'] = String(value).split('e');
+    const [whole, fraction = ''] = digits.split('.');
+    return {units: BigInt(whole + fraction), power: Number(exponent) - fraction.length};
+  });
+  const power = parts.reduce((min, p) => Math.min(min, p.power), 0);
+  return {power, units: parts.map(p => p.units * 10n ** BigInt(p.power - power))};
+}
+
+function weightedMean(criteria, scores, minimum) {
+  if (!criteria.length) return null;
+  for (const c of criteria) {
+    const score = scores[c.id];
+    if (!positive(c.weight) || !finite(score)) return null;
+    // Preserve the proposal's overflow and subnormal product guards.
+    const product = c.weight * score;
+    if (!finite(product) || (score !== 0 && Math.abs(product) < 2 ** -1022)) return null;
+  }
+  const weights = decimalUnits(criteria.map(c => c.weight));
+  const grades = decimalUnits([minimum, ...criteria.map(c => scores[c.id])]);
+  const weight = weights.units.reduce((total, w) => total + w, 0n);
+  const sum = weights.units.reduce((total, w, i) => total + w * grades.units[i + 1], 0n);
+  if (!finite(Number(weight + 'e' + weights.power)) || !finite(Number(sum + 'e' + (weights.power + grades.power)))) return null;
+  const belowMinimum = sum < grades.units[0] * weight;
+  // Division is for display only. Keep at least 18 significant digits even
+  // for a numerator of one, without converting large integers to Infinity.
+  const places = weight.toString().length + 18;
+  const score = Number((sum * 10n ** BigInt(places) / weight) + 'e' + (grades.power - places));
+  return {score, belowMinimum};
+}
+
+// Preserve the public two-argument numeric aggregation API.
+const RULES = Object.freeze({'weighted-mean/1': weightedMean});
+const AGGREGATIONS = Object.freeze(Object.fromEntries(Object.entries(RULES).map(([name, rule]) =>
+  [name, (criteria, scores) => rule(criteria, scores, 0)?.score ?? null])));
 
 const isRecord = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const finite = v => typeof v === 'number' && Number.isFinite(v);
@@ -127,9 +150,10 @@ function normalizePolicy(input) {
     if (!isRecord(rb)) fail('rubric must be an object or null.');
     else {
       const sc = rb.scale;
-      if (!isRecord(sc) || !finite(sc.min) || !finite(sc.max) || !(sc.max > sc.min)) fail('The rubric needs a numeric scale with max above min.');
-      if (!Object.prototype.hasOwnProperty.call(AGGREGATIONS, rb.aggregation)) fail('Unknown aggregation rule ' + JSON.stringify(rb.aggregation) + '.');
-      const inScale = v => isRecord(sc) && finite(v) && v >= sc.min && v <= sc.max;
+      const validScale = isRecord(sc) && finite(sc.min) && finite(sc.max) && sc.max > sc.min;
+      if (!validScale) fail('The rubric needs a numeric scale with max above min.');
+      if (!text(rb.aggregation) || !Object.prototype.hasOwnProperty.call(AGGREGATIONS, rb.aggregation)) fail('Unknown aggregation rule ' + JSON.stringify(rb.aggregation) + '.');
+      const inScale = v => validScale && finite(v) && v >= sc.min && v <= sc.max;
       if (!inScale(rb.minScore)) fail('The rubric minimum score must lie on its scale.');
       const criteria = Array.isArray(rb.criteria) && rb.criteria.length ? rb.criteria : (fail('The rubric needs at least one criterion.'), []);
       const cids = new Set();
@@ -140,7 +164,7 @@ function normalizePolicy(input) {
         if (!positive(c.weight)) fail('Criterion ' + c.id + ' needs a positive weight.');
         if (c.floor !== undefined && c.floor !== null && !inScale(c.floor)) fail('Criterion ' + c.id + ' has a floor off its scale.');
         // Anchored: each end of the scale says in words what that score means.
-        if (!isRecord(c.anchors) || !isRecord(sc) || !text(c.anchors[String(sc.min)]) || !text(c.anchors[String(sc.max)])) {
+        if (!isRecord(c.anchors) || !validScale || !text(c.anchors[String(sc.min)]) || !text(c.anchors[String(sc.max)])) {
           fail('Criterion ' + c.id + ' needs anchors for both ends of the scale.');
         }
       });
@@ -267,26 +291,19 @@ function rubricState(policy, current) {
   });
   const base = {minScore: rb.minScore, scale: rb.scale, aggregation: rb.aggregation, by: scored ? scored.id : null, criteria};
   if (!scored || criteria.some(c => c.score === null)) return Object.assign(base, {state: 'unknown', score: null, floorsFailed: [], conflict});
-  const score = AGGREGATIONS[rb.aggregation](rb.criteria, scores);
-  if (!finite(score)) return Object.assign(base, {state: 'unknown', score: null, floorsFailed: [], invalid: true});
+  const grade = RULES[rb.aggregation](rb.criteria, scores, rb.minScore);
+  if (!grade || !finite(grade.score)) return Object.assign(base, {state: 'unknown', score: null, floorsFailed: [], invalid: true});
   const floorsFailed = criteria.filter(c => c.belowFloor).map(c => c.id);
-  return Object.assign(base, {state: floorsFailed.length || score < rb.minScore ? 'fail' : 'pass', score, floorsFailed});
+  return Object.assign(base, {state: floorsFailed.length || grade.belowMinimum ? 'fail' : 'pass', score: grade.score, belowMinimum: grade.belowMinimum, floorsFailed});
 }
 
-// Align the decimal amounts as written by the fixture model, including exponent
-// notation. Compare before converting the total back to a number for display.
+// Compare the exact total before converting it to a number for display.
 function cumulativeUsage(amounts, max) {
   if (!amounts.length) return {used: 0, exhausted: false};
-  const parts = [max, ...amounts].map(value => {
-    const [digits, exponent = '0'] = String(value).split('e');
-    const [whole, fraction = ''] = digits.split('.');
-    return {units: BigInt(whole + fraction), power: Number(exponent) - fraction.length};
-  });
-  const power = parts.reduce((min, p) => Math.min(min, p.power), 0);
-  const scaled = p => p.units * 10n ** BigInt(p.power - power);
-  const total = parts.slice(1).reduce((sum, p) => sum + scaled(p), 0n);
+  const {power, units} = decimalUnits([max, ...amounts]);
+  const total = units.slice(1).reduce((sum, amount) => sum + amount, 0n);
   const used = Number(total + 'e' + power);
-  return {used: finite(used) ? used : null, exhausted: total >= scaled(parts[0])};
+  return {used: finite(used) ? used : null, exhausted: total >= units[0]};
 }
 
 // Limits are cumulative over every recorded attempt. Nothing in a record can reset them.
@@ -306,7 +323,7 @@ function limitState(policy, attempts, historyKnown, now, deciding) {
   // never shown to be settled. The latest must settle before a revision or acceptance request.
   const unresolved = attempts.filter((a, i) => a.effects === 'unresolved' || ((deciding || i < attempts.length - 1) && a.effects !== 'settled'));
   return {attempts: {used: attempts.length, max: l.maxAttempts}, resources, deadline: l.deadline, deadlinePassed, exhausted,
-    usageUnknown: resources.some(r => r.used === null), unresolved: unresolved.map(a => a.id || '?')};
+    usageUnknown: resources.some(r => r.used === null), unresolved: unresolved.map(a => text(a.id) ? a.id : '?')};
 }
 
 /** Eligibility and the next permitted action. Pure; `now` is a millisecond timestamp the caller supplies. */
@@ -317,7 +334,8 @@ function evaluate(policyInput, recordInput, now) {
   const attempts = Array.isArray(record.attempts) ? Array.from(record.attempts, a => isRecord(a) ? a : {}) : [];
   const historyKnown = attempts.every(a => text(a.id)) && new Set(attempts.map(a => a.id)).size === attempts.length
     && (!text(record.candidate?.attempt) || attempts.at(-1)?.id === record.candidate.attempt);
-  const execution = {state: attempts.length ? String(attempts.at(-1).state || 'unknown') : 'no-attempts', attempts: attempts.length};
+  const state = attempts.at(-1)?.state;
+  const execution = {state: !attempts.length ? 'no-attempts' : text(state) ? state : 'unknown', attempts: attempts.length};
   const n = normalizePolicy(policyInput);
   const result = (fields, action, reason) => Object.assign({profile: PROFILE, eligible: false, qualification: 'unknown',
     conditions: [], rubric: {state: 'absent', score: null, floorsFailed: [], criteria: []}, targets: {state: 'absent', count: 0},
@@ -397,7 +415,7 @@ function normalizeSuccess(input) {
   const issues = [], fail = (message, field) => { issues.push({message, field}); };
   if (!isRecord(input)) return {ok: false, errors: ['The success criteria must be an object.']};
   const conditions = Array.isArray(input.conditions) ? input.conditions : (fail('Conditions must be a list.', 'conditions'), []);
-  conditions.forEach(k => { if (!Object.prototype.hasOwnProperty.call(SUCCESS_CONDITIONS, k)) fail('Unknown condition ' + JSON.stringify(k) + '.', 'conditions'); });
+  conditions.forEach(k => { if (!text(k) || !Object.prototype.hasOwnProperty.call(SUCCESS_CONDITIONS, k)) fail('Unknown condition ' + JSON.stringify(k) + '.', 'conditions'); });
   if (new Set(conditions).size !== conditions.length) fail('A condition is listed twice.', 'conditions');
   const custom = input.custom === undefined ? [] : input.custom;
   if (!Array.isArray(custom)) fail('Additional evidence must be a list.', 'custom');
@@ -414,7 +432,7 @@ function normalizeSuccess(input) {
       if (!whole(rb.minScore, 0, 100)) fail('The minimum weighted score must be a whole percentage from 0 to 100.', 'minScore');
       const rows = Array.isArray(rb.criteria) && rb.criteria.length ? rb.criteria : (fail('The rubric needs at least one criterion.', 'rubric'), []);
       rows.forEach(c => {
-        if (!isRecord(c) || !Object.prototype.hasOwnProperty.call(SUCCESS_CRITERIA, c.id)) return fail('Unknown rubric criterion.', 'rubric');
+        if (!isRecord(c) || !text(c.id) || !Object.prototype.hasOwnProperty.call(SUCCESS_CRITERIA, c.id)) return fail('Unknown rubric criterion.', 'rubric');
         const name = SUCCESS_CRITERIA[c.id].label;
         if (!whole(c.weight, 1, SUCCESS_BOUNDS.weight)) fail(name + ' needs a whole-number weight from 1 to ' + SUCCESS_BOUNDS.weight + '.', c.id + '.weight');
         if (!whole(c.floor, 0, 100)) fail(name + ' needs a floor from 0 to 100%.', c.id + '.floor');
@@ -444,6 +462,8 @@ function normalizeSuccess(input) {
  */
 function fromBrief(brief, labels) {
   if (!isRecord(brief)) return null;
+  if (brief.deliver !== undefined && (!Array.isArray(brief.deliver) || brief.deliver.some(a => !isRecord(a) || !text(a.kind)))) return null;
+  if (brief.atLeast !== undefined && (!isRecord(brief.atLeast) || !Object.values(brief.atLeast).every(finite))) return null;
   const L = labels || {};
   const deliverLabel = L.deliver || (a => a.kind), floorLabel = L.floor || ((k, v) => v + ' ' + k);
   const required = (Array.isArray(brief.deliver) ? brief.deliver : []).map(a => ({id: 'deliver:' + a.kind, label: 'Deliver ' + deliverLabel(a), remediable: true}))
