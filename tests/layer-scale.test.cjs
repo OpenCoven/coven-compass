@@ -90,7 +90,8 @@ test('the phone\'s sheets and the islands\' portal host sit where the scale says
 
 test('the order the app relies on holds', () => {
   const layers = new Map(scale().map(([name, value]) => [name, Number(value)]));
-  const ascending = ['--layer-relationships', '--layer-notice', '--layer-rail', '--layer-toolbar', '--layer-window', '--layer-topbar', '--layer-phone-chrome', '--layer-psyche', '--layer-history-return', '--layer-inspector', '--layer-form', '--layer-drawer', '--layer-tip', '--layer-phone-sheet', '--layer-portals'];
+  assert.ok(!layers.has('--layer-topbar'), 'the retired top bar has no stacking layer');
+  const ascending = ['--layer-relationships', '--layer-notice', '--layer-rail', '--layer-toolbar', '--layer-window', '--layer-phone-chrome', '--layer-psyche', '--layer-history-return', '--layer-inspector', '--layer-form', '--layer-drawer', '--layer-tip', '--layer-phone-sheet', '--layer-portals'];
   for (const name of ascending) assert.ok(layers.has(name), name + ' is declared');
   for (let index = 1; index < ascending.length; index++) assert.ok(layers.get(ascending[index - 1]) < layers.get(ascending[index]), ascending[index - 1] + ' is under ' + ascending[index]);
 });
