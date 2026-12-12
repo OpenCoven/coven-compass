@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { PortalContainer } from "@/lib/portal";
 import { ApprovalBar, type ApprovalBarModel } from "./approval-bar";
 import { ApprovalDialog, type ApprovalDialogModel } from "./approval-dialog";
+import { cardPart } from "./card-parts";
+import { formPart } from "./form-fields";
 import { MapKey, type MapKeyModel } from "./map-key";
 import { MissionEditor, type MissionEditorModel } from "./mission-editor";
 import { MissionHeader, type MissionHeaderModel } from "./mission-header";
@@ -79,6 +81,10 @@ const CompassUI = {
   missionsRail: island<MissionsRailModel>(model => <MissionsRail model={model} />, rail),
   psycheRail: island<PsycheRailModel>(model => overlays(<PsycheRail model={model} />)),
   projectionPage: island<ProjectionPageModel>(model => <ProjectionPage model={model} />),
+  /** shadcn Field, Input and Textarea markup on the mission form's own native controls (form-fields.tsx). */
+  formPart,
+  /** shadcn Card markup on the mission inspector's own sections (card-parts.tsx). */
+  cardPart,
 };
 
 declare global {

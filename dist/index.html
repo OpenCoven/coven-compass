@@ -1179,9 +1179,6 @@ body{letter-spacing:-.006em;font-feature-settings:"ss01","cv11";text-rendering:o
 .tg.rm:hover{color:var(--attention);border-color:var(--attention-soft)}
 .empty p.tp-why,.tp-why{max-width:none;margin:0;font-size:calc(12px * var(--fs,1) * var(--fsl,1));line-height:1.4;color:var(--subtle)}
 .tp-save{display:flex;gap:6px;align-items:center}
-.tp-save input{flex:1;min-width:0;height:calc(28px * var(--fs,1));padding:0 9px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--background);font-size:calc(12.5px * var(--fs,1) * var(--fsl,1));color:var(--foreground);outline:0}
-.tp-save input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
-.tp-save input::placeholder{color:var(--subtle)}
 .bfg.flat{padding:9px 0}
 .bfg.flat .bfg-h em{color:var(--foreground)}
 
@@ -1625,13 +1622,18 @@ body.atlas-enhanced #missionEditor #empty {
             <form class="empty" id="empty" aria-label="New mission" autocomplete="off" hidden>
               <div class="hd"><h2 class="hd-t" id="nmTitle" tabindex="-1">New mission</h2><span class="nm-context"><span aria-hidden="true" id="nmContextIcon"></span><span class="hd-m" id="emptyName"></span></span><span class="hd-s off" id="emptyState">Dormant</span><button class="btn x" type="button" id="emptyX" aria-label="Close mission form" hidden>×</button></div>
               <div class="mobile-form-body">
+              <!-- The name and the lead are shadcn Fields (data-form names the part; ui/src/islands/form-fields.tsx). -->
               <div class="nm-sec" id="nmNameSec">
-                <label class="nm-l nm-name-label" for="nmName">Mission name <span>Required</span></label>
-                <div class="field nm-f"><input id="nmName" type="text" maxlength="60" required placeholder="e.g. Draft the release brief" enterkeyhint="done"></div>
+                <div class="nm-field" data-form="field" data-form-site="section-field">
+                  <label class="nm-l nm-name-label" for="nmName" data-form="label" data-form-site="section-title">Mission name <span>Required</span></label>
+                  <input id="nmName" type="text" maxlength="60" required placeholder="e.g. Draft the release brief" enterkeyhint="done" data-form="input" data-form-site="mission-name">
+                </div>
               </div>
               <div class="nm-sec" id="nmLeadSec">
-                <span class="nm-l" id="nmLeadL">Mission lead</span>
-                <div class="nm-leads" id="nmLeads" role="radiogroup" aria-labelledby="nmLeadL"></div>
+                <div class="nm-field" data-form="field" data-form-site="section-field">
+                  <span class="nm-l" id="nmLeadL" data-form="title" data-form-site="section-title">Mission lead</span>
+                  <div class="nm-leads" id="nmLeads" role="radiogroup" aria-labelledby="nmLeadL"></div>
+                </div>
                 <details id="nmPermissions"><summary><span id="nmWardIcon" aria-hidden="true"></span>Lead permissions<small class="disclosure-preview" id="nmLeadScope"></small></summary><ul class="nm-terms" id="nmTerms"></ul></details>
                 <section class="nm-overview" aria-labelledby="nmOverviewTitle"><h3 id="nmOverviewTitle">Mission preview</h3><b id="nmOverviewTemplate"></b><dl id="nmOverviewFacts"></dl></section>
               </div>
@@ -4455,10 +4457,15 @@ function syncInspect(force) {
       box.appendChild(attempts);
     }
     if (request) box.appendChild(missionRequestButton(c, M, request, pending.length, false));
+    const cardPart = (node, part, site) => window.CompassUI.cardPart(node, part, site);
     const sec = html('section'); sec.id = 'mission-section'; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'mission-tab-' + panelView); sec.tabIndex = 0; sec.dataset.focus = 'mission-section';
     const dotBtn = a => { const b = html('button', 'dot'), co = coLead(w, a); b.type = 'button'; b.dataset.focus = 'agent-' + a.id; b.setAttribute('aria-pressed', 'false'); b.appendChild(html('i')); if (co) b.style.setProperty('--hue2', fam(co).hue); b.addEventListener('click', () => pick(a.id, 'panel')); insp.dots.set(a.id, {dot: b, btn: b, co: !!co}); return b; };
+    // The tasks share one Card; a council group is a Card of its own.
+    let taskList = null;
     const group = (hue, title, list, owners = []) => {
       const row = html('div', 'i-task'), tt = html('div', 't'), dots = html('div', 'dots'); paintHue(row, hue);
+      if (panelView !== 'tasks') cardPart(row, 'card', 'inspect-group');
+      else if (!taskList) sec.appendChild(taskList = cardPart(html('div', 'i-task-list'), 'card', 'inspect-list'));
       tt.append(title, html('span', 'i-assigned', plural(list.length, 'agent')));
       row.appendChild(tt);
       if (panelView === 'tasks') {
@@ -4471,7 +4478,7 @@ function syncInspect(force) {
       }
       list.forEach(a => dots.appendChild(dotBtn(a)));
       if (list.length) row.appendChild(dots);
-      sec.appendChild(row);
+      (taskList || sec).appendChild(row);
     };
     const seatLink = x => {
       const link = html('button', 'rowlink'); link.type = 'button'; if (!c.fam) link.innerHTML = avatar(x.k);
@@ -4496,13 +4503,16 @@ function syncInspect(force) {
     };
     if (panelView === 'brief') {
       const st = briefState(w, M);
+      // A section is a Card: its heading is the CardTitle in a CardHeader, and its groups go in the CardContent.
       const section = (title, icon, summary) => {
-        const card = html('section', 'brief-card');
-        const heading = html('h3', 'brief-heading');
+        const card = cardPart(html('section', 'brief-card'), 'card', 'inspect-section');
+        const header = cardPart(html('div', 'brief-card-header'), 'header', 'inspect-header');
+        const heading = cardPart(html('h3', 'brief-heading'), 'title');
         heading.innerHTML = ICON[icon];
         heading.appendChild(document.createTextNode(title));
         if (summary) heading.appendChild(html('small', '', summary));
-        card.appendChild(heading); sec.appendChild(card);
+        header.appendChild(heading);
+        card.append(header, cardPart(html('div', 'brief-card-content'), 'content', 'inspect-content')); sec.appendChild(card);
         return card;
       };
       const group = (card, label, summary) => {
@@ -4512,7 +4522,7 @@ function syncInspect(force) {
           if (summary) heading.appendChild(html('em', '', summary));
           g.appendChild(heading);
         }
-        card.appendChild(g);
+        card.lastChild.appendChild(g);
         return g;
       };
       const line = (g, label, value, frac, cls) => {
@@ -4562,6 +4572,7 @@ function syncInspect(force) {
           const BP = window.CovenBriefPolicy, pol = BP.fromBrief(M.brief, {deliver: artText, floor: floorText});
           const res = BP.evaluate(pol, {candidate: null, attempts: [], evaluations: [], authorization: null, cancelled: false}, null);
           sec.appendChild(window.CovenBriefPolicyView.render(document, {policy: pol, result: res, summary: BP.summarize(pol), origin: 'simulation'}));
+          cardPart(sec.lastChild, 'card');
           if (policyOpen) sec.querySelector('.bp-rules').open = true;
         }
       }
@@ -4588,7 +4599,7 @@ function syncInspect(force) {
     } else {                                                 // each subagent with the task it is on
       seats.forEach(x => {
         const list = all.filter(a => a.seat === seatId(x.m.id, x.k)); if (!list.length) return;
-        const h = html('div', 'i-gh'), rows = html('div', 'arows'); h.style.setProperty('--hue', fam(x.k).hue); paintHue(rows, fam(x.k).hue);
+        const h = html('div', 'i-gh'), rows = cardPart(html('div', 'arows'), 'card', 'inspect-group'); h.style.setProperty('--hue', fam(x.k).hue); paintHue(rows, fam(x.k).hue);
         h.append(seatLink(x), html('span', null, String(list.length))); sec.appendChild(h);
         list.forEach(a => {
           const t = a.task ? w.tasks.get(a.task) : null, b = html('button', 'arow'), d = html('span', 'dot'), st = html('span', 'sr');
@@ -5780,6 +5791,10 @@ function tplIn(text) {
   return templates.find(t => match(t.name + ' template')) ||
     templates.find(t => (t.says || [t.name]).some(match)) || null;
 }
+// shadcn Field, Input and Textarea markup on the form's own native controls (ui/src/islands/form-fields.tsx): the
+// page keeps every node, ID and listener; the island gives each the part's data-slot and classes.
+const formPart = (node, part, site) => window.CompassUI.formPart(node, part, site);
+document.querySelectorAll('#empty [data-form]').forEach(node => formPart(node, node.dataset.form, node.dataset.formSite));
 const NM_BRIEF = {}; Object.keys(FAM).forEach(k => { NM_BRIEF[k] = () => tplBrief(tplFor(k).id); });
 const nm = {lead: 'echo', touched: false, brief: tplBrief('note'), tpl: 'note', tplEdited: false, briefTouched: false, open: null, edit: null};
 const tplLabel = () => { const t = tplOf(nm.tpl); return t ? t.name + (nm.tplEdited ? ', adapted' : '') : null; };
@@ -5905,7 +5920,7 @@ function drawBriefForm(focusId) {
       manage.append(heading, tgs('Delete', owns));
       panels.find(item => item.id === 'saved').panel.appendChild(manage);
     }
-    const sv = html('div', 'tp-save'), inp = html('input'), sb = html('button', 'btn sm', 'Save as template'); inp.type = 'text'; inp.maxLength = 28; inp.placeholder = 'Name this brief'; inp.setAttribute('aria-label', 'Template name'); inp.dataset.id = 'tp-name'; sb.type = 'button';
+    const sv = html('div', 'tp-save'), inp = formPart(html('input'), 'input', 'template-name'), sb = html('button', 'btn sm', 'Save as template'); inp.type = 'text'; inp.maxLength = 28; inp.placeholder = 'Name this brief'; inp.setAttribute('aria-label', 'Template name'); inp.dataset.id = 'tp-name'; sb.type = 'button';
     const full = userTpl.length >= TPL_MAX, okName = () => { const v = inp.value.trim(); return successOk(nm.brief) && v.length >= 2 && !allTpl().some(t => t.name.toLowerCase() === v.toLowerCase()); };
     refreshTemplateSave = () => { sb.disabled = full || !okName(); };
     inp.value = nm.copyName || ''; refreshTemplateSave(); inp.disabled = full; if (full) inp.placeholder = `You have ${TPL_MAX} templates. Delete one first.`;

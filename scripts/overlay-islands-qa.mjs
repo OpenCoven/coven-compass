@@ -164,6 +164,9 @@ for (const [name, d] of Object.entries(OVERLAYS)) {
         await page.mouse.move(...outside, {steps: 5});
         await page.mouse.up();
         assert.ok(await dialog.isVisible(), 'a drag that starts inside and ends on the backdrop leaves it open');
+        // Review round (2026-12-11): a plain click inside is not a backdrop press either.
+        await page.mouse.click(from.x + 10, from.y + 5);
+        assert.ok(await dialog.isVisible(), 'a click inside leaves it open');
       }
       if (touch) await page.touchscreen.tap(...outside); else await page.mouse.click(...outside);
       await dialog.waitFor({state: 'hidden'});
