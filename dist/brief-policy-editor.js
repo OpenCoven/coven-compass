@@ -60,6 +60,15 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
   errors.id = 'nmSuccessErrors';
   errors.setAttribute('aria-live', 'polite');
   errors.setAttribute('tabindex', '-1');
+  const actions = el('footer', 'bp-editor-actions');
+  actions.appendChild(button('Remove criteria', 'bp-remove', () => { delete brief.success; openSections.clear(); redraw('bp-add'); onChange?.(); }));
+  // normBrief preserves unreadable criteria as an invalid marker. Keep Save blocked
+  // and Review errors focusable until the author explicitly removes them.
+  if (s?.invalid === true) {
+    errors.appendChild(el('li', null, 'The saved criteria could not be read. Remove them to enter new criteria or choose another template.'));
+    box.append(errors, actions);
+    return box;
+  }
   function changed() {
     refresh();
     onChange?.();
@@ -207,8 +216,6 @@ function render(doc, brief, onChange, policyApi, openSections = new Map()) {
 
   const advanced = el('div', 'bp-editor-advanced');
   advanced.append(rubric.group, limits.group, outcome.group);
-  const actions = el('footer', 'bp-editor-actions');
-  actions.appendChild(button('Remove criteria', 'bp-remove', () => { delete brief.success; openSections.clear(); redraw('bp-add'); onChange?.(); }));
   box.append(required, advanced, actions, errors);
   refresh();
   return box;

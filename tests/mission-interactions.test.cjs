@@ -356,3 +356,24 @@ test('an agent removed by a live update returns focused details to the mission w
   assert.equal(f.document.activeElement, f.missionTitle);
   assert.equal(f.calls.filter(call => call.kind === 'scroll').length, 0);
 });
+
+test('Review errors follows a retained invalid draft when Customize reopens', () => {
+  const f = formFixture();
+  f.context.window.CovenBriefPolicy = {normalizeSuccess: value => ({ok: value.maxAttempts > 0})};
+  f.context.openNew();
+  f.context.setBriefExpanded(true);
+  f.nm.brief.success = {maxAttempts: 0};
+  f.context.drawNew();
+  assert.equal(f.$('nmCriteriaIssues').hidden, false);
+  f.context.setBriefExpanded(false);
+  assert.equal(f.$('nmCriteriaIssues').hidden, true);
+  f.context.drawNew();
+  f.context.setBriefExpanded(true);
+  assert.equal(f.$('nmCriteriaIssues').hidden, false);
+  assert.equal(f.$('raise').disabled, true);
+  assert.equal(f.nm.brief.success.maxAttempts, 0);
+  f.nm.brief.success.maxAttempts = 2;
+  f.context.drawNew();
+  assert.equal(f.$('nmCriteriaIssues').hidden, true);
+  assert.equal(f.$('raise').disabled, false);
+});

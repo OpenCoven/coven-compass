@@ -150,3 +150,44 @@ test('Brief status never borrows a familiar color, and pass stays neutral with a
   assert.match(css, /\.bp-step\.is-met dd:first-of-type::before \{ content: '\\2713/);
   assert.match(css, /\.is-pass \.bp-v::before/);
 });
+
+test('a rounded tie explains the weighted shortfall without hiding the exact gate result', () => {
+  const {policy, record} = fixture.cases['brief-rubric-pass'];
+  const rubric = {scale: {min: 0, max: 1}, minScore: 1, aggregation: 'weighted-mean/1',
+    criteria: ['clarity', 'accuracy'].map((id, i) => ({id, label: id, weight: i ? 1 : 1e17, anchors: {0: 'Low', 1: 'High'}}))};
+  const input = {...fixture.policies[policy], rubric};
+  const grade = accuracy => {
+    const evaluations = [{...record.evaluations[0], scores: {clarity: 1, accuracy}}];
+    const result = B.evaluate(input, {...record, evaluations}, Date.parse(fixture.asOf));
+    return words(V.render(doc, {policy: input, result, origin: 'synthetic'}));
+  };
+  assert.match(grade(0), /The unrounded score is below the minimum/);
+  assert.doesNotMatch(grade(1), /below the minimum/);
+});
+
+test('unreadable provenance stays visible as missing information without coercion', () => {
+  const {policy, record} = fixture.cases['brief-rubric-pass'];
+  const invalid = {toString: null};
+  const evaluations = [{id: 'bad-ref', policyRevision: invalid, candidate: {digest: invalid, attempt: invalid},
+    evaluator: {id: invalid, method: invalid}, evidence: [{id: invalid, digest: invalid}]}];
+  const attempts = [{id: invalid, state: 'constructor', effects: 'unresolved'}];
+  const input = fixture.policies[policy];
+  const result = B.evaluate(input, {...record, attempts, evaluations}, Date.parse(fixture.asOf));
+  const panel = words(V.render(doc, {policy: input, result, origin: 'synthetic'}));
+  assert.match(panel, /bad-ref · not counted/);
+  assert.match(panel, /Evidence \? \/ \?/);
+  assert.doesNotMatch(panel, /function Object|\[object Object\]/);
+});
+
+test('finite rubric bounds and nonzero scores survive display rounding', () => {
+  const {policy, record} = fixture.cases['brief-rubric-pass'];
+  for (const [score, minScore, max] of [[1e307, 2e307, 3e307], [1e-7, 2e-7, 3e-7]]) {
+    const rubric = {scale: {min: 0, max}, minScore, aggregation: 'weighted-mean/1',
+      criteria: [{id: 'accuracy', label: 'Accuracy', weight: 1, anchors: {0: 'Low', [max]: 'High'}}]};
+    const input = {...fixture.policies[policy], rubric};
+    const evaluations = [{...record.evaluations[0], scores: {accuracy: score}}];
+    const result = B.evaluate(input, {...record, evaluations}, Date.parse(fixture.asOf));
+    const panel = words(V.render(doc, {policy: input, result, origin: 'synthetic'}));
+    assert.ok(panel.includes('Score ' + score + ' of ' + max + ' · minimum ' + minScore), panel);
+  }
+});

@@ -120,3 +120,35 @@ test('the page wires the editor into New mission and Edit brief and blocks Save 
   // The fold never learns new event types for this: criteria travel inside the Brief.
   assert.doesNotMatch(index, /brief\.fixture|brief\.hold/);
 });
+
+test('invalid saved criteria stay blocked until explicitly removed, then focus returns to Add', () => {
+  const b = {...brief(), success: {invalid: true}}, changes = [];
+  const h = mount(b, () => changes.push(b.success));
+  assert.equal(B.fromBrief(b), null);
+  assert.deepEqual(changes, []);
+  const errors = all(h).find(n => n.id === 'nmSuccessErrors');
+  assert.match(words(errors), /saved criteria/i);
+  assert.equal(errors.getAttribute('tabindex'), '-1');
+  byId(h, 'bp-remove').fire('click');
+  assert.deepEqual(changes, [undefined]);
+  assert.equal(focused, byId(h, 'bp-add'));
+  assert.deepEqual(B.fromBrief(b).required.map(c => c.id), ['deliver:report']);
+  byId(h, 'bp-add').fire('click');
+  assert.deepEqual(b.success, B.draftSuccess());
+});
+
+test('reading a saved Brief keeps malformed criteria blocked without coercing object keys', () => {
+  const page = read('dist/index.html');
+  const normBrief = require('node:vm').runInNewContext(page.slice(page.indexOf('function normBrief('), page.indexOf('const artText =')) +
+    '\nnormBrief', {window: {CovenBriefPolicy: B}, KIND: {report: ['Report', ['md']]}, FLOOR: {}, CAP: {}, MEASURE: {cost: 'Cost'}});
+  const invalid = {toString: null};
+  for (const condition of [invalid, ['review']]) {
+    const saved = normBrief({success: {...B.draftSuccess(), conditions: [condition]}});
+    assert.equal(saved.success.invalid, true);
+    assert.equal(B.fromBrief(saved), null);
+  }
+  const saved = normBrief({deliver: [{kind: invalid}, {kind: ['report']}, {kind: 'constructor'}, {kind: 'report', formats: [invalid, 'md']}],
+    measure: [invalid, ['cost'], 'cost', 'constructor']});
+  assert.deepEqual(Array.from(saved.deliver, row => row.kind), ['report']);
+  assert.deepEqual(Array.from(saved.measure), ['cost']);
+});
