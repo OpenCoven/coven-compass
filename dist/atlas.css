@@ -995,6 +995,8 @@ body.atlas-enhanced .mission-path .mission-context { font-size: calc(11px * var(
   color: inherit; background-color: var(--card-raised); border: 1px solid var(--border);
 }
 #inspect #mission-section > .i-task-list[data-card-part="card"] { background-color: #1b1a20; }
+/* The success policy keeps its own fill and stronger border (dist/brief-policy.css), as it had before it was a Card. */
+#inspect section.bp[data-card-part="card"] { background-color: var(--card); border-color: var(--border-strong); }
 @media (forced-colors: active) {
   .mission-header .i-view [aria-selected="true"], .atlas-header .atlas-nav [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }

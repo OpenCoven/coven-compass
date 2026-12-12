@@ -316,11 +316,17 @@ async function redraw(page, position) {
 // page's colours inside, not the islands' (review round, 2026-12-11).
 async function cardsKeepThePage(page, view) {
   const cards = await page.locator('#inspect [data-card-part="card"]').evaluateAll(nodes => {
-    const panel = getComputedStyle(document.getElementById('inspect'));
+    const inspect = document.getElementById('inspect'), panel = getComputedStyle(inspect);
+    // The page's colours, resolved in the panel: what each section was drawn with before it was a Card.
+    const resolve = (property, value) => { const probe = document.createElement('i'); probe.style[property] = value; inspect.append(probe); const colour = getComputedStyle(probe)[property]; probe.remove(); return colour; };
+    const raised = resolve('backgroundColor', 'var(--card-raised)'), rule = resolve('borderTopColor', 'var(--border)');
+    const drawn = node => node.matches('section.bp') ? [resolve('backgroundColor', 'var(--card)'), resolve('borderTopColor', 'var(--border-strong)')]
+      : node.matches('.i-task-list') ? [resolve('backgroundColor', '#1b1a20'), rule] : [raised, rule];
     return nodes.map(node => {
       const style = getComputedStyle(node), tokens = ['--muted-foreground', '--subtle', '--border', '--foreground', '--primary'];
       return {edges: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].join(' '), limit: node.classList.contains('brief-at-limit'),
-        tokens: tokens.filter(token => style.getPropertyValue(token) !== panel.getPropertyValue(token)), color: style.color === panel.color};
+        tokens: tokens.filter(token => style.getPropertyValue(token) !== panel.getPropertyValue(token)), color: style.color === panel.color,
+        name: ['bp', 'brief-card', 'i-task-list', 'i-task', 'arows'].find(name => node.classList.contains(name)), paint: [style.backgroundColor, style.borderRightColor], was: drawn(node)};
     });
   });
   assert.ok(cards.length > 0, view + ': cards');
@@ -328,6 +334,8 @@ async function cardsKeepThePage(page, view) {
     assert.equal(card.edges, card.limit ? '1px 1px 1px 3px' : '1px 1px 1px 1px', view + ': a Card\'s border');
     assert.deepEqual(card.tokens, [], view + ': the page\'s tokens in a Card');
     assert.ok(card.color, view + ': the panel\'s text colour');
+    // Its fill and border colour as on the page before (the success policy keeps its own, the tasks list its surface).
+    assert.deepEqual(card.paint, card.was, view + ': ' + card.name + '\'s fill and border colour');
   }
 }
 for (const [width, height] of [[1440, 900], [390, 844]]) {
