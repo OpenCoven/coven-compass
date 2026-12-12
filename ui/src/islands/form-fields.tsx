@@ -1,33 +1,40 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 /**
- * shadcn Field and Input on the mission form's own controls (#empty). Those controls are native elements the
- * vanilla code builds and rebuilds on every change, keeps by ID and listens to; rendering them in React would
- * replace the nodes it holds. These shadcn parts
+ * shadcn Field, Input and Textarea on the mission form's own controls (#empty, and the success criteria editor in
+ * dist/brief-policy-editor.js). Those controls are native elements the vanilla code builds and rebuilds on every
+ * change, keeps by ID and listens to; rendering them in React would replace the nodes it holds. These shadcn parts
  * are markup and classes with no behaviour of their own, so the vanilla code keeps its nodes and this module gives
  * each one the part's markup: its data-slot (and orientation or variant) and its classes, read from the components
  * themselves rendered once, so they stay exactly shadcn's.
  *
  * Kept from the page on purpose: an element's own role, name and ARIA (a part never replaces an attribute the
- * element already has, and never brings a role), and its own class names (they are never merged away).
+ * element already has, and never brings a role), and its own class names (they are never merged away). So the
+ * criteria errors stay the polite live region they were: FieldError's role="alert" is not copied.
  */
 const PARTS = {
   field: <Field />,
   "field-horizontal": <Field orientation="horizontal" />,
   label: <FieldLabel />,
   title: <FieldTitle />,
+  description: <FieldDescription />,
+  error: <FieldError>x</FieldError>,
+  set: <FieldSet />,
+  legend: <FieldLegend />,
   input: <Input />,
+  textarea: <Textarea />,
 } as const;
 export type FormPart = keyof typeof PARTS;
 
 /** Attributes a part brings but the page keeps for itself. */
 const KEEP = new Set(["role", "class", "id", "for"]);
 /** Parts that start a field: they carry the island tokens (the form also sits on the map, outside any island). */
-const ROOTS = new Set<FormPart>(["field", "field-horizontal"]);
+const ROOTS = new Set<FormPart>(["field", "field-horizontal", "set"]);
 
 /**
  * Where the page needs the part to keep its own measure: the size and text of the control it replaces. Written out
@@ -46,6 +53,17 @@ const SITES = {
      the template list is full it is disabled and its placeholder is the only explanation, so it stays at full
      strength. */
   "template-name": "h-[calc(28px*var(--fs,1))] min-w-[min(100%,120px)] flex-1 rounded-[8px] px-[9px] text-[calc(12.5px*var(--fs,1))] md:text-[calc(12.5px*var(--fs,1))] disabled:opacity-100",
+  /* The success criteria editor (dist/brief-policy-editor.js, dist/brief-policy.css) keeps its measure. A fieldset
+     stays a block: as a flex box WebKit stretches its legend across the whole top border and erases it. A field keeps
+     4px between its label and control, an input grows with the text size from 36px as it did, and the text is the
+     form's. */
+  "criteria-set": "block",
+  "criteria-legend": "mb-0 data-[variant=legend]:text-[length:inherit]",
+  "criteria-field": "min-w-0 gap-1",
+  "criteria-label": "text-[length:inherit] leading-[inherit] select-text",
+  "criteria-input": "h-auto min-h-9 px-[9px] py-[7px]",
+  "criteria-textarea": "field-sizing-fixed min-h-9 px-[9px] py-[7px]",
+  "criteria-errors": "text-[length:inherit]",
 } as const;
 export type FormSite = keyof typeof SITES;
 

@@ -153,6 +153,10 @@ test('at the largest text size no island text is cut off and no header control l
       await withPage(width, height, path, async (page, touch) => {
         assert.equal(await scale(page), '1.35');
         if (open) await open(page, touch);
+        // Measure what is drawn: a strip that scrolls says so (data-more) from a ResizeObserver, which runs in the
+        // frame after a surface opens, before it is painted. A read in the same task as the open sees the strip's
+        // new size with the old sign (the Psyche tabs at 135%: 71px over, data-more="none"; once painted, "end").
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         assert.equal((await cutOff(page)).join('; '), '', `${width}x${height} ${path}${open ? ' ' + open.name : ''}`);
         if (path === PROJECT && !open) await shot(page, `text-135-${width}x${height}`);
       }, {fs: 1.35});
