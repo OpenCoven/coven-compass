@@ -51,7 +51,7 @@ interface Window {
   }
   function update(marker: CrownMarker, scope: string, working: number, agents: number, waiting: number, missions: number) {
     const fraction = (part: number, total: number) => (total ? 100 * part / total : 0).toFixed(3) + ' 100';
-    const description = `Psyche, ${scope}. Inner band: ${working} of ${agents} agents working. Outer band: ${waiting} of ${missions} missions waiting for you. Open simulated conversation.`;
+    const description = `Psyche, ${scope}. Inner band: ${working} of ${agents} ${agents === 1 ? 'agent' : 'agents'} working. Outer band: ${waiting} of ${missions} ${missions === 1 ? 'mission' : 'missions'} waiting for you. Open simulated conversation.`;
     if (marker.title.textContent === description) return;
     marker.work.setAttribute('stroke-dasharray', fraction(working, agents));
     marker.attention.setAttribute('stroke-dasharray', fraction(waiting, missions));
