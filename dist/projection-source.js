@@ -257,14 +257,20 @@
     if (!isRecord(fixture) || fixture.synthetic !== true || !isRecord(fixture.cases) || !isRecord(fixture.policies)) {
       return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'Brief cases must be marked synthetic and have cases and policies.');
     }
-    if (!hasOwn(fixture.cases, scenario)) {
+    if (typeof scenario !== 'string' || !hasOwn(fixture.cases, scenario)) {
       return unavailable('fixture', BRIEF_LABEL, 'unknown_scenario', 'Known Brief cases: ' + Object.keys(fixture.cases).join(', ') + '.');
     }
     var asOf = typeof fixture.asOf === 'string' ? Date.parse(fixture.asOf) : NaN;
     if (!validTime(asOf)) return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'asOf must be an ISO date and time.');
     var c = fixture.cases[scenario];
-    if (!isRecord(c) || typeof c.title !== 'string' || !hasOwn(fixture.policies, c.policy) || !isRecord(c.record)) {
+    if (!isRecord(c) || typeof c.title !== 'string' || typeof c.policy !== 'string' || !hasOwn(fixture.policies, c.policy) || !isRecord(c.record)) {
       return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'Each case needs a title, a known policy, and a record.');
+    }
+    // The example's producer revision distinguishes it from an owner-local receipt.
+    if (c.retentionExample !== undefined && (!isRecord(c.retentionExample) ||
+        typeof c.retentionExample.sourceRevision !== 'string' || !c.retentionExample.sourceRevision.trim() ||
+        typeof c.record.candidate?.attempt !== 'string' || !c.record.candidate.attempt.trim())) {
+      return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'Retention examples need a producer revision and an attempt.');
     }
     var policy = model.snapshot(fixture.policies[c.policy]);
     var record = model.snapshot(c.record);

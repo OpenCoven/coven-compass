@@ -20,6 +20,7 @@ function retentionShortfall(report) {
 
 const text = value => typeof value === 'string' && value.trim() !== '';
 const amount = value => typeof value === 'string' && /^[1-9]\d*$/.test(value);
+const cents = value => value + (value === '1' ? ' USD cent' : ' USD cents');
 const same = (a,b) => policyModel.canonical(a) === policyModel.canonical(b);
 function time(value) {
   const ms = typeof value === 'string' ? Date.parse(value) : NaN;
@@ -58,7 +59,7 @@ function statement(target, observation) {
     refunds.set(sale.id, total);
     net -= units;
   }
-  return {value: String(net) + ' USD cents', met: net >= BigInt(target.minimum)};
+  return {value: cents(String(net)), met: net >= BigInt(target.minimum)};
 }
 
 function compareFixture(policy, record, observations, asOf) {
@@ -116,7 +117,7 @@ function compareFixture(policy, record, observations, asOf) {
       if (days) {
         const snapshot = retentionShortfall(item.report);
         if (snapshot && snapshot.required === target.required) {
-          result = {met:snapshot.shortfall === 0, value:snapshot.shortfall + ' days short'};
+          result = {met:snapshot.shortfall === 0, value:snapshot.shortfall + (snapshot.shortfall === 1 ? ' day short' : ' days short')};
         }
       } else result = statement(target, item);
     }
@@ -131,7 +132,7 @@ function compareFixture(policy, record, observations, asOf) {
     state:stale ? 'unknown' : current.state,
     reason:stale ? 'The observation is stale.' : current.state === 'unknown' ? 'The observation is unavailable or incomplete.' :
       current.state === 'pending' ? 'Waiting for the source to settle.' : 'Only the sample measurement was compared.',
-    rule:days ? target.required + ' required days · zero shortfall' : 'At least ' + target.minimum + ' USD cents',
+    rule:days ? target.required + (target.required === 1 ? ' required day' : ' required days') + ' · zero shortfall' : 'At least ' + cents(target.minimum),
     source:target.source + ' · ' + target.sourceRevision + ' · ' + target.scope,
     candidate:candidate.digest + ' / ' + candidate.attempt,
     history,

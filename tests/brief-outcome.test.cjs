@@ -192,3 +192,45 @@ test('a malformed outcome clock yields an unavailable fixture, never a current c
     assert.equal(p.brief, undefined);
   }
 });
+
+test('case and policy identifiers cannot be coerced into known fixture keys', () => {
+  const name = 'brief-outcome-met';
+  for (const value of [id => [id], () => ({toString:null})]) {
+    assert.equal(P.fromBriefCases(fixtures, value(name), B).availability.state, 'unavailable');
+    const f = structuredClone(fixtures);
+    f.cases[name].policy = value(f.cases[name].policy);
+    assert.equal(P.fromBriefCases(f, name, B).availability.state, 'unavailable');
+  }
+});
+
+test('a synthetic retention example cannot lose its fixture provenance or attempt', () => {
+  const name = 'brief-retention-shortfall';
+  for (const change of [
+    c => { delete c.retentionExample.sourceRevision; },
+    c => { c.retentionExample.sourceRevision = ['a']; },
+    c => { delete c.record.candidate; },
+    c => { c.record.candidate.attempt = ['a']; }
+  ]) {
+    const f = structuredClone(fixtures);
+    change(f.cases[name]);
+    assert.equal(P.fromBriefCases(f, name, B).availability.state, 'unavailable');
+  }
+});
+
+test('a one-day shortfall uses singular wording without changing the report format', () => {
+  const result = read('shortfall', x => {
+    x.report = 'Required retention: 30 days\nConfigured retention: 29 days\nRetention shortfall: 1 days';
+  });
+  assert.equal(result.history[0].value, '1 day short');
+});
+
+test('one cent uses singular wording while source units stay fixed', () => {
+  const result = read('met', (x, r, policy) => {
+    x.target.minimum = policy.targets[0].minimum = '1';
+    x.expectedIds = ['b'];
+    x.events = [{...x.events[0], amount:'1'}];
+  });
+  assert.equal(result.rule, 'At least 1 USD cent');
+  assert.equal(result.history[0].value, '1 USD cent');
+  assert.equal(result.state, 'met');
+});

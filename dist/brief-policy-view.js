@@ -155,7 +155,8 @@ function render(doc, input) {
     const labels = {met:'Met in fixture', below:'Below target in fixture', pending:'Pending', unknown:'Unknown'};
     const status = row(tg, 'Synthetic comparison', labels[example.state]);
     status.dataset.comparison = example.state;
-    tg.appendChild(el('p', 'bp-note', example.reason + ' Mission qualification remains unknown.'));
+    const qualification = r.qualification === 'not-met' ? 'unmet' : r.qualification === 'met' ? 'met' : 'unknown';
+    tg.appendChild(el('p', 'bp-note', example.reason + ' Mission qualification remains ' + qualification + '.'));
     if (example.history) {
       row(tg, 'Target', example.rule);
       row(tg, 'Source and scope', example.source);
@@ -247,11 +248,12 @@ function retentionEvidence(doc, attempt, read, sourceRevision) {
     try { record = await read(); } catch { /* Keep unavailable reads unknown. */ }
     if (request !== generation || !detail.open || !card.isConnected) return;
     const verified = record?.attemptId === attempt && record.verdict === 'verified' &&
-      /^sha256:[0-9a-f]{64}$/.test(record.receiptDigest);
+      typeof record.receiptDigest === 'string' && /^sha256:[0-9a-f]{64}$/.test(record.receiptDigest);
     const observed = verified && record.reportSource === 'mission-report' ? retentionShortfall(record.report) : null;
     const observation = doc.createElement('p');
+    const days = n => n + (n === 1 ? ' day' : ' days');
     observation.textContent = observed
-      ? observed.required + ' days required · ' + observed.configured + ' configured · ' + observed.shortfall + ' days short'
+      ? days(observed.required) + ' required · ' + observed.configured + ' configured · ' + days(observed.shortfall) + ' short'
       : 'Retention shortfall unknown. A matching receipt-bound retention report is missing or unreadable.';
     const facts = doc.createElement('dl');
     for (const [key, value] of [

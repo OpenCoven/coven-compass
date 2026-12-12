@@ -165,3 +165,43 @@ test('the policy panel separates synthetic measurements from mission gates and s
   assert.match(words(panel), /At least 7 verified examples Unknown/);
   assert.match(words(panel), /No verified observation for this revision/);
 });
+
+test('a sample meeting its target cannot mask a failed required review', () => {
+  const f = structuredClone(fixture), id = 'brief-outcome-met';
+  const {record, policy} = f.cases[id];
+  const p = f.policies[policy];
+  p.required = [{id:'hard', label:'Review'}];
+  record.evaluations = [{id:'review', evaluator:{id:'fixture',method:'manual'}, evidence:[{id:'proof',digest:'demo'}],
+    policyRevision:p.revision, candidate:record.candidate, conditions:{hard:'fail'}}];
+  const brief = P.fromBriefCases(f, id, B).brief;
+  const panel = words(V.render(doc, {...brief, origin:'synthetic'}));
+  assert.equal(brief.result.eligible, false);
+  assert.match(panel, /Stop and escalate.*Quality qualification Not met.*Accepted completion Not recorded/);
+  assert.match(panel, /Synthetic comparison Met in fixture.*Mission qualification remains unmet\./);
+  assert.doesNotMatch(panel, /Mission qualification remains unknown/);
+  const original = P.fromBriefCases(fixture, id, B).brief;
+  assert.match(words(V.render(doc, {...original, origin:'synthetic'})), /Mission qualification remains unknown\./);
+});
+
+test('a retained report needs a string receipt digest and labels one day correctly', async () => {
+  const render = async receiptDigest => {
+    const document = {createElement: tag => Object.assign(element(tag), {
+      isConnected:true,
+      addEventListener(event, fn) { this[event] = fn; },
+      replaceChildren(...children) { this.textContent = ''; this.append(...children); }
+    })};
+    const card = V.retentionEvidence(document, 'a', () => ({
+      attemptId:'a', verdict:'verified', reportSource:'mission-report', receiptDigest,
+      report:'Required retention: 1 days\nConfigured retention: 0 days\nRetention shortfall: 1 days'
+    }));
+    const details = card.children.find(node => node.tagName === 'DETAILS');
+    details.open = true;
+    await details.toggle();
+    return words(card);
+  };
+  const digest = 'sha256:' + '0'.repeat(64);
+  for (const invalid of [[digest], {toString:null}]) {
+    assert.match(await render(invalid), /Retention shortfall unknown.*Verification unavailable/);
+  }
+  assert.match(await render(digest), /1 day required · 0 configured · 1 day short/);
+});
