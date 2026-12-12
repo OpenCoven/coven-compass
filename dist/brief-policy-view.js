@@ -9,10 +9,10 @@
  * otherwise. All text is set with textContent; nothing from a fixture is parsed as HTML.
  */
 (function (root, factory) {
-  var api = factory();
+  var api = factory(typeof module === 'object' && module.exports ? require('./brief-outcome.js') : root.CovenBriefOutcome);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.CovenBriefPolicyView = api;
-}(typeof window !== 'undefined' ? window : null, function () {
+}(typeof window !== 'undefined' ? window : null, function (outcomes) {
 'use strict';
 
 const STATE_TEXT = {pass: 'Pass', fail: 'Fail', unknown: 'Unknown'};
@@ -154,11 +154,36 @@ function render(doc, input) {
     row(lim, 'When a limit runs out', r.onExhausted === 'stop' ? 'Stop' : 'Stop and escalate');
   }
 
-  // 4. Outcome targets: not part of this slice
+  // 4. A sample comparison never changes the policy's qualification.
   const tg = section(body, 'Outcome targets', r.targets.state === 'absent' ? 'not set' : STATE_TEXT.unknown);
-  tg.appendChild(el('p', 'bp-note', r.targets.state === 'absent'
-    ? 'Not part of this slice. Evidence-backed targets are proposed in #37.'
-    : r.targets.count + ' configured, but this slice can\'t evaluate them (#37). They stay unknown.'));
+  const example = synthetic && o.comparison;
+  if (example) {
+    const labels = {met:'Met in fixture', below:'Below target in fixture', pending:'Pending', unknown:'Unknown'};
+    const status = row(tg, 'Synthetic comparison', labels[example.state]);
+    status.dataset.comparison = example.state;
+    const qualification = r.qualification === 'not-met' ? 'unmet' : r.qualification === 'met' ? 'met' : 'unknown';
+    tg.appendChild(el('p', 'bp-note', example.reason + ' Mission qualification remains ' + qualification + '.'));
+    if (example.history) {
+      row(tg, 'Target', example.rule);
+      row(tg, 'Source and scope', example.source);
+      row(tg, 'Candidate and attempt', example.candidate);
+      for (const [index, item] of example.history.entries()) {
+        const previous = index < example.history.length - 1;
+        const reading = row(tg, (previous ? 'Superseded' : 'Selected') + ' · ' + item.revision,
+          item.value || labels[item.state]);
+        reading.appendChild(el('span', 'bp-fine', item.observedAt + ' · ' + item.evidence + ' · ' + item.digest));
+      }
+      if (example.history.length > 1) tg.appendChild(el('p', 'bp-note',
+        'Correction requires review. The original evidence is unchanged. No mission was reopened.'));
+    }
+  } else if (r.targets.state === 'absent') {
+    tg.appendChild(el('p', 'bp-note', 'Evidence-backed targets are proposed in #37.'));
+  } else {
+    for (const target of policy?.targets || []) {
+      if (target?.label) row(tg, target.label, 'Unknown');
+    }
+    tg.appendChild(el('p', 'bp-note', 'No verified observation for this revision. Editing the target requires new evidence. Waiting uses no attempt.'));
+  }
 
   // Provenance: every evaluation stays listed, with why it does or doesn't count.
   if (r.evaluations.length) {
@@ -198,15 +223,8 @@ function render(doc, input) {
   return box;
 }
 
-// Only the reviewed three-line retention report has a known unit and calculation.
 function retentionShortfall(report) {
-  if (typeof report !== 'string') return null;
-  const match = /^Required retention: (\d+) days\r?\nConfigured retention: (\d+) days\r?\nRetention shortfall: (\d+) days$/.exec(report.trim());
-  if (!match) return null;
-  const [required, configured, shortfall] = match.slice(1).map(Number);
-  if (![required, configured, shortfall].every(Number.isSafeInteger) ||
-      shortfall !== Math.max(0, required - configured)) return null;
-  return {required, configured, shortfall};
+  return outcomes ? outcomes.retentionShortfall(report) : null;
 }
 
 function retentionEvidence(doc, attempt, read, sourceRevision) {
@@ -237,16 +255,18 @@ function retentionEvidence(doc, attempt, read, sourceRevision) {
     try { record = await read(); } catch { /* Keep unavailable reads unknown. */ }
     if (request !== generation || !detail.open || !card.isConnected) return;
     const verified = record?.attemptId === attempt && record.verdict === 'verified' &&
-      /^sha256:[0-9a-f]{64}$/.test(record.receiptDigest);
+      typeof record.receiptDigest === 'string' && /^sha256:[0-9a-f]{64}$/.test(record.receiptDigest);
     const observed = verified && record.reportSource === 'mission-report' ? retentionShortfall(record.report) : null;
     const observation = doc.createElement('p');
+    const days = n => n + (n === 1 ? ' day' : ' days');
     observation.textContent = observed
-      ? observed.required + ' days required · ' + observed.configured + ' configured · ' + observed.shortfall + ' days short'
+      ? days(observed.required) + ' required · ' + observed.configured + ' configured · ' + days(observed.shortfall) + ' short'
       : 'Retention shortfall unknown. A matching receipt-bound retention report is missing or unreadable.';
     const facts = doc.createElement('dl');
     for (const [key, value] of [
       ['Attempt', attempt], [sourceRevision ? 'Fixture receipt' : 'Execution receipt', verified ? record.receiptDigest : 'Verification unavailable'],
       ['Observation source', observed ? 'Coven mission report · days' : 'Not established'],
+      ['Target qualification', 'Unknown until the owner establishes finality and correction rules'],
       ['Producer revision', sourceRevision || 'Not supplied by this reader'],
       ['Quality evaluation', 'Psyche evaluation for this candidate and policy revision not supplied'],
       ['Retry permission', 'Coven retry authorization not supplied'],

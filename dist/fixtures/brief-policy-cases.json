@@ -4,6 +4,18 @@
   "note": "Synthetic cases for the issue #35 proposal. None of these records came from Psyche or Coven, and none is authoritative. Digests and ids are placeholders.",
   "asOf": "2026-11-20T12:00:00Z",
   "policies": {
+    "retention-target": {
+      "revision": "fixture-retention-target-r1",
+      "required": [],
+      "targets": [{"id":"retention-shortfall","source":"fixture-retention","sourceRevision":"retention-report.1","scope":"demo-project","unit":"days","maximum":0,"required":30,"maxAgeSeconds":3600}],
+      "limits": {"maxAttempts":2}
+    },
+    "amount-target": {
+      "revision": "fixture-amount-target-r1",
+      "required": [],
+      "targets": [{"id":"settled-net","source":"fixture-account","sourceRevision":"ledger-v1","scope":"demo-project","unit":"USD cents","minimum":"50000","maxAgeSeconds":3600,"start":"2026-11-01T00:00:00Z","cutoff":"2026-11-20T11:00:00Z"}],
+      "limits": {"maxAttempts":2}
+    },
     "retention-r1": {"revision":"fixture-retention-r1","required":[{"id":"retention","label":"Configured retention meets required days","remediable":true}],"limits":{"maxAttempts":2},"onExhausted":"escalate"},
     "report-r1": {
       "revision": "pol-report-r1",
@@ -42,7 +54,160 @@
       "onExhausted": "escalate"
     }
   },
+  "observations": {
+    "days-1": {
+      "revision": "days-1",
+      "supersedes": null,
+      "policyRevision": "fixture-retention-target-r1",
+      "candidate": {"digest":"sha256:demo-candidate","attempt":"demo-attempt"},
+      "target": {"id":"retention-shortfall","source":"fixture-retention","sourceRevision":"retention-report.1","scope":"demo-project","unit":"days","maximum":0,"required":30,"maxAgeSeconds":3600},
+      "evidence": {"id":"sample-days-1","digest":"sha256:placeholder-days-1"},
+      "observedAt": "2026-11-20T11:30:00Z",
+      "state": "final",
+      "complete": true,
+      "report": "Required retention: 30 days\nConfigured retention: 21 days\nRetention shortfall: 9 days"
+    },
+    "days-2": {
+      "revision": "days-2",
+      "supersedes": "days-1",
+      "policyRevision": "fixture-retention-target-r1",
+      "candidate": {"digest":"sha256:demo-candidate","attempt":"demo-attempt"},
+      "target": {"id":"retention-shortfall","source":"fixture-retention","sourceRevision":"retention-report.1","scope":"demo-project","unit":"days","maximum":0,"required":30,"maxAgeSeconds":3600},
+      "evidence": {"id":"sample-days-2","digest":"sha256:placeholder-days-2"},
+      "observedAt": "2026-11-20T11:45:00Z",
+      "state": "final",
+      "complete": true,
+      "report": "Required retention: 30 days\nConfigured retention: 30 days\nRetention shortfall: 0 days"
+    },
+    "old": {
+      "revision": "old",
+      "supersedes": null,
+      "policyRevision": "fixture-retention-target-r1",
+      "candidate": {"digest":"sha256:demo-candidate","attempt":"demo-attempt"},
+      "target": {"id":"retention-shortfall","source":"fixture-retention","sourceRevision":"retention-report.1","scope":"demo-project","unit":"days","maximum":0,"required":30,"maxAgeSeconds":3600},
+      "evidence": {"id":"sample-old","digest":"sha256:placeholder-old"},
+      "observedAt": "2026-11-20T09:00:00Z",
+      "state": "final",
+      "complete": true,
+      "report": "Required retention: 30 days\nConfigured retention: 30 days\nRetention shortfall: 0 days"
+    },
+    "batch-1": {
+      "revision": "batch-1",
+      "supersedes": null,
+      "policyRevision": "fixture-amount-target-r1",
+      "candidate": {"digest":"sha256:demo-candidate","attempt":"demo-attempt"},
+      "target": {"id":"settled-net","source":"fixture-account","sourceRevision":"ledger-v1","scope":"demo-project","unit":"USD cents","minimum":"50000","maxAgeSeconds":3600,"start":"2026-11-01T00:00:00Z","cutoff":"2026-11-20T11:00:00Z"},
+      "evidence": {"id":"sample-batch-1","digest":"sha256:placeholder-batch-1"},
+      "observedAt": "2026-11-20T11:30:00Z",
+      "state": "final",
+      "complete": true,
+      "expectedIds": ["a","b"],
+      "events": [
+        {"id":"b","unit":"USD cents","amount":"20000","at":"2026-11-10T00:00:00Z","kind":"sale","scope":"demo-project","settled":true},
+        {"id":"a","unit":"USD cents","amount":"30000","at":"2026-11-10T00:00:00Z","kind":"sale","scope":"demo-project","settled":true},
+        {"id":"b","unit":"USD cents","amount":"20000","at":"2026-11-10T00:00:00Z","kind":"sale","scope":"demo-project","settled":true}
+      ]
+    },
+    "batch-2": {
+      "revision": "batch-2",
+      "supersedes": "batch-1",
+      "policyRevision": "fixture-amount-target-r1",
+      "candidate": {"digest":"sha256:demo-candidate","attempt":"demo-attempt"},
+      "target": {"id":"settled-net","source":"fixture-account","sourceRevision":"ledger-v1","scope":"demo-project","unit":"USD cents","minimum":"50000","maxAgeSeconds":3600,"start":"2026-11-01T00:00:00Z","cutoff":"2026-11-20T11:00:00Z"},
+      "evidence": {"id":"sample-batch-2","digest":"sha256:placeholder-batch-2"},
+      "observedAt": "2026-11-20T11:50:00Z",
+      "state": "final",
+      "complete": true,
+      "expectedIds": ["a","b","c"],
+      "events": [
+        {"id":"c","unit":"USD cents","amount":"500","refundOf":"b","at":"2026-11-15T00:00:00Z","kind":"refund","scope":"demo-project","settled":true},
+        {"id":"a","unit":"USD cents","amount":"30000","at":"2026-11-10T00:00:00Z","kind":"sale","scope":"demo-project","settled":true},
+        {"id":"b","unit":"USD cents","amount":"20000","at":"2026-11-10T00:00:00Z","kind":"sale","scope":"demo-project","settled":true}
+      ]
+    },
+    "partial": {
+      "revision": "partial",
+      "supersedes": null,
+      "policyRevision": "fixture-amount-target-r1",
+      "candidate": {"digest":"sha256:demo-candidate","attempt":"demo-attempt"},
+      "target": {"id":"settled-net","source":"fixture-account","sourceRevision":"ledger-v1","scope":"demo-project","unit":"USD cents","minimum":"50000","maxAgeSeconds":3600,"start":"2026-11-01T00:00:00Z","cutoff":"2026-11-20T11:00:00Z"},
+      "evidence": {"id":"sample-partial","digest":"sha256:placeholder-partial"},
+      "observedAt": "2026-11-20T11:30:00Z",
+      "state": "final",
+      "complete": false,
+      "expectedIds": ["a","b"],
+      "events": [
+        {"id":"a","unit":"USD cents","amount":"30000","at":"2026-11-10T00:00:00Z","kind":"sale","scope":"demo-project","settled":true}
+      ]
+    },
+    "pending": {
+      "revision": "pending",
+      "supersedes": null,
+      "policyRevision": "fixture-amount-target-r1",
+      "candidate": {"digest":"sha256:demo-candidate","attempt":"demo-attempt"},
+      "target": {"id":"settled-net","source":"fixture-account","sourceRevision":"ledger-v1","scope":"demo-project","unit":"USD cents","minimum":"50000","maxAgeSeconds":3600,"start":"2026-11-01T00:00:00Z","cutoff":"2026-11-20T11:00:00Z"},
+      "evidence": {"id":"sample-pending","digest":"sha256:placeholder-pending"},
+      "observedAt": "2026-11-20T11:30:00Z",
+      "state": "pending"
+    }
+  },
   "cases": {
+    "brief-outcome-shortfall": {
+      "title": "Retention below target",
+      "mission": "Outcome comparison",
+      "summary": "The proposed target requires no shortfall. This snapshot falls nine days short.",
+      "policy": "retention-target",
+      "record": {"candidate":{"digest":"sha256:demo-candidate","attempt":"demo-attempt"},"attempts":[{"id":"demo-attempt","state":"completed","effects":"settled"}],"evaluations":[],"observationRevision":"days-1","observationIds":["days-1"]},
+      "expect": {"action":"wait-for-evidence","reason":"outcome-targets-not-supported","comparison":"below"}
+    },
+    "brief-outcome-correction": {
+      "title": "Corrected retention",
+      "mission": "Outcome comparison",
+      "summary": "A second snapshot replaces the first in this example. The previous reading remains visible for review.",
+      "policy": "retention-target",
+      "record": {"candidate":{"digest":"sha256:demo-candidate","attempt":"demo-attempt"},"attempts":[{"id":"demo-attempt","state":"completed","effects":"settled"}],"evaluations":[],"observationRevision":"days-2","observationIds":["days-1","days-2"]},
+      "expect": {"action":"wait-for-evidence","reason":"outcome-targets-not-supported","comparison":"met"}
+    },
+    "brief-outcome-stale": {
+      "title": "Stale observation",
+      "mission": "Outcome comparison",
+      "summary": "Even a zero shortfall cannot establish a current result after the freshness window.",
+      "policy": "retention-target",
+      "record": {"candidate":{"digest":"sha256:demo-candidate","attempt":"demo-attempt"},"attempts":[{"id":"demo-attempt","state":"completed","effects":"settled"}],"evaluations":[],"observationRevision":"old","observationIds":["old"]},
+      "expect": {"action":"wait-for-evidence","reason":"outcome-targets-not-supported","comparison":"unknown"}
+    },
+    "brief-outcome-met": {
+      "title": "Exact amount met",
+      "mission": "Outcome comparison",
+      "summary": "The source repeats one entry. Its identifier ensures that it counts only once.",
+      "policy": "amount-target",
+      "record": {"candidate":{"digest":"sha256:demo-candidate","attempt":"demo-attempt"},"attempts":[{"id":"demo-attempt","state":"completed","effects":"settled"}],"evaluations":[],"observationRevision":"batch-1","observationIds":["batch-1"]},
+      "expect": {"action":"wait-for-evidence","reason":"outcome-targets-not-supported","comparison":"met"}
+    },
+    "brief-outcome-refund": {
+      "title": "Refund after attainment",
+      "mission": "Outcome comparison",
+      "summary": "The replacement statement includes a refund. The original comparison remains available for review.",
+      "policy": "amount-target",
+      "record": {"candidate":{"digest":"sha256:demo-candidate","attempt":"demo-attempt"},"attempts":[{"id":"demo-attempt","state":"completed","effects":"settled"}],"evaluations":[],"observationRevision":"batch-2","observationIds":["batch-1","batch-2"]},
+      "expect": {"action":"wait-for-evidence","reason":"outcome-targets-not-supported","comparison":"below"}
+    },
+    "brief-outcome-partial": {
+      "title": "Incomplete statement",
+      "mission": "Outcome comparison",
+      "summary": "The source has another page. No amount can be confirmed yet.",
+      "policy": "amount-target",
+      "record": {"candidate":{"digest":"sha256:demo-candidate","attempt":"demo-attempt"},"attempts":[{"id":"demo-attempt","state":"completed","effects":"settled"}],"evaluations":[],"observationRevision":"partial","observationIds":["partial"]},
+      "expect": {"action":"wait-for-evidence","reason":"outcome-targets-not-supported","comparison":"unknown"}
+    },
+    "brief-outcome-pending": {
+      "title": "Settlement pending",
+      "mission": "Outcome comparison",
+      "summary": "The source has not finished settling the statement. Waiting consumes no attempt.",
+      "policy": "amount-target",
+      "record": {"candidate":{"digest":"sha256:demo-candidate","attempt":"demo-attempt"},"attempts":[{"id":"demo-attempt","state":"completed","effects":"settled"}],"evaluations":[],"observationRevision":"pending","observationIds":["pending"]},
+      "expect": {"action":"wait-for-evidence","reason":"outcome-targets-not-supported","comparison":"pending"}
+    },
     "brief-retention-shortfall": {
       "title": "Retention shortfall", "mission": "Retention review",
       "summary": "Worked example from the retained report. Identifiers below are synthetic. The observation owner has not adopted finality or correction rules.",

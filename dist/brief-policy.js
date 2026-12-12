@@ -131,6 +131,15 @@ function shortDigest(value) {
 const contentOf = p => ({required: p.required, rubric: p.rubric, limits: p.limits, onExhausted: p.onExhausted, targets: p.targets});
 const derivedRevision = p => 'sim-' + shortDigest(contentOf(p));
 
+// A caller can edit a draft after normalization. Its nested target fields must
+// never change a past revision or be frozen in the caller's own draft.
+function snapshot(value) {
+  if (Array.isArray(value)) return Object.freeze(value.map(snapshot));
+  if (isRecord(value)) return Object.freeze(Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, snapshot(item)])));
+  return value;
+}
+
 /** Validates and normalizes a policy. Fails closed: anything malformed is an error, never a default. */
 function normalizePolicy(input) {
   const errors = [], fail = m => { errors.push(m); };
@@ -198,8 +207,8 @@ function normalizePolicy(input) {
   const targets = input.targets === undefined ? [] : input.targets;
   if (!Array.isArray(targets)) fail('targets must be a list.');
   if (errors.length) return {ok: false, errors};
-  return {ok: true, policy: {revision: input.revision, required: required.map(r => ({id: r.id, label: r.label, remediable: r.remediable === true})),
-    rubric, limits, onExhausted, targets: targets.slice()}};
+  return {ok: true, policy: Object.freeze({revision: input.revision, required: required.map(r => ({id: r.id, label: r.label, remediable: r.remediable === true})),
+    rubric, limits, onExhausted, targets: snapshot(targets)})};
 }
 
 /**
@@ -217,8 +226,7 @@ function revise(policy, patch, revision) {
   const changed = canonical(contentOf(shaped.policy)) !== canonical(contentOf(before.policy));
   const next = revision === undefined ? derivedRevision(shaped.policy) : revision;
   if (changed && next === before.policy.revision) return {ok: false, errors: ['Changed content needs a new policy revision.']};
-  shaped.policy.revision = changed ? next : before.policy.revision;
-  return normalizePolicy(shaped.policy);
+  return normalizePolicy({...shaped.policy, revision: changed ? next : before.policy.revision});
 }
 
 // Which evaluations may be counted, and why the others may not. Every evaluation is kept.
@@ -517,5 +525,5 @@ function summarize(policyInput) { return summaryClauses(policyInput).join(' '); 
 
 return Object.freeze({PROFILE, ACTIONS, ACTION_LABELS, REASONS, EVALUATION_REASONS, ACCEPTANCE, AGGREGATIONS,
   SUCCESS_CONDITIONS, SUCCESS_CRITERIA, SUCCESS_BOUNDS,
-  normalizePolicy, revise, evaluate, fromBrief, normalizeSuccess, draftSuccess, summaryClauses, summarize, canonical, shortDigest});
+  normalizePolicy, revise, evaluate, fromBrief, normalizeSuccess, draftSuccess, summaryClauses, summarize, canonical, shortDigest, snapshot});
 }));

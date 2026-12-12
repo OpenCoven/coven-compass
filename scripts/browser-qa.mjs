@@ -360,6 +360,9 @@ async function briefEditor(vp) {
     await page.locator('[data-id="bp-custom"]').fill('Signed review attached');
     await section('Attempt limits').click();
     await page.locator('[data-id="bp-attempts"]').fill('4');
+    await section('Outcome target').click();
+    await page.locator('[data-id="bp-target"]').check();
+    await page.locator('[data-id="bp-examples"]').fill('7');
     await page.locator('#nmName').fill('Criteria check');
     // Measure the editor where the user can see it after the sheet settles.
     await page.locator('.bp-editor').scrollIntoViewIfNeeded();
@@ -385,6 +388,9 @@ async function briefEditor(vp) {
     check(mode, vp.name, 'the saved criteria reach the inspector, waiting for evidence, not accepted',
       first && /at least 85 of 100/.test(first.text) && /4 attempts/.test(first.text) && first.next === 'Wait for evidence' && /Not recorded/.test(first.accepted) && !!first.rev,
       first ? `${first.rev}; next "${first.next}"` : 'no .bp panel');
+    await page.locator('#inspect .bp-rules > summary').click();
+    check(mode, vp.name, 'the Brief shows the saved target and waits for verified evidence',
+      await page.getByText('At least 7 verified examples', {exact:true}).isVisible() && first.text.includes('No verified observation for this revision'));
     await page.locator('#inspect [data-focus="edit-brief"]').click();
     await page.keyboard.press('Escape');
     const edit = page.locator('#inspect [data-focus="edit-brief"]');
@@ -393,6 +399,10 @@ async function briefEditor(vp) {
     await section('Attempt limits').click();
     const kept = await page.locator('[data-id="bp-attempts"]').inputValue();
     await page.locator('[data-id="bp-attempts"]').fill('6');
+    await section('Outcome target').click();
+    const examples = page.locator('[data-id="bp-examples"]');
+    check(mode, vp.name, 'the editor restores the target count', await examples.inputValue() === '7');
+    await examples.fill('9');
     const preview = await done();
     await page.locator('#raise').click();
     await page.waitForTimeout(1800);
@@ -406,6 +416,8 @@ async function briefEditor(vp) {
     const restored = await panel();
     check(mode, vp.name, 'reload restores edited policy, required evidence and acceptance state',
       second.rev === restored.rev && restored.text.includes('Signed review attached') && /Not recorded/.test(restored.accepted));
+    check(mode, vp.name, 'the edited target stays unknown after reload',
+      restored.text.includes('At least 9 verified examples') && restored.text.includes('No verified observation for this revision'));
     await page.getByRole('button', {name: 'History', exact: true}).click();
     const firstEvent = page.locator('.history-event').filter({hasText: 'Mission opened'}).first();
     await firstEvent.click();
@@ -417,6 +429,7 @@ async function briefEditor(vp) {
     if (!await visible(page, '#inspect .bp')) await page.locator('[data-focus="open-details"]:visible').click();
     const replayed = await panel();
     check(mode, vp.name, 'the opening event restores the original policy revision', replayed.rev === first.rev && /4 attempts/.test(replayed.text) && replayed.accepted.includes('Not recorded'));
+    check(mode, vp.name, 'replay preserves the original target', replayed.text.includes('At least 7 verified examples') && !replayed.text.includes('At least 9 verified examples'));
     // The mobile inspector owns keyboard focus until the user dismisses it.
     if (vp.mobile) await page.getByRole('button', {name: 'Close details', exact: true}).click();
     await page.getByRole('button', {name: 'Return to History'}).press('Enter');
