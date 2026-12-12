@@ -299,3 +299,98 @@ test('Page Down on a tab scrolls the panel and leaves the section alone', () => 
   await page.waitForFunction(() => { let node = document.getElementById('mission-section'); while (node && node.scrollHeight <= node.clientHeight + 1) node = node.parentElement; return node && node.scrollTop === 0; });
   await selected(page, 'brief');
 }, '#/project/psyche-build/mission/m-1?view=brief&detail=side'));
+
+// The inspector's sections are shadcn Cards on the page's own nodes (ui/src/islands/card-parts.tsx).
+// A redraw the page makes on its own: a step back from the live edge on the timeline's scrub, or back to it, turns
+// the inspector's controls read-only or live again and rebuilds the same view. Waits for the old section to go.
+async function redraw(page, position) {
+  await page.evaluate(value => {
+    document.querySelector('#mission-section > *').dataset.stale = '';
+    const scrub = document.getElementById('scrub');
+    scrub.value = String(value);
+    scrub.dispatchEvent(new Event('input', {bubbles: true}));
+  }, position);
+  await page.waitForFunction(() => document.querySelector('#mission-section > *') && !document.querySelector('#mission-section [data-stale]'));
+}
+// Every Card has a 1px border on all four sides (a resource limit's section keeps its 3px warning edge), and the
+// page's colours inside, not the islands' (review round, 2026-12-11).
+async function cardsKeepThePage(page, view) {
+  const cards = await page.locator('#inspect [data-card-part="card"]').evaluateAll(nodes => {
+    const inspect = document.getElementById('inspect'), panel = getComputedStyle(inspect);
+    // The page's colours, resolved in the panel: what each section was drawn with before it was a Card.
+    const resolve = (property, value) => { const probe = document.createElement('i'); probe.style[property] = value; inspect.append(probe); const colour = getComputedStyle(probe)[property]; probe.remove(); return colour; };
+    const raised = resolve('backgroundColor', 'var(--card-raised)'), rule = resolve('borderTopColor', 'var(--border)');
+    const drawn = node => node.matches('section.bp') ? [resolve('backgroundColor', 'var(--card)'), resolve('borderTopColor', 'var(--border-strong)')]
+      : node.matches('.i-task-list') ? [resolve('backgroundColor', '#1b1a20'), rule] : [raised, rule];
+    return nodes.map(node => {
+      const style = getComputedStyle(node), tokens = ['--muted-foreground', '--subtle', '--border', '--foreground', '--primary'];
+      return {edges: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].join(' '), limit: node.classList.contains('brief-at-limit'),
+        tokens: tokens.filter(token => style.getPropertyValue(token) !== panel.getPropertyValue(token)), color: style.color === panel.color,
+        name: ['bp', 'brief-card', 'i-task-list', 'i-task', 'arows'].find(name => node.classList.contains(name)), paint: [style.backgroundColor, style.borderRightColor], was: drawn(node)};
+    });
+  });
+  assert.ok(cards.length > 0, view + ': cards');
+  for (const card of cards) {
+    assert.equal(card.edges, card.limit ? '1px 1px 1px 3px' : '1px 1px 1px 1px', view + ': a Card\'s border');
+    assert.deepEqual(card.tokens, [], view + ': the page\'s tokens in a Card');
+    assert.ok(card.color, view + ': the panel\'s text colour');
+    // Its fill and border colour as on the page before (the success policy keeps its own, the tasks list its surface).
+    assert.deepEqual(card.paint, card.was, view + ': ' + card.name + '\'s fill and border colour');
+  }
+}
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test('every section of the inspector is a shadcn Card, and a redraw keeps the title, the panel, the policy\'s disclosure and focus, at ' + width + '×' + height, () => withPage(width, height, async (page, touch) => {
+    const slots = selector => page.locator(selector).evaluateAll(nodes => nodes.map(node => node.dataset.slot));
+    // The brief: each section a Card with its heading as the CardTitle in a CardHeader, and its groups in the CardContent.
+    await activate(tab(page, 'brief'), touch);
+    await selected(page, 'brief');
+    const sections = page.locator('#mission-section > .brief-card');
+    assert.deepEqual(await sections.evaluateAll(nodes => nodes.map(node => [node.dataset.slot, node.querySelector(':scope > [data-slot="card-header"] > h3.brief-heading[data-slot="card-title"]')?.textContent, node.querySelectorAll(':scope > [data-slot="card-content"] > .bfg').length > 0])),
+      [['card', 'Resource limits', true], ['card', 'Mission goalsCustom brief', true], ['card', 'Performance', true]]);
+    assert.deepEqual(await slots('#mission-section > section.bp'), ['card']);
+    await cardsKeepThePage(page, 'brief');
+    // The policy's disclosure (invariant 8) stays open across a redraw.
+    const rules = page.locator('#mission-section .bp-rules > summary');
+    await activate(rules, touch);
+    assert.equal(await page.locator('#mission-section .bp-rules').evaluate(node => node.open), true);
+    await redraw(page, 999);
+    assert.equal(await page.locator('#mission-section .bp-rules').evaluate(node => node.open), true, 'still open after a redraw');
+    await redraw(page, 1000);
+    assert.equal(await page.locator('#mission-section .bp-rules').evaluate(node => node.open), true, 'still open back at the live edge');
+    // The council: each group a Card. Focus on a seat comes back to it after a redraw.
+    await activate(tab(page, 'council'), touch);
+    await selected(page, 'council');
+    assert.deepEqual(await slots('#mission-section > .i-task'), ['card', 'card']);
+    await cardsKeepThePage(page, 'council');
+    const seat = page.locator('#mission-section .i-task .rowlink').first();
+    await seat.focus();
+    const key = await focusKey(page);
+    await redraw(page, 999);
+    assert.equal(await focusKey(page), key, 'focus came back to the seat');
+    await redraw(page, 1000);
+    assert.equal(await focusKey(page), key, 'and again back at the live edge');
+    // The tasks: one Card, its tasks divided by rules rather than boxed one by one.
+    await activate(tab(page, 'tasks'), touch);
+    await selected(page, 'tasks');
+    assert.deepEqual(await slots('#mission-section > .i-task-list'), ['card']);
+    assert.equal(await page.locator('#mission-section > .i-task').count(), 0);
+    await cardsKeepThePage(page, 'tasks');
+    assert.deepEqual(await page.locator('.i-task-list > .i-task').evaluateAll(rows => rows.map(row => [getComputedStyle(row).borderTopWidth, getComputedStyle(row).backgroundColor])), [['0px', 'rgba(0, 0, 0, 0)'], ['1px', 'rgba(0, 0, 0, 0)']]);
+    // The agents: each seat's rows a Card.
+    await activate(tab(page, 'agents'), touch);
+    await selected(page, 'agents');
+    assert.deepEqual(await slots('#mission-section > .arows'), ['card', 'card']);
+    await cardsKeepThePage(page, 'agents');
+    await page.emulateMedia({contrast: 'more'});
+    await cardsKeepThePage(page, 'agents, more contrast');
+    await activate(tab(page, 'brief'), touch);
+    await selected(page, 'brief');
+    await cardsKeepThePage(page, 'brief, more contrast');
+    await page.emulateMedia({contrast: 'no-preference'});
+    await activate(tab(page, 'agents'), touch);
+    await selected(page, 'agents');
+    // The title and the panel are the page's, as before.
+    assert.deepEqual(await page.evaluate(() => [document.getElementById('missionDetailTitle')?.textContent, document.getElementById('inspect').getAttribute('aria-labelledby'), document.getElementById('mission-section').getAttribute('role')]), ['Changelog', 'missionDetailTitle', 'tabpanel']);
+    await shot(page, `${width}x${height}-inspector-cards`);
+  }));
+}
