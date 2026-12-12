@@ -559,7 +559,7 @@
     $('atlasProject').setAttribute('aria-pressed', String(s.scope !== 'coven'));
     $('atlasProject').title = 'Project view · ' + s.active;
     $('atlasProject').setAttribute('aria-label', 'Open current project, ' + s.active);
-    $('atlasMissions').setAttribute('aria-label', 'Browse ' + s.missions + ' missions');
+    $('atlasMissions').setAttribute('aria-label', 'Browse ' + s.missions + (s.missions === 1 ? ' mission' : ' missions'));
     api.syncReviewEntry(s.scope === 'coven', s.scope === 'coven' ? s.needs : s.projects.find(p => p.key === s.active)?.needs || 0);
     if (s.scope === 'coven') $('workspaceTools').open = false;
     if (s.camera) {
@@ -620,7 +620,7 @@
         b.querySelector('.atlas-familiar-mark').innerHTML = f.avatar;
         b.querySelector('.atlas-familiar-name').textContent = f.name;
         b.setAttribute('aria-pressed', String(s.highlight === f.key));
-        var description = f.name + ', ' + f.agents + ' delegated agents across ' + f.projects + (f.projects === 1 ? ' Project' : ' Projects');
+        var description = f.name + ', ' + f.agents + (f.agents === 1 ? ' delegated agent across ' : ' delegated agents across ') + f.projects + (f.projects === 1 ? ' Project' : ' Projects');
         b.title = description + (s.highlight === f.key ? '. Select again to show all familiars.' : '. Follow this familiar.');
         b.setAttribute('aria-label', description + (s.highlight === f.key ? '. Clear familiar filter' : '. Highlight assignments'));
       });

@@ -22,11 +22,13 @@ const parent = {children: [], setAttribute(key, value) { this[key] = value; }};
 const marker = api.create(parent, svg), crown = marker.artwork.children.find(el => el.tag === 'use');
 assert.equal(crown.attrs.href, '#crown');
 assert.ok(marker.work.attrs.r < marker.attention.attrs.r);
-for (const [work, agents, waiting, missions, inner, outer] of [[0, 0, 0, 0, 0, 0], [3, 4, 1, 2, 75, 50], [4, 4, 0, 2, 100, 0]]) {
+for (const [work, agents, waiting, missions, inner, outer] of [[0, 0, 0, 0, 0, 0], [0, 1, 1, 1, 0, 100], [3, 4, 1, 2, 75, 50], [4, 4, 0, 2, 100, 0]]) {
   api.update(marker, 'Project', work, agents, waiting, missions);
   assert.equal(parseFloat(marker.work.attrs['stroke-dasharray']), inner);
   assert.equal(parseFloat(marker.attention.attrs['stroke-dasharray']), outer);
-  assert.ok(parent['aria-label'].includes(waiting + ' of ' + missions + ' missions waiting'));
+  const expected = `Psyche, Project. Inner band: ${work} of ${agents} ${agents === 1 ? 'agent' : 'agents'} working. Outer band: ${waiting} of ${missions} ${missions === 1 ? 'mission' : 'missions'} waiting for you. Open simulated conversation.`;
+  assert.equal(parent['aria-label'], expected);
+  assert.equal(marker.title.textContent, expected);
 }
 let combinations = 0;
 for (const [x, y] of [[0, 0], [-400, 370], [550, -80]]) {

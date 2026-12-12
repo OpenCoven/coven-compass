@@ -44,3 +44,36 @@ test('late and duplicate resolutions cannot replace an earlier effective decisio
   assert.equal(request.relatedPosition, undefined);
   assert.equal(rows.find(row => row.position === 5).relatedPosition, 7);
 });
+
+const vm = require('node:vm');
+const page = fs.readFileSync(path.join(__dirname, '..', 'dist', 'index.html'), 'utf8');
+function recordedProject() {
+  const model = loadSimulationModel(), project = {trace, world: model.newWorld(), applied: 0, recorded: true};
+  model.advance(project, trace.at(-1).t);
+  return project;
+}
+
+test('the recording identifies the staffed council and keeps missing requester and council names explicit', () => {
+  const project = recordedProject();
+  const {asks, missions} = project.world;
+  const names = vm.runInNewContext(page.slice(page.indexOf('const fam = k =>'), page.indexOf('const STATE =')) +
+    '\n({councilLabel, requestMember})', {FAM: {cody: {name: 'Cody'}}, cap: key => key});
+  assert.equal(names.councilLabel(missions.get('proof')), 'Council: Cody');
+  assert.equal(names.councilLabel(missions.get('index')), 'No council members recorded');
+  assert.equal(names.requestMember(asks.get('proof-2')).name, 'Cody');
+  assert.equal(names.requestMember(asks.get('index-1')).name, 'Requester not recorded');
+  assert.equal(asks.get('index-1').fam, undefined, 'a display fallback never becomes recorded attribution');
+});
+
+test('neither recorded request can be decided, even when the shared clock is live', () => {
+  const project = recordedProject();
+  const before = structuredClone(project);
+  const resolve = vm.runInNewContext(page.match(/^const canAct = .*;$/m)[0] + '\n' +
+    page.slice(page.indexOf('function resolve(id,'), page.indexOf('const ACK =')) + '\nresolve',
+    {live: true, cur: () => project, emit: () => assert.fail('a recording cannot emit a decision')});
+  for (const id of ['proof-2', 'index-1']) {
+    for (const decision of ['held', 'allowed_once']) resolve(id, decision, project);
+    assert.equal(project.world.asks.get(id).status, 'open');
+  }
+  assert.deepEqual(project, before);
+});
