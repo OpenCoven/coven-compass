@@ -1773,6 +1773,7 @@ body.atlas-enhanced #missionEditor #empty {
 <script src="mission-history.js"></script>
 <script src="mission-history-ui.js"></script>
 <script src="brief-policy.js"></script>
+<script src="brief-outcome.js"></script>
 <script src="brief-policy-view.js"></script>
 <script src="brief-policy-editor.js"></script>
 <script src="coven-projection.js"></script>
@@ -2091,14 +2092,15 @@ const fmtN = (k, v) => k === 'tokens' ? (v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 
 function normBrief(b) {
   if (!b || typeof b !== 'object') return null;
   const pos = (o, keys) => { const r = {}; keys.forEach(k => { const v = o && o[k]; if (typeof v === 'number' && isFinite(v) && v > 0) r[k] = v; }); return r; };
-  const strs = a => (Array.isArray(a) ? a : []).map(x => String(x).slice(0, 16)).slice(0, 6);
+  const known = (table, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key);
+  const strs = a => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string').slice(0, 6).map(x => x.slice(0, 16));
   // Success criteria from the editor (#35) are kept when they validate. Anything else is kept as invalid, so the
   // derived policy fails closed rather than silently dropping a gate.
   const policyApi = window.CovenBriefPolicy, sc = b.success === undefined ? null : policyApi && policyApi.normalizeSuccess(b.success);
   return closeBrief({...(b.teamWorkflow && CovenTeamTemplates.find(b.teamWorkflow) ? {teamWorkflow: b.teamWorkflow} : {}),
     ...(sc ? {success: sc.ok ? sc.success : {invalid: true}} : b.success !== undefined ? {success: {invalid: true}} : {}),
-    deliver: (Array.isArray(b.deliver) ? b.deliver : []).filter(a => a && KIND[a.kind]).map(a => ({kind: a.kind, formats: strs(a.formats), langs: strs(a.langs)})),
-    atLeast: pos(b.atLeast, Object.keys(FLOOR)), atMost: pos(b.atMost, Object.keys(CAP)), measure: (Array.isArray(b.measure) ? b.measure : []).filter(k => MEASURE[k])});
+    deliver: (Array.isArray(b.deliver) ? b.deliver : []).filter(a => a && known(KIND, a.kind)).map(a => ({kind: a.kind, formats: strs(a.formats), langs: strs(a.langs)})),
+    atLeast: pos(b.atLeast, Object.keys(FLOOR)), atMost: pos(b.atMost, Object.keys(CAP)), measure: (Array.isArray(b.measure) ? b.measure : []).filter(k => known(MEASURE, k))});
 }
 // Some choices bring others with them, and every brief is kept in one standard form: a website is built from a codebase,
 // a codebase is held to passing tests, each deliverable names a format, code names a language, and deliverables keep one order.
@@ -6116,6 +6118,8 @@ function dismissMissionEditor() {
 }
 function setBriefExpanded(expanded) {
   $('nmBrief').hidden = !expanded;
+  // Customize and Escape move the form without necessarily redrawing the draft.
+  $('nmCriteriaIssues').hidden = !expanded || successOk(nm.brief);
   $('nmPreview').hidden = expanded;
   $('nmCustomize').setAttribute('aria-expanded', String(expanded));
   $('nmCustomize').textContent = expanded ? 'Show summary' : 'Customize';

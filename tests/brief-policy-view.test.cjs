@@ -150,3 +150,99 @@ test('Brief status never borrows a familiar color, and pass stays neutral with a
   assert.match(css, /\.bp-step\.is-met dd:first-of-type::before \{ content: '\\2713/);
   assert.match(css, /\.is-pass \.bp-v::before/);
 });
+
+test('a rounded tie explains the weighted shortfall without hiding the exact gate result', () => {
+  const {policy, record} = fixture.cases['brief-rubric-pass'];
+  const rubric = {scale: {min: 0, max: 1}, minScore: 1, aggregation: 'weighted-mean/1',
+    criteria: ['clarity', 'accuracy'].map((id, i) => ({id, label: id, weight: i ? 1 : 1e17, anchors: {0: 'Low', 1: 'High'}}))};
+  const input = {...fixture.policies[policy], rubric};
+  const grade = accuracy => {
+    const evaluations = [{...record.evaluations[0], scores: {clarity: 1, accuracy}}];
+    const result = B.evaluate(input, {...record, evaluations}, Date.parse(fixture.asOf));
+    return words(V.render(doc, {policy: input, result, origin: 'synthetic'}));
+  };
+  assert.match(grade(0), /The unrounded score is below the minimum/);
+  assert.doesNotMatch(grade(1), /below the minimum/);
+});
+
+test('unreadable provenance stays visible as missing information without coercion', () => {
+  const {policy, record} = fixture.cases['brief-rubric-pass'];
+  const invalid = {toString: null};
+  const evaluations = [{id: 'bad-ref', policyRevision: invalid, candidate: {digest: invalid, attempt: invalid},
+    evaluator: {id: invalid, method: invalid}, evidence: [{id: invalid, digest: invalid}]}];
+  const attempts = [{id: invalid, state: 'constructor', effects: 'unresolved'}];
+  const input = fixture.policies[policy];
+  const result = B.evaluate(input, {...record, attempts, evaluations}, Date.parse(fixture.asOf));
+  const panel = words(V.render(doc, {policy: input, result, origin: 'synthetic'}));
+  assert.match(panel, /bad-ref · not counted/);
+  assert.match(panel, /Evidence \? \/ \?/);
+  assert.doesNotMatch(panel, /function Object|\[object Object\]/);
+});
+
+test('finite rubric bounds and nonzero scores survive display rounding', () => {
+  const {policy, record} = fixture.cases['brief-rubric-pass'];
+  for (const [score, minScore, max] of [[1e307, 2e307, 3e307], [1e-7, 2e-7, 3e-7]]) {
+    const rubric = {scale: {min: 0, max}, minScore, aggregation: 'weighted-mean/1',
+      criteria: [{id: 'accuracy', label: 'Accuracy', weight: 1, anchors: {0: 'Low', [max]: 'High'}}]};
+    const input = {...fixture.policies[policy], rubric};
+    const evaluations = [{...record.evaluations[0], scores: {accuracy: score}}];
+    const result = B.evaluate(input, {...record, evaluations}, Date.parse(fixture.asOf));
+    const panel = words(V.render(doc, {policy: input, result, origin: 'synthetic'}));
+    assert.ok(panel.includes('Score ' + score + ' of ' + max + ' · minimum ' + minScore), panel);
+  }
+});
+
+test('the policy panel separates synthetic measurements from mission gates and shows correction history', () => {
+  const brief = P.fromBriefCases(fixture, 'brief-outcome-refund', B).brief;
+  const fixturePanel = V.render(doc, {...brief, origin:'synthetic'});
+  assert.match(words(fixturePanel), /Synthetic comparison Below target in fixture/);
+  assert.match(words(fixturePanel), /Superseded · batch-1 50000 USD cents.*Selected · batch-2 49500 USD cents/);
+  assert.match(words(fixturePanel), /Correction requires review/);
+  assert.match(words(fixturePanel), /Quality qualification Unknown.*Accepted completion Not recorded/);
+  const simulation = V.render(doc, {...brief, origin:'simulation'});
+  assert.doesNotMatch(words(simulation), /Synthetic comparison|batch-1|batch-2/);
+  const policy = B.fromBrief({success:{...B.draftSuccess(), examples:7}});
+  const panel = V.render(doc, {policy, origin:'simulation', result:B.evaluate(policy, {}, null)});
+  assert.match(words(panel), /At least 7 verified examples Unknown/);
+  assert.match(words(panel), /No verified observation for this revision/);
+});
+
+test('a sample meeting its target cannot mask a failed required review', () => {
+  const f = structuredClone(fixture), id = 'brief-outcome-met';
+  const {record, policy} = f.cases[id];
+  const p = f.policies[policy];
+  p.required = [{id:'hard', label:'Review'}];
+  record.evaluations = [{id:'review', evaluator:{id:'fixture',method:'manual'}, evidence:[{id:'proof',digest:'demo'}],
+    policyRevision:p.revision, candidate:record.candidate, conditions:{hard:'fail'}}];
+  const brief = P.fromBriefCases(f, id, B).brief;
+  const panel = words(V.render(doc, {...brief, origin:'synthetic'}));
+  assert.equal(brief.result.eligible, false);
+  assert.match(panel, /Stop and escalate.*Quality qualification Not met.*Accepted completion Not recorded/);
+  assert.match(panel, /Synthetic comparison Met in fixture.*Mission qualification remains unmet\./);
+  assert.doesNotMatch(panel, /Mission qualification remains unknown/);
+  const original = P.fromBriefCases(fixture, id, B).brief;
+  assert.match(words(V.render(doc, {...original, origin:'synthetic'})), /Mission qualification remains unknown\./);
+});
+
+test('a retained report needs a string receipt digest and labels one day correctly', async () => {
+  const render = async receiptDigest => {
+    const document = {createElement: tag => Object.assign(element(tag), {
+      isConnected:true,
+      addEventListener(event, fn) { this[event] = fn; },
+      replaceChildren(...children) { this.textContent = ''; this.append(...children); }
+    })};
+    const card = V.retentionEvidence(document, 'a', () => ({
+      attemptId:'a', verdict:'verified', reportSource:'mission-report', receiptDigest,
+      report:'Required retention: 1 days\nConfigured retention: 0 days\nRetention shortfall: 1 days'
+    }));
+    const details = card.children.find(node => node.tagName === 'DETAILS');
+    details.open = true;
+    await details.toggle();
+    return words(card);
+  };
+  const digest = 'sha256:' + '0'.repeat(64);
+  for (const invalid of [[digest], {toString:null}]) {
+    assert.match(await render(invalid), /Retention shortfall unknown.*Verification unavailable/);
+  }
+  assert.match(await render(digest), /1 day required · 0 configured · 1 day short/);
+});

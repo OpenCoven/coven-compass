@@ -32,10 +32,10 @@
  */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var api = factory(typeof module === 'object' && module.exports ? require('./brief-outcome.js') : root.CovenBriefOutcome);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.CovenProjection = api;
-}(typeof window !== 'undefined' ? window : null, function () {
+}(typeof window !== 'undefined' ? window : null, function (outcomes) {
   'use strict';
 
   var SCHEMA = 'coven-compass.projection/1';
@@ -251,29 +251,47 @@
    * evaluates the same way. It carries no Projects and is never authoritative.
    */
   function fromBriefCases(fixture, scenario, model) {
-    if (!model || typeof model.evaluate !== 'function' || typeof model.summarize !== 'function') {
+    if (!model || typeof model.evaluate !== 'function' || typeof model.summarize !== 'function' || typeof model.snapshot !== 'function') {
       return unavailable('fixture', BRIEF_LABEL, 'policy_model_missing');
     }
     if (!isRecord(fixture) || fixture.synthetic !== true || !isRecord(fixture.cases) || !isRecord(fixture.policies)) {
       return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'Brief cases must be marked synthetic and have cases and policies.');
     }
-    if (!hasOwn(fixture.cases, scenario)) {
+    if (typeof scenario !== 'string' || !hasOwn(fixture.cases, scenario)) {
       return unavailable('fixture', BRIEF_LABEL, 'unknown_scenario', 'Known Brief cases: ' + Object.keys(fixture.cases).join(', ') + '.');
     }
     var asOf = typeof fixture.asOf === 'string' ? Date.parse(fixture.asOf) : NaN;
     if (!validTime(asOf)) return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'asOf must be an ISO date and time.');
     var c = fixture.cases[scenario];
-    if (!isRecord(c) || typeof c.title !== 'string' || !hasOwn(fixture.policies, c.policy) || !isRecord(c.record)) {
+    if (!isRecord(c) || typeof c.title !== 'string' || typeof c.policy !== 'string' || !hasOwn(fixture.policies, c.policy) || !isRecord(c.record)) {
       return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'Each case needs a title, a known policy, and a record.');
     }
-    var policy = fixture.policies[c.policy];
+    // The example's producer revision distinguishes it from an owner-local receipt.
+    if (c.retentionExample !== undefined && (!isRecord(c.retentionExample) ||
+        typeof c.retentionExample.sourceRevision !== 'string' || !c.retentionExample.sourceRevision.trim() ||
+        typeof c.record.candidate?.attempt !== 'string' || !c.record.candidate.attempt.trim())) {
+      return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'Retention examples need a producer revision and an attempt.');
+    }
+    var policy = model.snapshot(fixture.policies[c.policy]);
+    var record = model.snapshot(c.record);
+    // Only explicitly synthetic cases can compare observations. Never pass the
+    // comparison to the mission eligibility model or to the retained reader.
+    var comparison = null;
+    if (hasOwn(record, 'observationIds')) {
+      if (!outcomes) return unavailable('fixture', BRIEF_LABEL, 'policy_model_missing');
+      if (new Date(asOf).toISOString().replace('.000Z', 'Z') !== fixture.asOf) {
+        return unavailable('fixture', BRIEF_LABEL, 'brief_invalid', 'Outcome cases need a UTC timestamp in ISO format.');
+      }
+      comparison = outcomes.compareFixture(policy, record, fixture.observations, asOf);
+    }
     var p = base('fixture', BRIEF_LABEL);
     p.availability = {state: 'synthetic', reason: null, message: 'Synthetic Brief policy case, evaluated as of ' + fixture.asOf
       + '. This is not Coven data, and nothing here is authoritative.'};
     p.complete = true;
-    p.brief = {scenario: scenario, title: c.title, mission: typeof c.mission === 'string' ? c.mission : null,
+    p.brief = Object.freeze({scenario: scenario, title: c.title, mission: typeof c.mission === 'string' ? c.mission : null,
       summary: typeof c.summary === 'string' ? c.summary : '', policy: policy, policySummary: model.summarize(policy),
-      retentionExample: c.retentionExample, record: c.record, result: model.evaluate(policy, c.record, asOf), cases: Object.keys(fixture.cases)};
+      comparison: model.snapshot(comparison), retentionExample: model.snapshot(c.retentionExample), record: record,
+      result: model.snapshot(model.evaluate(policy, record, asOf)), cases: Object.keys(fixture.cases)});
     return p;
   }
 
@@ -435,7 +453,7 @@
       element(doc, 'p', {text: (brief.mission ? brief.mission + '. ' : '') + brief.summary}),
     ]));
     if (view && typeof view.render === 'function') {
-      slot.appendChild(view.render(doc, {policy: brief.policy, result: brief.result, summary: brief.policySummary, origin: 'synthetic',
+      slot.appendChild(view.render(doc, {policy: brief.policy, result: brief.result, comparison: brief.comparison, summary: brief.policySummary, origin: 'synthetic',
         note: 'Every id and digest in this case is a placeholder. It came from a synthetic fixture, not from Psyche or Coven.'}));
     } else {
       slot.appendChild(element(doc, 'p', {role: 'alert', text: 'The Brief policy view (brief-policy-view.js) did not load, so this case cannot be shown.'}));

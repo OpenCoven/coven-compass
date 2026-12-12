@@ -77,6 +77,40 @@ try {
         console.log(engine, width, name, 'created, edited and reloaded');
       } finally { await page.close(); }
     }
+    // A stored template can predate the current success policy. Never silently discard its criteria.
+    const recovery = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce', hasTouch: width < 500});
+    try {
+      const errors = [];
+      recovery.on('pageerror', error => errors.push(error.message));
+      await recovery.addInitScript(() => localStorage.setItem('coven-compass-templates', JSON.stringify([
+        {name: 'Unreadable criteria', brief: {deliver: [{kind: 'report'}], success: {maxAttempts: 0}}}
+      ])));
+      await recovery.goto(new URL('#/project/psyche-build', url).href);
+      const loc = selector => recovery.locator(selector);
+      await loc(width < 500 ? '#atlasMobileMissions' : '#atlasMissions').click();
+      await loc('#atlasMissionCreate').click();
+      await loc('#nmName').fill('Recover my draft');
+      await loc('#nmCustomize').click();
+      await loc('#nmBrief details[data-k="tpl"] > summary').click();
+      await recovery.getByRole('tab', {name: 'Saved briefs'}).click();
+      await recovery.getByRole('button', {name: 'Unreadable criteria', exact: true}).click();
+      assert.ok(await loc('#raise').isDisabled());
+      await recovery.keyboard.press('Escape');
+      await loc('#missionEditor').waitFor({state: 'detached'});
+      assert.ok(await loc('#nmCriteriaIssues').isHidden());
+      await loc('#nmCustomize').click();
+      assert.ok(await loc('#raise').isDisabled());
+      await loc('#nmCriteriaIssues').click();
+      assert.ok(await loc('#nmSuccessErrors').evaluate(node => node === document.activeElement));
+      await loc('[data-id="bp-remove"]').click();
+      assert.ok(await loc('[data-id="bp-add"]').evaluate(node => node === document.activeElement));
+      await recovery.keyboard.press('Enter');
+      await loc('[data-id="bp-c-review"]').waitFor({state: 'attached'});
+      assert.equal(await loc('#nmName').inputValue(), 'Recover my draft');
+      assert.ok(await loc('#raise').isEnabled());
+      assert.deepEqual(errors, []);
+      console.log(engine, width, 'invalid saved criteria blocked and recovered without losing the draft');
+    } finally { await recovery.close(); }
   }
   const page = await browser.newPage({viewport: {width: 1440, height: 900}});
   await page.goto(new URL('#/project/psyche-build', url).href);

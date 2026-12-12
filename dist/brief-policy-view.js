@@ -9,10 +9,10 @@
  * otherwise. All text is set with textContent; nothing from a fixture is parsed as HTML.
  */
 (function (root, factory) {
-  var api = factory();
+  var api = factory(typeof module === 'object' && module.exports ? require('./brief-outcome.js') : root.CovenBriefOutcome);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.CovenBriefPolicyView = api;
-}(typeof window !== 'undefined' ? window : null, function () {
+}(typeof window !== 'undefined' ? window : null, function (outcomes) {
 'use strict';
 
 const STATE_TEXT = {pass: 'Pass', fail: 'Fail', unknown: 'Unknown'};
@@ -21,7 +21,10 @@ const EXECUTION_TEXT = {'no-attempts': 'No attempt records', completed: 'Complet
   running: 'Running', unknown: 'Unknown'};
 const fmt = (k, v) => v === null || v === undefined ? 'unknown' : k === 'usd' ? '$' + (v % 1 ? v.toFixed(2) : v) : k === 'minutes' ? v + ' min' : v.toLocaleString('en-US');
 const LIMIT_LABEL = {usd: 'Cost', minutes: 'Time', tokens: 'Tokens'};
-const round = v => String(Math.round(v * 100) / 100);
+const round = v => {
+  const rounded = Math.round(v * 100) / 100;
+  return String(Number.isFinite(rounded) && rounded !== 0 ? rounded : v);
+};
 
 function render(doc, input) {
   const o = input || {}, r = o.result, policy = o.policy, synthetic = o.origin === 'synthetic';
@@ -63,7 +66,7 @@ function render(doc, input) {
   };
   step('Proposal', r.policyRevision ? 'Policy ' + r.policyRevision : 'No valid policy',
     synthetic ? 'A synthetic revision, not owner-approved.' : 'Derived from this Brief in the browser. Not a Psyche policy revision.');
-  step('Execution', EXECUTION_TEXT[r.execution.state] || r.execution.state,
+  step('Execution', Object.prototype.hasOwnProperty.call(EXECUTION_TEXT, r.execution.state) ? EXECUTION_TEXT[r.execution.state] : r.execution.state,
     r.execution.attempts ? 'Latest of ' + r.execution.attempts + (r.execution.attempts === 1 ? ' attempt' : ' attempts') + '.' : synthetic ? null : 'The simulation records no attempts.');
   step('Quality qualification', QUALIFICATION_TEXT[r.qualification], r.eligible ? 'Eligible for acceptance. Not accepted.' : null, r.qualification);
   step('Accepted completion', 'Not recorded', r.acceptance.text.replace(/^Not recorded\.\s*/, ''), 'not-recorded');
@@ -105,6 +108,9 @@ function render(doc, input) {
   if (rb.state === 'absent') rub.appendChild(el('p', 'bp-note', 'None set. An absent rubric adds no requirement.'));
   else {
     row(rub, 'Score', (rb.score === null ? 'unknown' : round(rb.score)) + ' of ' + round(rb.scale.max) + ' · minimum ' + round(rb.minScore), rb.state);
+    if (rb.belowMinimum && round(rb.score) === round(rb.minScore)) {
+      rub.appendChild(el('p', 'bp-note', 'The unrounded score is below the minimum.'));
+    }
     const pc = policy && policy.rubric ? policy.rubric.criteria : [];
     rb.criteria.forEach(c => {
       const d = row(rub, c.label, c.score === null ? 'unknown' : String(c.score), c.belowFloor ? 'fail' : c.score === null ? 'unknown' : '');
@@ -148,16 +154,42 @@ function render(doc, input) {
     row(lim, 'When a limit runs out', r.onExhausted === 'stop' ? 'Stop' : 'Stop and escalate');
   }
 
-  // 4. Outcome targets: not part of this slice
+  // 4. A sample comparison never changes the policy's qualification.
   const tg = section(body, 'Outcome targets', r.targets.state === 'absent' ? 'not set' : STATE_TEXT.unknown);
-  tg.appendChild(el('p', 'bp-note', r.targets.state === 'absent'
-    ? 'Not part of this slice. Evidence-backed targets are proposed in #37.'
-    : r.targets.count + ' configured, but this slice can\'t evaluate them (#37). They stay unknown.'));
+  const example = synthetic && o.comparison;
+  if (example) {
+    const labels = {met:'Met in fixture', below:'Below target in fixture', pending:'Pending', unknown:'Unknown'};
+    const status = row(tg, 'Synthetic comparison', labels[example.state]);
+    status.dataset.comparison = example.state;
+    const qualification = r.qualification === 'not-met' ? 'unmet' : r.qualification === 'met' ? 'met' : 'unknown';
+    tg.appendChild(el('p', 'bp-note', example.reason + ' Mission qualification remains ' + qualification + '.'));
+    if (example.history) {
+      row(tg, 'Target', example.rule);
+      row(tg, 'Source and scope', example.source);
+      row(tg, 'Candidate and attempt', example.candidate);
+      for (const [index, item] of example.history.entries()) {
+        const previous = index < example.history.length - 1;
+        const reading = row(tg, (previous ? 'Superseded' : 'Selected') + ' · ' + item.revision,
+          item.value || labels[item.state]);
+        reading.appendChild(el('span', 'bp-fine', item.observedAt + ' · ' + item.evidence + ' · ' + item.digest));
+      }
+      if (example.history.length > 1) tg.appendChild(el('p', 'bp-note',
+        'Correction requires review. The original evidence is unchanged. No mission was reopened.'));
+    }
+  } else if (r.targets.state === 'absent') {
+    tg.appendChild(el('p', 'bp-note', 'Evidence-backed targets are proposed in #37.'));
+  } else {
+    for (const target of policy?.targets || []) {
+      if (target?.label) row(tg, target.label, 'Unknown');
+    }
+    tg.appendChild(el('p', 'bp-note', 'No verified observation for this revision. Editing the target requires new evidence. Waiting uses no attempt.'));
+  }
 
   // Provenance: every evaluation stays listed, with why it does or doesn't count.
   if (r.evaluations.length) {
     const ev = doc.createElement('details'); ev.className = 'bp-evals';
     const sm = el('summary', null, 'Evaluations (' + r.evaluations.length + ')'); ev.appendChild(sm);
+    const reference = value => typeof value === 'string' && value.trim() ? value : '?';
     r.evaluations.forEach(e => {
       const d = el('div', 'bp-eval is-' + e.status);
       d.append(el('b', null, e.id + ' · ' + (e.status === 'current' ? 'counted' : 'not counted: ' + e.why)));
@@ -167,11 +199,11 @@ function render(doc, input) {
         pair.append(el('dt', null, name), el('dd', null, value));
         facts.appendChild(pair);
       };
-      if (e.policyRevision) fact('Policy', e.policyRevision);
-      if (e.evaluator) fact('Evaluator', (e.evaluator.id || '?') + (e.evaluator.method ? ' (' + e.evaluator.method + ')' : ''));
-      if (e.candidate) fact('Candidate', e.candidate.digest + ' / ' + e.candidate.attempt);
+      if (e.policyRevision) fact('Policy', reference(e.policyRevision));
+      if (e.evaluator) fact('Evaluator', reference(e.evaluator.id) + (e.evaluator.method ? ' (' + reference(e.evaluator.method) + ')' : ''));
+      if (e.candidate) fact('Candidate', reference(e.candidate.digest) + ' / ' + reference(e.candidate.attempt));
       const citations = e.evidence.filter(Boolean);
-      if (citations.length) citations.forEach(x => fact('Evidence', [x.id, x.digest].filter(Boolean).join(' / ')));
+      if (citations.length) citations.forEach(x => fact('Evidence', [x.id, x.digest].map(reference).join(' / ')));
       else fact('Evidence', 'No evidence cited');
       d.appendChild(facts);
       ev.appendChild(d);
@@ -191,15 +223,8 @@ function render(doc, input) {
   return box;
 }
 
-// Only the reviewed three-line retention report has a known unit and calculation.
 function retentionShortfall(report) {
-  if (typeof report !== 'string') return null;
-  const match = /^Required retention: (\d+) days\r?\nConfigured retention: (\d+) days\r?\nRetention shortfall: (\d+) days$/.exec(report.trim());
-  if (!match) return null;
-  const [required, configured, shortfall] = match.slice(1).map(Number);
-  if (![required, configured, shortfall].every(Number.isSafeInteger) ||
-      shortfall !== Math.max(0, required - configured)) return null;
-  return {required, configured, shortfall};
+  return outcomes ? outcomes.retentionShortfall(report) : null;
 }
 
 function retentionEvidence(doc, attempt, read, sourceRevision) {
@@ -230,16 +255,18 @@ function retentionEvidence(doc, attempt, read, sourceRevision) {
     try { record = await read(); } catch { /* Keep unavailable reads unknown. */ }
     if (request !== generation || !detail.open || !card.isConnected) return;
     const verified = record?.attemptId === attempt && record.verdict === 'verified' &&
-      /^sha256:[0-9a-f]{64}$/.test(record.receiptDigest);
+      typeof record.receiptDigest === 'string' && /^sha256:[0-9a-f]{64}$/.test(record.receiptDigest);
     const observed = verified && record.reportSource === 'mission-report' ? retentionShortfall(record.report) : null;
     const observation = doc.createElement('p');
+    const days = n => n + (n === 1 ? ' day' : ' days');
     observation.textContent = observed
-      ? observed.required + ' days required · ' + observed.configured + ' configured · ' + observed.shortfall + ' days short'
+      ? days(observed.required) + ' required · ' + observed.configured + ' configured · ' + days(observed.shortfall) + ' short'
       : 'Retention shortfall unknown. A matching receipt-bound retention report is missing or unreadable.';
     const facts = doc.createElement('dl');
     for (const [key, value] of [
       ['Attempt', attempt], [sourceRevision ? 'Fixture receipt' : 'Execution receipt', verified ? record.receiptDigest : 'Verification unavailable'],
       ['Observation source', observed ? 'Coven mission report · days' : 'Not established'],
+      ['Target qualification', 'Unknown until the owner establishes finality and correction rules'],
       ['Producer revision', sourceRevision || 'Not supplied by this reader'],
       ['Quality evaluation', 'Psyche evaluation for this candidate and policy revision not supplied'],
       ['Retry permission', 'Coven retry authorization not supplied'],

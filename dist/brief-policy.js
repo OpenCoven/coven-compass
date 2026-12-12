@@ -41,37 +41,79 @@ const ACTION_LABELS = Object.freeze({
 const REASONS = Object.freeze({
   'invalid-policy': 'The success policy is incomplete or malformed, so nothing can be judged against it.',
   cancelled: 'The mission was cancelled. Nothing more is attempted.',
-  'unresolved-prior-effects': 'An earlier attempt has external effects nobody has resolved. No new attempt starts until they are.',
-  'authorization-needs-resolution': 'Authorization was denied, expired, revoked or is uncertain. Someone must resolve it; it is never retried automatically.',
+  'attempt-history-unknown': 'The attempt history is incomplete or ambiguous. Check the candidate and its latest attempt before proceeding.',
+  'execution-unsettled': 'Check the execution record. A grade cannot finish an attempt or turn a failed run into a completed one.',
+  'unresolved-prior-effects': 'An attempt still needs confirmation that its effects are settled. Resolve them before proceeding.',
+  'authorization-needs-resolution': 'Authorization was denied, expired, revoked, withdrawn or is uncertain. Resolve it before proceeding. It is never retried automatically.',
   'hard-failure': 'A required condition failed, and the policy doesn\'t allow a revision for it.',
   'limits-exhausted': 'A quality gate failed, but the attempt, cost, time or deadline limits are used up.',
   'no-attempt-limit': 'A quality gate failed, but no attempt limit is set, so a bounded revision can\'t be requested.',
   'usage-unknown': 'A quality gate failed, but the attempts so far don\'t report their full cost or time, so staying within the limits can\'t be shown.',
   'remediable-failure': 'A quality gate failed and the limits allow another attempt.',
   'deadline-passed': 'The deadline passed before the conditions were shown to be met.',
+  'deadline-unknown': 'The time of evaluation is missing. A revision needs evidence that the deadline has not passed.',
+  'rubric-unknown': 'The rubric grades disagree or the combined score is invalid. Check the evaluation evidence.',
   'evidence-missing': 'Some conditions have no current, evidence-backed evaluation yet. Unknown never counts as met.',
   'no-gates': 'The policy names no required condition, rubric or target, so there is nothing to show it met. It never counts as met.',
   'outcome-targets-not-supported': 'The policy names outcome targets, which this slice can\'t evaluate (#37), so they stay unknown.',
   eligible: 'Every configured gate is met by current evidence. Acceptance is still a separate, authorized step.',
 });
-const AUTH_STOPS = new Set(['denied', 'expired', 'revoked', 'uncertain']);
+const KNOWN_AUTH_STATES = new Set(['granted', 'approved', 'pending']);
 const RESOURCES = ['usd', 'minutes', 'tokens'];
 const ACCEPTANCE = Object.freeze({state: 'not-recorded',
   text: 'Not recorded. Only an authorized Coven transition can record acceptance, and Compass has none.'});
 
-// Versioned rules for turning criterion scores into one rubric score. Unknown rules fail closed.
-const AGGREGATIONS = Object.freeze({
-  'weighted-mean/1': (criteria, scores) => {
-    let sum = 0, weight = 0;
-    criteria.forEach(c => { sum += c.weight * scores[c.id]; weight += c.weight; });
-    return sum / weight;
-  },
-});
+// Align the decimal values represented by JSON numbers, including exponent
+// notation. All returned integers use the same power of ten.
+function decimalUnits(values) {
+  const parts = values.map(value => {
+    const [digits, exponent = '0'] = String(value).split('e');
+    const [whole, fraction = ''] = digits.split('.');
+    return {units: BigInt(whole + fraction), power: Number(exponent) - fraction.length};
+  });
+  const power = parts.reduce((min, p) => Math.min(min, p.power), 0);
+  return {power, units: parts.map(p => p.units * 10n ** BigInt(p.power - power))};
+}
+
+function weightedMean(criteria, scores, minimum) {
+  if (!criteria.length) return null;
+  for (const c of criteria) {
+    const score = scores[c.id];
+    if (!positive(c.weight) || !finite(score)) return null;
+    // Preserve the proposal's overflow and subnormal product guards.
+    const product = c.weight * score;
+    if (!finite(product) || (score !== 0 && Math.abs(product) < 2 ** -1022)) return null;
+  }
+  const weights = decimalUnits(criteria.map(c => c.weight));
+  const grades = decimalUnits([minimum, ...criteria.map(c => scores[c.id])]);
+  const weight = weights.units.reduce((total, w) => total + w, 0n);
+  const sum = weights.units.reduce((total, w, i) => total + w * grades.units[i + 1], 0n);
+  if (!finite(Number(weight + 'e' + weights.power)) || !finite(Number(sum + 'e' + (weights.power + grades.power)))) return null;
+  const belowMinimum = sum < grades.units[0] * weight;
+  // Division is for display only. Keep at least 18 significant digits even
+  // for a numerator of one, without converting large integers to Infinity.
+  const places = weight.toString().length + 18;
+  const score = Number((sum * 10n ** BigInt(places) / weight) + 'e' + (grades.power - places));
+  return {score, belowMinimum};
+}
+
+// Preserve the public two-argument numeric aggregation API.
+const RULES = Object.freeze({'weighted-mean/1': weightedMean});
+const AGGREGATIONS = Object.freeze(Object.fromEntries(Object.entries(RULES).map(([name, rule]) =>
+  [name, (criteria, scores) => rule(criteria, scores, 0)?.score ?? null])));
 
 const isRecord = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const finite = v => typeof v === 'number' && Number.isFinite(v);
 const positive = v => finite(v) && v > 0;
 const text = v => typeof v === 'string' && v.trim().length > 0;
+
+function validDeadline(value) {
+  if (!text(value) || !Number.isFinite(Date.parse(value))) return false;
+  // Date.parse rolls February 30 into March. Check the calendar day before
+  // applying the offset so a legitimate UTC date change remains valid.
+  const match = /^(\d{4}-\d\d-\d\d)T(?:[01]\d|2[0-3]):\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.exec(value);
+  return !!match && new Date(match[1] + 'T00:00:00Z').toISOString().slice(0, 10) === match[1];
+}
 
 // Canonical JSON (sorted keys) and a short FNV-1a digest. The digest only labels a policy derived
 // in the browser; it is not a Psyche policy revision and not a security property.
@@ -88,6 +130,15 @@ function shortDigest(value) {
 }
 const contentOf = p => ({required: p.required, rubric: p.rubric, limits: p.limits, onExhausted: p.onExhausted, targets: p.targets});
 const derivedRevision = p => 'sim-' + shortDigest(contentOf(p));
+
+// A caller can edit a draft after normalization. Its nested target fields must
+// never change a past revision or be frozen in the caller's own draft.
+function snapshot(value) {
+  if (Array.isArray(value)) return Object.freeze(value.map(snapshot));
+  if (isRecord(value)) return Object.freeze(Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, snapshot(item)])));
+  return value;
+}
 
 /** Validates and normalizes a policy. Fails closed: anything malformed is an error, never a default. */
 function normalizePolicy(input) {
@@ -108,9 +159,10 @@ function normalizePolicy(input) {
     if (!isRecord(rb)) fail('rubric must be an object or null.');
     else {
       const sc = rb.scale;
-      if (!isRecord(sc) || !finite(sc.min) || !finite(sc.max) || !(sc.max > sc.min)) fail('The rubric needs a numeric scale with max above min.');
-      if (!Object.prototype.hasOwnProperty.call(AGGREGATIONS, rb.aggregation)) fail('Unknown aggregation rule ' + JSON.stringify(rb.aggregation) + '.');
-      const inScale = v => isRecord(sc) && finite(v) && v >= sc.min && v <= sc.max;
+      const validScale = isRecord(sc) && finite(sc.min) && finite(sc.max) && sc.max > sc.min;
+      if (!validScale) fail('The rubric needs a numeric scale with max above min.');
+      if (!text(rb.aggregation) || !Object.prototype.hasOwnProperty.call(AGGREGATIONS, rb.aggregation)) fail('Unknown aggregation rule ' + JSON.stringify(rb.aggregation) + '.');
+      const inScale = v => validScale && finite(v) && v >= sc.min && v <= sc.max;
       if (!inScale(rb.minScore)) fail('The rubric minimum score must lie on its scale.');
       const criteria = Array.isArray(rb.criteria) && rb.criteria.length ? rb.criteria : (fail('The rubric needs at least one criterion.'), []);
       const cids = new Set();
@@ -121,7 +173,7 @@ function normalizePolicy(input) {
         if (!positive(c.weight)) fail('Criterion ' + c.id + ' needs a positive weight.');
         if (c.floor !== undefined && c.floor !== null && !inScale(c.floor)) fail('Criterion ' + c.id + ' has a floor off its scale.');
         // Anchored: each end of the scale says in words what that score means.
-        if (!isRecord(c.anchors) || !isRecord(sc) || !text(c.anchors[String(sc.min)]) || !text(c.anchors[String(sc.max)])) {
+        if (!isRecord(c.anchors) || !validScale || !text(c.anchors[String(sc.min)]) || !text(c.anchors[String(sc.max)])) {
           fail('Criterion ' + c.id + ' needs anchors for both ends of the scale.');
         }
       });
@@ -146,7 +198,7 @@ function normalizePolicy(input) {
       else limits.resources[k] = res[k];
     });
     if (lim.deadline !== undefined && lim.deadline !== null) {
-      if (!text(lim.deadline) || !Number.isFinite(Date.parse(lim.deadline))) fail('deadline must be an ISO date and time.');
+      if (!validDeadline(lim.deadline)) fail('deadline must be a valid ISO date and time with a timezone.');
       else limits.deadline = lim.deadline;
     }
   }
@@ -155,8 +207,8 @@ function normalizePolicy(input) {
   const targets = input.targets === undefined ? [] : input.targets;
   if (!Array.isArray(targets)) fail('targets must be a list.');
   if (errors.length) return {ok: false, errors};
-  return {ok: true, policy: {revision: input.revision, required: required.map(r => ({id: r.id, label: r.label, remediable: r.remediable === true})),
-    rubric, limits, onExhausted, targets: targets.slice()}};
+  return {ok: true, policy: Object.freeze({revision: input.revision, required: required.map(r => ({id: r.id, label: r.label, remediable: r.remediable === true})),
+    rubric, limits, onExhausted, targets: snapshot(targets)})};
 }
 
 /**
@@ -174,14 +226,14 @@ function revise(policy, patch, revision) {
   const changed = canonical(contentOf(shaped.policy)) !== canonical(contentOf(before.policy));
   const next = revision === undefined ? derivedRevision(shaped.policy) : revision;
   if (changed && next === before.policy.revision) return {ok: false, errors: ['Changed content needs a new policy revision.']};
-  shaped.policy.revision = changed ? next : before.policy.revision;
-  return normalizePolicy(shaped.policy);
+  return normalizePolicy({...shaped.policy, revision: changed ? next : before.policy.revision});
 }
 
 // Which evaluations may be counted, and why the others may not. Every evaluation is kept.
-function classify(policy, record) {
+function classify(policy, record, historyKnown) {
   const cand = isRecord(record.candidate) ? record.candidate : null;
-  return (Array.isArray(record.evaluations) ? record.evaluations : []).map((e, i) => {
+  const digests = new Map(), conflicts = new Set();
+  const classified = (Array.isArray(record.evaluations) ? record.evaluations : []).map((e, i) => {
     const id = isRecord(e) && text(e.id) ? e.id : 'evaluation-' + i;
     const out = (status, reason) => ({id, status, reason, evaluation: e});
     if (!isRecord(e)) return out('ignored', 'malformed');
@@ -189,18 +241,34 @@ function classify(policy, record) {
     if (!cand || !text(cand.digest) || !isRecord(e.candidate) || e.candidate.digest !== cand.digest) return out('stale', 'other-candidate');
     if (!text(cand.attempt) || !text(e.candidate.attempt)) return out('ignored', 'missing-attempt');
     if (e.candidate.attempt !== cand.attempt) return out('stale', 'other-attempt');
+    if (!historyKnown) return out('ignored', 'attempt-history-unknown');
+    if (!text(e.id)) return out('ignored', 'missing-evaluation-id');
     const ev = Array.isArray(e.evidence) ? e.evidence : [];
     if (!ev.length || !ev.every(x => isRecord(x) && text(x.id) && text(x.digest))) return out('ignored', 'no-evidence');
     if (!isRecord(e.evaluator) || !text(e.evaluator.id)) return out('ignored', 'no-evaluator');
+    for (const ref of ev) {
+      if (digests.has(ref.id) && digests.get(ref.id) !== ref.digest) conflicts.add(ref.id);
+      digests.set(ref.id, ref.digest);
+    }
     return out('current', null);
   });
+  for (const item of classified) {
+    if (item.status === 'current' && item.evaluation.evidence.some(ref => conflicts.has(ref.id))) {
+      item.status = 'ignored';
+      item.reason = 'conflicting-evidence';
+    }
+  }
+  return classified;
 }
 const EVALUATION_REASONS = Object.freeze({
   'policy-revision': 'graded against another policy revision',
   'other-candidate': 'graded a different candidate',
   'other-attempt': 'graded a different attempt',
   'missing-attempt': 'the candidate or evaluation has no attempt identifier',
+  'attempt-history-unknown': 'the candidate has no unambiguous current attempt',
+  'missing-evaluation-id': 'the evaluation has no identifier',
   'no-evidence': 'cites no sealed evidence',
+  'conflicting-evidence': 'the same evidence ID names different digests',
   'no-evaluator': 'names no evaluator',
   malformed: 'is malformed',
 });
@@ -218,7 +286,11 @@ function conditionStates(policy, current) {
 function rubricState(policy, current) {
   const rb = policy.rubric;
   if (!rb) return {state: 'absent', score: null, minScore: null, floorsFailed: [], by: null, criteria: []};
-  const scored = current.filter(c => isRecord(c.evaluation.scores)).pop();
+  // The proposal supplies no supersession order. A later array entry cannot
+  // silently replace an earlier grade for the same candidate and policy.
+  const grades = current.filter(c => isRecord(c.evaluation.scores));
+  const conflict = grades.some(g => rb.criteria.some(c => g.evaluation.scores[c.id] !== grades[0].evaluation.scores[c.id]));
+  const scored = conflict ? null : grades[0];
   const scores = scored ? scored.evaluation.scores : {};
   const criteria = rb.criteria.map(c => {
     const v = scores[c.id], valid = finite(v) && v >= rb.scale.min && v <= rb.scale.max;
@@ -226,53 +298,69 @@ function rubricState(policy, current) {
       belowFloor: valid && c.floor !== null && v < c.floor};
   });
   const base = {minScore: rb.minScore, scale: rb.scale, aggregation: rb.aggregation, by: scored ? scored.id : null, criteria};
-  if (!scored || criteria.some(c => c.score === null)) return Object.assign(base, {state: 'unknown', score: null, floorsFailed: []});
-  const score = AGGREGATIONS[rb.aggregation](rb.criteria, scores);
+  if (!scored || criteria.some(c => c.score === null)) return Object.assign(base, {state: 'unknown', score: null, floorsFailed: [], conflict});
+  const grade = RULES[rb.aggregation](rb.criteria, scores, rb.minScore);
+  if (!grade || !finite(grade.score)) return Object.assign(base, {state: 'unknown', score: null, floorsFailed: [], invalid: true});
   const floorsFailed = criteria.filter(c => c.belowFloor).map(c => c.id);
-  return Object.assign(base, {state: floorsFailed.length || score < rb.minScore ? 'fail' : 'pass', score, floorsFailed});
+  return Object.assign(base, {state: floorsFailed.length || grade.belowMinimum ? 'fail' : 'pass', score: grade.score, belowMinimum: grade.belowMinimum, floorsFailed});
+}
+
+// Compare the exact total before converting it to a number for display.
+function cumulativeUsage(amounts, max) {
+  if (!amounts.length) return {used: 0, exhausted: false};
+  const {power, units} = decimalUnits([max, ...amounts]);
+  const total = units.slice(1).reduce((sum, amount) => sum + amount, 0n);
+  const used = Number(total + 'e' + power);
+  return {used: finite(used) ? used : null, exhausted: total >= units[0]};
 }
 
 // Limits are cumulative over every recorded attempt. Nothing in a record can reset them.
-function limitState(policy, record, now, failedGate) {
-  const attempts = Array.isArray(record.attempts) ? record.attempts.filter(isRecord) : [];
+function limitState(policy, attempts, historyKnown, now, deciding) {
   const l = policy.limits, exhausted = [];
   const resources = Object.keys(l.resources).map(k => {
-    const known = attempts.every(a => finite(a[k]) && a[k] >= 0);
-    const used = known ? attempts.reduce((s, a) => s + a[k], 0) : null;
-    if (used !== null && used >= l.resources[k]) exhausted.push(k);
-    return {k, used, max: l.resources[k]};
+    const max = l.resources[k];
+    if (!historyKnown || !attempts.every(a => finite(a[k]) && a[k] >= 0)) return {k, used: null, max};
+    const usage = cumulativeUsage(attempts.map(a => a[k]), max);
+    if (usage.exhausted) exhausted.push(k);
+    return {k, used: usage.used, max};
   });
   if (l.maxAttempts !== null && attempts.length >= l.maxAttempts) exhausted.push('attempts');
   const deadlinePassed = l.deadline !== null && finite(now) && now >= Date.parse(l.deadline);
   if (deadlinePassed) exhausted.push('deadline');
   // An attempt with effects marked unresolved blocks a retry. So does any earlier attempt whose effects were
-  // never shown to be settled. Once a gate fails, the latest attempt must also settle before a revision.
-  const unresolved = attempts.filter((a, i) => a.effects === 'unresolved' || ((failedGate || i < attempts.length - 1) && a.effects !== 'settled'));
+  // never shown to be settled. The latest must settle before a revision or acceptance request.
+  const unresolved = attempts.filter((a, i) => a.effects === 'unresolved' || ((deciding || i < attempts.length - 1) && a.effects !== 'settled'));
   return {attempts: {used: attempts.length, max: l.maxAttempts}, resources, deadline: l.deadline, deadlinePassed, exhausted,
-    usageUnknown: resources.some(r => r.used === null), unresolved: unresolved.map(a => a.id || '?')};
+    usageUnknown: resources.some(r => r.used === null), unresolved: unresolved.map(a => text(a.id) ? a.id : '?')};
 }
 
 /** Eligibility and the next permitted action. Pure; `now` is a millisecond timestamp the caller supplies. */
 function evaluate(policyInput, recordInput, now) {
   const record = isRecord(recordInput) ? recordInput : {};
-  const attempts = Array.isArray(record.attempts) ? record.attempts.filter(isRecord) : [];
-  const execution = {state: attempts.length ? String(attempts[attempts.length - 1].state || 'unknown') : 'no-attempts', attempts: attempts.length};
+  // A broken row still occupies an attempt. Never silently discard it or
+  // infer zero usage when an evaluation points outside the supplied history.
+  const attempts = Array.isArray(record.attempts) ? Array.from(record.attempts, a => isRecord(a) ? a : {}) : [];
+  const historyKnown = attempts.every(a => text(a.id)) && new Set(attempts.map(a => a.id)).size === attempts.length
+    && (!text(record.candidate?.attempt) || attempts.at(-1)?.id === record.candidate.attempt);
+  const state = attempts.at(-1)?.state;
+  const execution = {state: !attempts.length ? 'no-attempts' : text(state) ? state : 'unknown', attempts: attempts.length};
   const n = normalizePolicy(policyInput);
   const result = (fields, action, reason) => Object.assign({profile: PROFILE, eligible: false, qualification: 'unknown',
     conditions: [], rubric: {state: 'absent', score: null, floorsFailed: [], criteria: []}, targets: {state: 'absent', count: 0},
     limits: null, evaluations: [], execution, acceptance: ACCEPTANCE}, fields,
-  {next: {action, reason, label: ACTION_LABELS[action], text: REASONS[reason]}});
+  {next: {action, reason, label: ['limits-exhausted', 'deadline-passed'].includes(reason) && fields.onExhausted === 'stop'
+    ? 'Stop' : ACTION_LABELS[action], text: REASONS[reason]}});
   if (!n.ok) return result({policyRevision: null, errors: n.errors}, 'stop-escalate', 'invalid-policy');
   const policy = n.policy;
-  const evaluations = classify(policy, record);
+  const evaluations = classify(policy, record, historyKnown);
   const current = evaluations.filter(e => e.status === 'current');
   const conditions = conditionStates(policy, current);
   const rubric = rubricState(policy, current);
   const targets = policy.targets.length ? {state: 'unknown', count: policy.targets.length} : {state: 'absent', count: 0};
   const failed = conditions.some(c => c.state === 'fail') || rubric.state === 'fail';
-  const limits = limitState(policy, record, now, failed);
   const unknown = conditions.some(c => c.state === 'unknown') || rubric.state === 'unknown' || targets.state === 'unknown';
   const qualification = failed ? 'not-met' : unknown ? 'unknown' : 'met';
+  const limits = limitState(policy, attempts, historyKnown, now, qualification !== 'unknown');
   const shown = evaluations.map(e => ({id: e.id, status: e.status, reason: e.reason, why: e.reason ? EVALUATION_REASONS[e.reason] : null,
     policyRevision: isRecord(e.evaluation) ? e.evaluation.policyRevision : null,
     evaluator: isRecord(e.evaluation) && isRecord(e.evaluation.evaluator) ? e.evaluation.evaluator : null,
@@ -280,21 +368,30 @@ function evaluate(policyInput, recordInput, now) {
     evidence: isRecord(e.evaluation) && Array.isArray(e.evaluation.evidence) ? e.evaluation.evidence.slice() : []}));
   const base = {policyRevision: policy.revision, qualification, conditions, rubric, targets, limits, evaluations: shown,
     onExhausted: policy.onExhausted, candidate: isRecord(record.candidate) ? record.candidate : null};
-  const auth = isRecord(record.authorization) ? record.authorization : null;
+  const auth = record.authorization;
   if (record.cancelled === true) return result(base, 'stop-escalate', 'cancelled');
+  if (!historyKnown) return result(base, 'stop-escalate', 'attempt-history-unknown');
   if (limits.unresolved.length) return result(base, 'stop-escalate', 'unresolved-prior-effects');
-  if (auth && AUTH_STOPS.has(auth.state)) return result(base, 'stop-escalate', 'authorization-needs-resolution');
+  if (auth != null && (!isRecord(auth) || !KNOWN_AUTH_STATES.has(auth.state) || !['attempt', 'acceptance'].includes(auth.for))) {
+    return result(base, 'stop-escalate', 'authorization-needs-resolution');
+  }
   // Fail closed: a policy with no gate at all is never "met" by default.
   if (!policy.required.length && !policy.rubric && !policy.targets.length) return result(Object.assign(base, {qualification: 'unknown'}), 'stop-escalate', 'no-gates');
+  const unfinished = attempts.some(a => a.state !== 'completed' && a.state !== 'failed');
+  if ((qualification !== 'unknown' && unfinished) || (qualification === 'met' && execution.state !== 'completed')) {
+    return result(base, 'stop-escalate', 'execution-unsettled');
+  }
   if (qualification === 'met') return result(Object.assign(base, {eligible: true}), 'request-authorized-acceptance', 'eligible');
   if (failed) {
     if (conditions.some(c => c.state === 'fail' && !c.remediable)) return result(base, 'stop-escalate', 'hard-failure');
     if (limits.exhausted.length) return result(base, 'stop-escalate', 'limits-exhausted');
+    if (limits.deadline && !finite(now)) return result(base, 'stop-escalate', 'deadline-unknown');
     if (policy.limits.maxAttempts === null) return result(base, 'stop-escalate', 'no-attempt-limit');
     if (limits.usageUnknown) return result(base, 'stop-escalate', 'usage-unknown');
     return result(base, 'request-bounded-revision', 'remediable-failure');
   }
   if (limits.deadlinePassed) return result(base, 'stop-escalate', 'deadline-passed');
+  if (rubric.conflict || rubric.invalid) return result(base, 'wait-for-evidence', 'rubric-unknown');
   const onlyTargets = targets.state === 'unknown' && conditions.every(c => c.state === 'pass') && rubric.state !== 'unknown';
   return result(base, 'wait-for-evidence', onlyTargets ? 'outcome-targets-not-supported' : 'evidence-missing');
 }
@@ -326,7 +423,7 @@ function normalizeSuccess(input) {
   const issues = [], fail = (message, field) => { issues.push({message, field}); };
   if (!isRecord(input)) return {ok: false, errors: ['The success criteria must be an object.']};
   const conditions = Array.isArray(input.conditions) ? input.conditions : (fail('Conditions must be a list.', 'conditions'), []);
-  conditions.forEach(k => { if (!Object.prototype.hasOwnProperty.call(SUCCESS_CONDITIONS, k)) fail('Unknown condition ' + JSON.stringify(k) + '.', 'conditions'); });
+  conditions.forEach(k => { if (!text(k) || !Object.prototype.hasOwnProperty.call(SUCCESS_CONDITIONS, k)) fail('Unknown condition ' + JSON.stringify(k) + '.', 'conditions'); });
   if (new Set(conditions).size !== conditions.length) fail('A condition is listed twice.', 'conditions');
   const custom = input.custom === undefined ? [] : input.custom;
   if (!Array.isArray(custom)) fail('Additional evidence must be a list.', 'custom');
@@ -343,7 +440,7 @@ function normalizeSuccess(input) {
       if (!whole(rb.minScore, 0, 100)) fail('The minimum weighted score must be a whole percentage from 0 to 100.', 'minScore');
       const rows = Array.isArray(rb.criteria) && rb.criteria.length ? rb.criteria : (fail('The rubric needs at least one criterion.', 'rubric'), []);
       rows.forEach(c => {
-        if (!isRecord(c) || !Object.prototype.hasOwnProperty.call(SUCCESS_CRITERIA, c.id)) return fail('Unknown rubric criterion.', 'rubric');
+        if (!isRecord(c) || !text(c.id) || !Object.prototype.hasOwnProperty.call(SUCCESS_CRITERIA, c.id)) return fail('Unknown rubric criterion.', 'rubric');
         const name = SUCCESS_CRITERIA[c.id].label;
         if (!whole(c.weight, 1, SUCCESS_BOUNDS.weight)) fail(name + ' needs a whole-number weight from 1 to ' + SUCCESS_BOUNDS.weight + '.', c.id + '.weight');
         if (!whole(c.floor, 0, 100)) fail(name + ' needs a floor from 0 to 100%.', c.id + '.floor');
@@ -373,6 +470,8 @@ function normalizeSuccess(input) {
  */
 function fromBrief(brief, labels) {
   if (!isRecord(brief)) return null;
+  if (brief.deliver !== undefined && (!Array.isArray(brief.deliver) || brief.deliver.some(a => !isRecord(a) || !text(a.kind)))) return null;
+  if (brief.atLeast !== undefined && (!isRecord(brief.atLeast) || !Object.values(brief.atLeast).every(finite))) return null;
   const L = labels || {};
   const deliverLabel = L.deliver || (a => a.kind), floorLabel = L.floor || ((k, v) => v + ' ' + k);
   const required = (Array.isArray(brief.deliver) ? brief.deliver : []).map(a => ({id: 'deliver:' + a.kind, label: 'Deliver ' + deliverLabel(a), remediable: true}))
@@ -418,7 +517,7 @@ function summaryClauses(policyInput) {
     + (p.limits.deadline ? ', before ' + p.limits.deadline : '') + '.');
   if (p.limits.maxAttempts === null) out.push('No attempt limit is set, so a failed gate can\'t lead to a revision.');
   out.push('When a limit runs out: ' + (p.onExhausted === 'stop' ? 'stop.' : 'stop and escalate.'));
-  out.push('Unknown evidence never counts as met. Meeting every gate makes the mission eligible; acceptance is a separate, authorized step.');
+  out.push('Unknown evidence never counts as met. The attempt must finish and its effects must be settled. Mission acceptance is a separate, authorized step.');
   return out;
 }
 
@@ -426,5 +525,5 @@ function summarize(policyInput) { return summaryClauses(policyInput).join(' '); 
 
 return Object.freeze({PROFILE, ACTIONS, ACTION_LABELS, REASONS, EVALUATION_REASONS, ACCEPTANCE, AGGREGATIONS,
   SUCCESS_CONDITIONS, SUCCESS_CRITERIA, SUCCESS_BOUNDS,
-  normalizePolicy, revise, evaluate, fromBrief, normalizeSuccess, draftSuccess, summaryClauses, summarize, canonical, shortDigest});
+  normalizePolicy, revise, evaluate, fromBrief, normalizeSuccess, draftSuccess, summaryClauses, summarize, canonical, shortDigest, snapshot});
 }));
