@@ -150,3 +150,18 @@ test('Brief status never borrows a familiar color, and pass stays neutral with a
   assert.match(css, /\.bp-step\.is-met dd:first-of-type::before \{ content: '\\2713/);
   assert.match(css, /\.is-pass \.bp-v::before/);
 });
+
+test('the policy panel separates synthetic measurements from mission gates and shows correction history', () => {
+  const brief = P.fromBriefCases(fixture, 'brief-outcome-refund', B).brief;
+  const fixturePanel = V.render(doc, {...brief, origin:'synthetic'});
+  assert.match(words(fixturePanel), /Synthetic comparison Below target in fixture/);
+  assert.match(words(fixturePanel), /Superseded · batch-1 50000 USD cents.*Selected · batch-2 49500 USD cents/);
+  assert.match(words(fixturePanel), /Correction requires review/);
+  assert.match(words(fixturePanel), /Quality qualification Unknown.*Accepted completion Not recorded/);
+  const simulation = V.render(doc, {...brief, origin:'simulation'});
+  assert.doesNotMatch(words(simulation), /Synthetic comparison|batch-1|batch-2/);
+  const policy = B.fromBrief({success:{...B.draftSuccess(), examples:7}});
+  const panel = V.render(doc, {policy, origin:'simulation', result:B.evaluate(policy, {}, null)});
+  assert.match(words(panel), /At least 7 verified examples Unknown/);
+  assert.match(words(panel), /No verified observation for this revision/);
+});

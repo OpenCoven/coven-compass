@@ -66,6 +66,28 @@ try {
       }
     }
     assert.deepEqual(methods, ['GET','GET','GET','GET']);
+    for (const [name, state, detail] of [
+      ['pending', 'pending', 'Waiting for the source to settle.'],
+      ['partial', 'unknown', 'unavailable or incomplete'],
+      ['stale', 'unknown', 'The observation is stale.'],
+      ['shortfall', 'below', '9 days short'],
+      ['correction', 'met', '0 days short'],
+      ['met', 'met', '50000 USD cents'],
+      ['refund', 'below', '49500 USD cents'],
+    ]) {
+      await page.goto(new URL('?source=fixture&scenario=brief-outcome-' + name, base).href);
+      const comparison = page.locator('[data-comparison]');
+      await comparison.waitFor();
+      assert.equal(await comparison.getAttribute('data-comparison'), state);
+      const content = await page.locator('.pv-brief .bp').innerText();
+      assert.ok(content.includes(detail), name);
+      if (name === 'refund' || name === 'correction') {
+        assert.ok(content.includes('Superseded') && content.includes('Correction requires review.'));
+      }
+      assert.ok(content.includes('Mission qualification remains unknown.') && content.includes('Not recorded'));
+      assert.equal(await page.locator('.bp-action').innerText(), 'Wait for evidence');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
     await page.close();
     console.log(engine, width, 'fixture and retained reader journeys passed');
   }
